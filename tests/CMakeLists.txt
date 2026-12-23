@@ -51,3 +51,4 @@ ks_add_test(tst_crash)
 target_compile_definitions(tst_crash PRIVATE KS_CRASH_WRITER="$<TARGET_FILE:crash_writer>")
 add_dependencies(tst_crash crash_writer)
 
+ks_add_test(tst_performance SLOW)

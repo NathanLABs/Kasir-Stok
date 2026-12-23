@@ -27,6 +27,10 @@ public:
 
 QDateTime at(const char *iso); // "2026-12-23T23:59:50" menurut waktu komputer
 
+// 24 barang dari mockup, lengkap dengan kategori, satuan, harga, pengingat, stok, dan modalnya.
+QHash<QString, qint64> seedMockItems(ks::CatalogService &catalog, ks::StockService &stock, const ks::Actor &owner);
+QStringList defaultCategories();
+
 // Database kosong di folder sementara. Tidak pernah menyentuh data asli.
 struct TestShop
 {
@@ -62,8 +66,7 @@ struct Shop : TestShop
                    ks::SellKind kind = ks::SellKind::Count, const QString &unit = QStringLiteral("pcs"));
     qint64 category(const QString &name) const;
 
-    // 24 barang dari mockup, lengkap dengan satuan, harga, pengingat, stok, dan modalnya.
-    void seedMockItems();
+    void seedMockItems() { ids = ::seedMockItems(*catalog, *stock, owner()); }
     qint64 id(const char *key) const { return ids.value(QString::fromLatin1(key)); }
     qint64 unit(const char *key, const QString &name = {}) const; // kosong: satuan dasar
     ks::StockState state(const char *key) const;

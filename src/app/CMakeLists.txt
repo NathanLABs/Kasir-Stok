@@ -1,7 +1,9 @@
+# ksapp: semua layar. Dipisah dari main.cpp supaya bisa diuji.
 add_library(ksapp STATIC
   appcontext.h appcontext.cpp
   language.h language.cpp
   logging.h logging.cpp
+  mainwindow.h mainwindow.cpp
   singleinstance.h singleinstance.cpp
   startup.h startup.cpp
   ui/controls.h ui/controls.cpp
@@ -27,3 +29,6 @@ qt_add_translations(ksapp
   LUPDATE_OPTIONS -no-obsolete -locations none
 )
 
+add_executable(KasirStok WIN32 main.cpp)
+target_link_libraries(KasirStok PRIVATE ksapp)
+target_compile_definitions(KasirStok PRIVATE KS_VERSION="${PROJECT_VERSION}")

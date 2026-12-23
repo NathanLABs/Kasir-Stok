@@ -56,8 +56,7 @@ Shop::Shop()
     if (!rina.ok())
         qFatal("Kasir contoh gagal dibuat");
     cashierId = rina.value();
-    catalog->seedCategories({QStringLiteral("Sembako"), QStringLiteral("Minuman"), QStringLiteral("Jajanan"),
-                             QStringLiteral("Kebersihan"), QStringLiteral("Lainnya")});
+    catalog->seedCategories(defaultCategories());
 }
 
 qint64 Shop::category(const QString &name) const
@@ -153,8 +152,18 @@ const MockItem kMockItems[] = {
 
 } // namespace
 
-void Shop::seedMockItems()
+QStringList defaultCategories()
 {
+    return {QStringLiteral("Sembako"), QStringLiteral("Minuman"), QStringLiteral("Jajanan"), QStringLiteral("Kebersihan"),
+            QStringLiteral("Lainnya")};
+}
+
+QHash<QString, qint64> seedMockItems(CatalogService &catalog, StockService &stock, const Actor &owner)
+{
+    QHash<QString, qint64> ids;
+    QHash<QString, qint64> categories;
+    for (const auto &c : catalog.categories())
+        categories.insert(c.name, c.id);
     int index = 0;
     for (const auto &m : kMockItems) {
         const QString unitName = QString::fromLatin1(m.unit);
@@ -166,25 +175,27 @@ void Shop::seedMockItems()
         ++index;
         ItemDraft draft;
         draft.name = QString::fromLatin1(m.name);
-        draft.categoryId = category(QString::fromLatin1(m.category));
+        draft.categoryId = categories.value(QString::fromLatin1(m.category));
         draft.kind = unitName == QStringLiteral("kg") ? SellKind::Weight : SellKind::Count;
         draft.lowQty = m.low;
         draft.units = {ItemUnit{0, unitName, 1000, true, m.price, barcode}};
         if (m.pack)
             draft.units << ItemUnit{0, QString::fromLatin1(m.pack), m.factor, false, m.packPrice,
                                     barcode.isEmpty() ? QString() : QLatin1Char('1') + barcode};
-        const auto saved = catalog->saveItem(draft, owner());
+        const auto saved = catalog.saveItem(draft, owner);
         if (!saved.ok())
             qFatal("%s: %s", m.key, qPrintable(errorText(saved.error())));
         ids.insert(key, saved.value());
 
         const Milli first = m.stock > 0 ? m.stock : 10000;
-        bool good = stock->receive(saved.value(), unit(m.key), first, mulDivRound(m.cost, first, 1000), owner()).ok();
+        const auto unit = catalog.item(saved.value())->base().id;
+        bool good = stock.receive(saved.value(), unit, first, mulDivRound(m.cost, first, 1000), owner).ok();
         if (m.stock == 0)
-            good = good && stock->correctTo(saved.value(), 0, CorrectionReason::Miscount, {}, {}, owner()).ok();
+            good = good && stock.correctTo(saved.value(), 0, CorrectionReason::Miscount, {}, {}, owner).ok();
         if (!good)
             qFatal("Stok awal %s gagal", m.key);
     }
+    return ids;
 }
 
 qint64 Shop::unit(const char *key, const QString &name) const

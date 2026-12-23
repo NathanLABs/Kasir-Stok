@@ -1,0 +1,306 @@
+#include "app/logging.h"
+#include "app/mainwindow.h"
+#include "app/singleinstance.h"
+#include "app/startup.h"
+#include "app/ui/controls.h"
+#include "app/ui/pinpad.h"
+#include "app/ui/rail.h"
+#include "app/ui/theme.h"
+#include "app/ui/toast.h"
+#include "uisupport.h"
+
+#include <QClipboard>
+#include <QProcess>
+#include <QSignalSpy>
+
+using namespace ks;
+using namespace Qt::StringLiterals;
+
+namespace {
+
+qreal contrast(const QColor &a, const QColor &b)
+{
+    const auto luminance = [](const QColor &c) {
+        const auto channel = [](qreal v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * channel(c.redF()) + 0.7152 * channel(c.greenF()) + 0.0722 * channel(c.blueF());
+    };
+    const qreal x = luminance(a), y = luminance(b);
+    return (qMax(x, y) + 0.05) / (qMin(x, y) + 0.05);
+}
+
+} // namespace
+
+class TstUiShell : public QObject
+{
+    Q_OBJECT
+private slots:
+    void warna_cukupKontras()
+    {
+        const auto pairs = theme::pairs();
+        QVERIFY(pairs.size() >= 15);
+        for (const auto &pair : pairs) {
+            const auto ratio = contrast(pair.front, pair.back);
+            QVERIFY2(ratio >= pair.minimum, qPrintable(u"%1: %2"_s.arg(pair.where).arg(ratio)));
+        }
+        for (int i = 0; i < 8; ++i)
+            QVERIFY(contrast(theme::color(theme::Token::Ink), theme::categoryColor(i)) >= 4.5);
+    }
+
+    void huruf_terpasang()
+    {
+        QCOMPARE(QApplication::font().family(), u"Plus Jakarta Sans"_s);
+        // Tiap ketebalan benar-benar berbeda, bukan huruf biasa yang ditebalkan.
+        const QList<std::pair<int, QString>> faces{
+            {400, u"Regular"_s}, {500, u"Medium"_s}, {600, u"SemiBold"_s}, {700, u"Bold"_s}, {800, u"ExtraBold"_s}};
+        for (const auto &[weight, style] : faces) {
+            const QFontInfo info(theme::font(40, weight));
+            QCOMPARE(info.family(), u"Plus Jakarta Sans"_s);
+            QCOMPARE(info.styleName(), style);
+        }
+    }
+
+    void menu_sesuaiPeran()
+    {
+        UiShop shop;
+        MainWindow window(*shop.context);
+        window.enter(shop.cashier());
+        auto *rail = window.findChild<Rail *>();
+        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s}));
+        QCOMPARE(window.current(), Page::Cashier);
+        window.enter(shop.owner());
+        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Barang"_s, u"Stok"_s, u"Pengaturan"_s}));
+        window.go(Page::Items);
+        QCOMPARE(window.current(), Page::Items);
+        window.enter(shop.cashier()); // kembali ke layar yang boleh dilihatnya
+        QCOMPARE(window.current(), Page::Cashier);
+        window.go(Page::Settings); // kasir tidak bisa ke sana lewat jalan lain
+        QCOMPARE(window.current(), Page::Cashier);
+    }
+
+    void judul_memuatNamaToko()
+    {
+        UiShop shop;
+        MainWindow window(*shop.context);
+        window.enter(shop.owner());
+        QCOMPARE(window.windowTitle(), u"Kasir Stok, Toko Berkah"_s);
+        QVERIFY(window.minimumWidth() <= 1280 && window.minimumHeight() <= 680);
+    }
+
+    void moneyEdit_menulisTitikSendiri()
+    {
+        MoneyEdit edit;
+        edit.show();
+        QVERIFY(edit.isBlank());
+        QTest::keyClicks(&edit, u"150000"_s);
+        QCOMPARE(edit.text(), u"150.000"_s);
+        QCOMPARE(edit.value(), 150000);
+        QTest::keyClicks(&edit, u"x-, "_s);
+        QCOMPARE(edit.text(), u"150.000"_s);
+        QTest::keyClick(&edit, Qt::Key_Home);
+        QTest::keyClicks(&edit, u"2"_s);
+        QCOMPARE(edit.text(), u"2.150.000"_s);
+        QCOMPARE(edit.cursorPosition(), 1);
+        edit.selectAll();
+        QApplication::clipboard()->setText(u"Rp 1.250"_s);
+        edit.paste();
+        QCOMPARE(edit.value(), 1250);
+        edit.clear();
+        QVERIFY(edit.isBlank());
+        QCOMPARE(edit.value(), 0);
+        QTest::keyClicks(&edit, u"99999999999999999"_s);
+        QCOMPARE(edit.value(), 999'999'999'999);
+        edit.setValue(3500);
+        QCOMPARE(edit.text(), u"3.500"_s);
+    }
+
+    void qtyEdit_titikDanKoma()
+    {
+        QtyEdit edit;
+        edit.setKind(SellKind::Weight);
+        for (const auto &text : {u"0.5"_s, u"0,5"_s}) {
+            edit.clear();
+            QTest::keyClicks(&edit, text);
+            QCOMPARE(edit.value(), std::optional<Milli>(500));
+        }
+        edit.setKind(SellKind::Count);
+        QVERIFY(!edit.value());
+        edit.setValue(12000);
+        QCOMPARE(edit.text(), u"12"_s);
+        QCOMPARE(edit.value(), std::optional<Milli>(12000));
+    }
+
+    void tombol_menampilkanAmpersand()
+    {
+        Button button(u"Mbak's & Co"_s);
+        QCOMPARE(button.label(), u"Mbak's & Co"_s);
+        QVERIFY(button.shortcut().isEmpty()); // "&" tidak berubah menjadi pintasan Alt
+        QCOMPARE(button.accessibleName(), u"Mbak's & Co"_s);
+        button.setKeyHint(u"F12"_s);
+        const int wide = button.sizeHint().width();
+        button.setKeyHint({});
+        QVERIFY(button.sizeHint().width() < wide);
+    }
+
+    void segmented_mouseDanPanah()
+    {
+        Segmented control;
+        control.setOptions({u"Tunai"_s, u"QRIS"_s, u"Transfer"_s});
+        control.resize(400, 52);
+        control.show();
+        QSignalSpy spy(&control, &Segmented::changed);
+        QCOMPARE(control.current(), 0);
+        clickOn(control.button(2));
+        QCOMPARE(control.current(), 2);
+        QCOMPARE(spy.takeFirst().at(0).toInt(), 2);
+        control.button(2)->setFocus();
+        QTest::keyClick(control.button(2), Qt::Key_Left);
+        QCOMPARE(control.current(), 1);
+        control.setCurrent(0); // dari program: tanpa sinyal
+        QCOMPARE(spy.size(), 1);
+    }
+
+    void dialog_escDanFokus()
+    {
+        QWidget window;
+        window.resize(800, 600);
+        Button opener(u"Buka"_s, &window);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        opener.setFocus();
+        Dialog dialog(&window, u"Diskon <b>untuk</b> transaksi ini"_s);
+        dialog.addAction(u"Pakai diskon"_s);
+        bool seen = false;
+        whenDialog([&](Dialog *d) {
+            seen = true;
+            QCOMPARE(find<Button>(d, u"dialog.back"_s)->label(), u"Kembali"_s);
+            QVERIFY(visibleTexts(d).contains(u"Diskon <b>untuk</b> transaksi ini"_s));
+            QTest::keyClick(d, Qt::Key_Escape);
+        });
+        QCOMPARE(dialog.exec(), int(QDialog::Rejected));
+        QVERIFY(seen);
+        QTRY_VERIFY(opener.hasFocus());
+    }
+
+    void toast_tampilDanTeksnyaApaAdanya()
+    {
+        QWidget window;
+        window.resize(800, 600);
+        window.show();
+        QCOMPARE(toastText(&window), QString());
+        toast(&window, u"Stok <Kapas> tinggal 3 pcs."_s);
+        QCOMPARE(toastText(&window), u"Stok <Kapas> tinggal 3 pcs."_s);
+        toast(&window, u"Kedua"_s); // menggantikan yang pertama
+        QCOMPARE(toastText(&window), u"Kedua"_s);
+    }
+
+    void pinPad_keyboardDanKlik()
+    {
+        PinPad pad;
+        pad.show();
+        QSignalSpy spy(&pad, &PinPad::submitted);
+        QTest::keyClicks(&pad, u"12x34"_s);
+        QTest::keyClick(&pad, Qt::Key_Return);
+        QCOMPARE(spy.takeFirst().at(0).toString(), u"1234"_s);
+        QCOMPARE(pad.length(), 0); // dikosongkan setelah dikirim
+        for (const auto *name : {"pin.5", "pin.6", "pin.7", "pin.8"})
+            clickOn(find<Button>(&pad, QString::fromLatin1(name)));
+        clickOn(find<Button>(&pad, u"pin.erase"_s));
+        clickOn(find<Button>(&pad, u"pin.9"_s));
+        clickOn(find<Button>(&pad, u"pin.enter"_s));
+        QCOMPARE(spy.takeFirst().at(0).toString(), u"5679"_s);
+        QTest::keyClicks(&pad, u"12345678"_s);
+        QCOMPARE(pad.length(), 6);
+        QTest::keyClick(&pad, Qt::Key_Backspace);
+        QCOMPARE(pad.length(), 5);
+        pad.clear();
+        QTest::keyClicks(&pad, u"123"_s);
+        QTest::keyClick(&pad, Qt::Key_Return); // terlalu pendek: belum dikirim
+        QVERIFY(spy.isEmpty());
+    }
+
+    void gantiBahasa_tanpaBukaUlang()
+    {
+        UiShop shop;
+        LanguageManager language;
+        MainWindow window(*shop.context);
+        window.enter(shop.cashier());
+        auto *rail = window.findChild<Rail *>();
+        language.set(u"en"_s);
+        QCoreApplication::processEvents();
+        QCOMPARE(rail->labels(), (QStringList{u"Sell"_s, u"History"_s}));
+        QCOMPARE(uiDate(QDate(2026, 12, 23)), u"23 December 2026"_s);
+        QCOMPARE(errorText({ErrorCode::NameRequired}), u"Enter a name."_s);
+        language.set(u"id"_s);
+        QCoreApplication::processEvents();
+        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s}));
+        QCOMPARE(uiDate(QDate(2026, 12, 23)), u"23 Desember 2026"_s);
+    }
+
+    void bahasaAwal_mengikutiWindows()
+    {
+        QCOMPARE(LanguageManager::initial(u""_s, QLocale(QLocale::English, QLocale::UnitedStates)), u"en"_s);
+        QCOMPARE(LanguageManager::initial(u""_s, QLocale(QLocale::Indonesian, QLocale::Indonesia)), u"id"_s);
+        QCOMPARE(LanguageManager::initial(u""_s, QLocale(QLocale::Japanese)), u"id"_s);
+        QCOMPARE(LanguageManager::initial(u"en"_s, QLocale(QLocale::Indonesian)), u"en"_s);
+    }
+
+    void jendelaKedua_mengaktifkanYangPertama()
+    {
+        QTemporaryDir dir;
+        SingleInstance first(dir.path());
+        QVERIFY(first.isFirst());
+        QSignalSpy spy(&first, &SingleInstance::activated);
+        QProcess second;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert(u"KASIRSTOK_DATA_DIR"_s, dir.path());
+        second.setProcessEnvironment(environment);
+        second.start(QStringLiteral(KS_APP), {});
+        QVERIFY(second.waitForFinished(15000));
+        QCOMPARE(second.exitCode(), 0);
+        QTRY_COMPARE(spy.size(), 1);
+        QVERIFY(!QFile::exists(dir.filePath(u"KasirStok.db"_s))); // yang kedua tidak menyentuh data
+    }
+
+    void log_dibatasiUkurannya()
+    {
+        QTemporaryDir dir;
+        {
+            Logging log(dir.path(), 2000);
+            for (int i = 0; i < 200; ++i)
+                qWarning("baris percobaan nomor %d", i);
+        }
+        const auto files = QDir(dir.filePath(u"log"_s)).entryInfoList(QDir::Files, QDir::Name);
+        QCOMPARE(files.size(), 3);
+        for (const auto &file : files)
+            QVERIFY(file.size() <= 2200);
+        QFile newest(dir.filePath(u"log/kasirstok.log"_s));
+        QVERIFY(newest.open(QIODevice::ReadOnly));
+        QVERIFY(newest.readAll().contains("nomor 199"));
+    }
+
+    void databaseRusak_menawarkanPemulihan()
+    {
+        UiShop shop;
+        QVERIFY(shop.context->backup().runDaily({}).ok());
+        const auto folder = shop.dir.path();
+        shop.context.reset();
+        {
+            QFile f(folder + u"/KasirStok.db"_s);
+            QVERIFY(f.open(QIODevice::ReadWrite));
+            f.seek(f.size() / 3);
+            f.write(QByteArray(int(f.size() / 3), '\x55'));
+        }
+        QStringList texts;
+        whenDialog([&](Dialog *d) {
+            texts = visibleTexts(d);
+            clickOn(find<Button>(d, u"dialog.action"_s));
+        });
+        auto context = openWithRecovery(folder, nullptr);
+        QVERIFY(context);
+        QCOMPARE(context->catalog().search({}, {}).size(), 24);
+        QVERIFY2(texts.join(u' ').contains(u"24 barang"_s), qPrintable(texts.join(u'|')));
+    }
+};
+
+KS_UI_TEST_MAIN(TstUiShell)
+#include "tst_ui_shell.moc"

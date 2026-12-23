@@ -12,13 +12,21 @@ class TstCrash : public QObject
 {
     Q_OBJECT
 private slots:
-    void dimatikanPaksa_tidakAdaYangHilang()
+    void dimatikanPaksa_data()
     {
+        QTest::addColumn<uint>("seed");
+        for (const uint seed : {1u, 2u, 3u, 4u})
+            QTest::newRow(qPrintable(QString::number(seed))) << seed;
+    }
+
+    void dimatikanPaksa()
+    {
+        QFETCH(uint, seed);
         Shop shop;
         shop.seedMockItems();
-        QRandomGenerator random(7);
+        QRandomGenerator random(seed);
         int total = 0;
-        for (int round = 0; round < 20; ++round) {
+        for (int round = 0; round < 5; ++round) {
             shop.closeDb();
             QProcess writer;
             writer.start(QStringLiteral(KS_CRASH_WRITER), {shop.path()});
@@ -42,7 +50,7 @@ private slots:
             total += int(printed.size());
             (void)shop.drafts->loadActive(); // keranjang yang tertinggal tidak membuat macet
         }
-        QVERIFY2(total > 100, qPrintable(QString::number(total)));
+        QVERIFY2(total > 25, qPrintable(QString::number(total)));
     }
 };
 

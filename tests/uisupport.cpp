@@ -1,0 +1,112 @@
+#include "uisupport.h"
+
+#include <QAbstractButton>
+#include <QLabel>
+#include <QTimer>
+
+using namespace ks;
+using namespace Qt::StringLiterals;
+
+namespace {
+constexpr int kFastRounds = 1000;
+}
+
+UiShop::UiShop(bool withItems)
+{
+    reopen();
+    if (!context->auth().createOwner(u"Bu Siti"_s, u"1234"_s).ok())
+        qFatal("Pemilik contoh gagal dibuat");
+    context->user = owner();
+    if (!context->auth().addCashier(u"Rina"_s, u"5678"_s, context->actor()).ok())
+        qFatal("Kasir contoh gagal dibuat");
+    (void)context->settings().setShop({u"Toko Berkah"_s, u"Jl. Melati No. 8"_s, u"0812 0000 0000"_s,
+                                       u"Terima kasih sudah berbelanja"_s});
+    context->catalog().seedCategories(defaultCategories());
+    if (withItems)
+        ids = seedMockItems(context->catalog(), context->stock(), context->actor());
+}
+
+void UiShop::reopen()
+{
+    auto time = std::make_unique<FixedClock>();
+    if (clock)
+        time->t = clock->t;
+    clock = time.get();
+    const auto user = context ? context->user : std::nullopt;
+    context.reset();
+    auto opened = AppContext::open(dir.path(), std::move(time), kFastRounds);
+    if (!opened.ok())
+        qFatal("Toko contoh tidak bisa dibuka: %s", qPrintable(opened.error().detail));
+    context = opened.take();
+    context->user = user;
+}
+
+User UiShop::owner() const
+{
+    return context->auth().users().last();
+}
+
+User UiShop::cashier() const
+{
+    return context->auth().users().first();
+}
+
+void whenDialog(const std::function<void(Dialog *)> &action)
+{
+    auto *timer = new QTimer(qApp);
+    timer->setProperty("tries", 0);
+    QObject::connect(timer, &QTimer::timeout, qApp, [timer, action] {
+        auto *dialog = qobject_cast<Dialog *>(QApplication::activeModalWidget());
+        if (!dialog || !dialog->isVisible()) {
+            const int tries = timer->property("tries").toInt() + 1;
+            timer->setProperty("tries", tries);
+            if (tries > 1000) {
+                timer->deleteLater();
+                QFAIL("Dialog yang ditunggu tidak terbuka");
+            }
+            return;
+        }
+        timer->stop();
+        timer->deleteLater();
+        const QPointer<Dialog> guard(dialog);
+        action(dialog);
+        if (guard && guard->isVisible()) {
+            guard->reject();
+            QFAIL("Dialog masih terbuka setelah tindakan tes");
+        }
+    });
+    timer->start(5);
+}
+
+void clickOn(QWidget *widget)
+{
+    if (!widget->isVisible() || !widget->isEnabled())
+        qFatal("%s tidak bisa diklik (terlihat %d, aktif %d)", qPrintable(widget->objectName()), widget->isVisible(),
+               widget->isEnabled());
+    QTest::mouseClick(widget, Qt::LeftButton);
+}
+
+QString toastText(const QWidget *anywhere)
+{
+    const auto *label = anywhere->window()->findChild<QLabel *>(u"toast"_s);
+    return label && label->isVisible() ? label->text() : QString();
+}
+
+QStringList visibleTexts(const QWidget *root)
+{
+    QStringList texts;
+    for (const auto *widget : root->findChildren<QWidget *>()) {
+        if (!widget->isVisibleTo(root))
+            continue;
+        QString text;
+        if (const auto *label = qobject_cast<const QLabel *>(widget))
+            text = label->text();
+        else if (const auto *button = qobject_cast<const Button *>(widget))
+            text = button->label();
+        else if (const auto *other = qobject_cast<const QAbstractButton *>(widget))
+            text = other->text();
+        if (!text.isEmpty())
+            texts << text;
+    }
+    return texts;
+}

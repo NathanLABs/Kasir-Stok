@@ -37,7 +37,7 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     if ($Test) {
         $ctestArgs = @('--preset', $Preset)
-        if ($Filter) { $ctestArgs += @('-R', "^($Filter)`$") }
+        if ($Filter) { $ctestArgs += @('-R', "^($Filter)(\.|`$)") }
         $summary = ''
         ctest @ctestArgs | ForEach-Object { $_; if ($_ -match '% tests passed') { $summary = $_ } }
         $code = $LASTEXITCODE

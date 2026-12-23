@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/auth.h"
+#include "core/catalog.h"
 #include "core/clock.h"
 #include "core/database.h"
 
@@ -50,7 +51,13 @@ struct Shop : TestShop
     ks::Actor cashier() const { return {cashierId}; }
     ks::Actor approvedByOwner() const { return {cashierId, ownerId}; } // Rina melakukan, Bu Siti mengizinkan
 
+    // Barang satu satuan dengan harga, dan kalau perlu barcode.
+    qint64 addItem(const QString &name, ks::Rupiah price, const QString &barcode = {},
+                   ks::SellKind kind = ks::SellKind::Count, const QString &unit = QStringLiteral("pcs"));
+    qint64 category(const QString &name) const;
+
     std::unique_ptr<ks::AuthService> auth;
+    std::unique_ptr<ks::CatalogService> catalog;
     qint64 ownerId = 0;
     qint64 cashierId = 0;
     QString recoveryCode;

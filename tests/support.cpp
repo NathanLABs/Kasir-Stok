@@ -56,10 +56,36 @@ Shop::Shop()
     if (!rina.ok())
         qFatal("Kasir contoh gagal dibuat");
     cashierId = rina.value();
+    catalog->seedCategories({QStringLiteral("Sembako"), QStringLiteral("Minuman"), QStringLiteral("Jajanan"),
+                             QStringLiteral("Kebersihan"), QStringLiteral("Lainnya")});
+}
+
+qint64 Shop::category(const QString &name) const
+{
+    for (const auto &c : catalog->categories()) {
+        if (c.name == name)
+            return c.id;
+    }
+    qFatal("Kategori %s tidak ada", qPrintable(name));
+    return 0;
+}
+
+qint64 Shop::addItem(const QString &name, Rupiah price, const QString &barcode, SellKind kind, const QString &unit)
+{
+    ItemDraft draft;
+    draft.name = name;
+    draft.categoryId = category(QStringLiteral("Sembako"));
+    draft.kind = kind;
+    draft.units = {ItemUnit{0, unit, 1000, true, price, barcode}};
+    const auto saved = catalog->saveItem(draft, owner());
+    if (!saved.ok())
+        qFatal("%s gagal disimpan: %s", qPrintable(name), qPrintable(errorText(saved.error())));
+    return saved.value();
 }
 
 void Shop::closeDb()
 {
+    catalog.reset();
     auth.reset();
     TestShop::closeDb();
 }
@@ -69,4 +95,5 @@ void Shop::reopenDb()
     closeDb();
     TestShop::reopenDb();
     auth = std::make_unique<AuthService>(*db, clock, kFastRounds);
+    catalog = std::make_unique<CatalogService>(*db, clock, *auth);
 }

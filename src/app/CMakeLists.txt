@@ -1,0 +1,20 @@
+add_library(ksapp STATIC
+  ui/controls.h ui/controls.cpp
+  ui/focusring.h ui/focusring.cpp
+  ui/rail.h ui/rail.cpp
+  ui/theme.h ui/theme.cpp
+)
+target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport)
+target_compile_options(ksapp PRIVATE /WX)
+target_precompile_headers(ksapp PRIVATE <QtWidgets/QtWidgets>)
+
+file(GLOB KS_ASSETS "${CMAKE_SOURCE_DIR}/resources/fonts/*" "${CMAKE_SOURCE_DIR}/resources/ui/*")
+qt_add_resources(ksapp ksapp_assets PREFIX / BASE "${CMAKE_SOURCE_DIR}/resources" FILES ${KS_ASSETS})
+
+qt_add_translations(ksapp
+  TS_FILES "${CMAKE_SOURCE_DIR}/i18n/kasirstok_en.ts"
+  SOURCE_TARGETS ksapp kscore
+  RESOURCE_PREFIX /i18n
+  LUPDATE_OPTIONS -no-obsolete -locations none
+)
+

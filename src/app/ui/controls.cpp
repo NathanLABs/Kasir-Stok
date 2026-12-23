@@ -1,0 +1,455 @@
+#include "app/ui/controls.h"
+
+#include "app/ui/theme.h"
+
+#include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QPainter>
+#include <QStyle>
+#include <QVBoxLayout>
+
+using namespace Qt::StringLiterals;
+
+namespace ks {
+
+using theme::Token;
+
+namespace {
+
+struct Look
+{
+    int height;
+    int radius;
+    int padding;
+    int pixels;
+    int weight;
+};
+
+Look lookOf(Button::Kind kind)
+{
+    switch (kind) {
+    case Button::Kind::Go: return {62, 18, 20, 19, 700};
+    case Button::Kind::Chip: return {42, 21, 16, 15, 600};
+    case Button::Kind::Segment: return {44, 12, 10, 15, 600};
+    case Button::Kind::Quick: return {46, 13, 10, 15, 700};
+    case Button::Kind::Step: return {40, 11, 12, 20, 600};
+    case Button::Kind::Link: return {38, 10, 0, 15, 700};
+    default: return {42, 12, 14, 15, 600};
+    }
+}
+
+QFont capFont()
+{
+    return theme::font(13, 600);
+}
+
+QSize capSize(const QString &key)
+{
+    return {QFontMetrics(capFont()).horizontalAdvance(key) + 14, 20};
+}
+
+void paintCap(QPainter &p, const QRect &rect, const QString &key)
+{
+    p.save();
+    p.setPen(Qt::NoPen);
+    p.setBrush(theme::color(Token::Hover));
+    p.drawRoundedRect(rect, 7, 7);
+    p.setPen(theme::color(Token::Ink));
+    p.setFont(capFont());
+    p.drawText(rect, Qt::AlignCenter, key);
+    p.restore();
+}
+
+} // namespace
+
+Button::Button(const QString &label, QWidget *parent, Kind kind) : QPushButton(parent), m_kind(kind)
+{
+    setAutoDefault(false);
+    setCursor(Qt::PointingHandCursor);
+    setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    if (kind == Kind::Chip || kind == Kind::Segment)
+        setCheckable(true);
+    setLabel(label);
+}
+
+void Button::setLabel(const QString &label)
+{
+    m_label = label;
+    QString escaped = label;
+    setText(escaped.replace(u'&', u"&&"_s)); // supaya tidak menjadi pintasan Alt
+    setAccessibleName(label);
+    updateGeometry();
+    update();
+}
+
+void Button::setKeyHint(const QString &hint)
+{
+    m_keyHint = hint;
+    updateGeometry();
+    update();
+}
+
+void Button::setKind(Kind kind)
+{
+    m_kind = kind;
+    updateGeometry();
+    update();
+}
+
+void Button::setChipColor(const QColor &color)
+{
+    m_chip = color;
+    update();
+}
+
+void Button::setLocked(bool locked)
+{
+    m_locked = locked;
+    updateGeometry();
+    update();
+}
+
+QSize Button::sizeHint() const
+{
+    const auto look = lookOf(m_kind);
+    int width = QFontMetrics(theme::font(look.pixels, look.weight)).horizontalAdvance(m_label) + 2 * look.padding + 2;
+    if (!m_keyHint.isEmpty())
+        width += (m_kind == Kind::Go ? 12 : 8) + capSize(m_keyHint).width();
+    if (m_locked)
+        width += 24;
+    return {width, look.height};
+}
+
+void Button::paintEvent(QPaintEvent *)
+{
+    const auto look = lookOf(m_kind);
+    const bool hot = isEnabled() && (underMouse() || isDown());
+    QColor back, front = theme::color(Token::Ink);
+    switch (m_kind) {
+    case Kind::Plain:
+    case Kind::Quick:
+        back = theme::color(hot ? Token::Hover : Token::Background);
+        break;
+    case Kind::Danger:
+        back = theme::color(hot ? Token::Hover : Token::Background);
+        front = theme::color(Token::Red);
+        break;
+    case Kind::White:
+        back = theme::color(hot ? Token::Hover : Token::White);
+        break;
+    case Kind::Main:
+    case Kind::Go:
+        back = theme::color(hot ? Token::GreenDark : Token::Green);
+        front = theme::color(Token::White);
+        break;
+    case Kind::DangerFill:
+        back = theme::color(hot ? Token::RedDark : Token::Red);
+        front = theme::color(Token::White);
+        break;
+    case Kind::Chip:
+        back = m_chip.isValid() ? m_chip : theme::color(Token::White);
+        if (hot)
+            back = back.darker(106);
+        break;
+    case Kind::Segment:
+    case Kind::Step:
+        back = hot ? theme::color(Token::Hover) : QColor(Qt::transparent);
+        break;
+    case Kind::Link:
+        front = theme::color(hot ? Token::GreenDark : Token::Green);
+        break;
+    }
+    if (isCheckable() && isChecked()) {
+        back = theme::color(Token::Ink);
+        front = theme::color(Token::White);
+    }
+    if (!isEnabled() && !(isCheckable() && isChecked())) {
+        const bool big = m_kind == Kind::Go;
+        if (m_kind != Kind::Segment && m_kind != Kind::Step && m_kind != Kind::Link)
+            back = theme::color(big ? Token::GoDisabledBack : Token::DisabledBack);
+        front = theme::color(big ? Token::GoDisabledText : Token::DisabledText);
+    }
+
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    if (back.isValid() && back.alpha() > 0) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(back);
+        const qreal radius = qMin<qreal>(look.radius, height() / 2.0);
+        p.drawRoundedRect(rect(), radius, radius);
+    }
+
+    const auto face = theme::font(look.pixels, look.weight);
+    const QFontMetrics metrics(face);
+    const QSize cap = m_keyHint.isEmpty() ? QSize() : capSize(m_keyHint);
+    const int gap = m_kind == Kind::Go ? 12 : 8;
+    const int extra = (cap.isEmpty() ? 0 : gap + cap.width()) + (m_locked ? 24 : 0);
+    const int room = width() - 2 * qMin(look.padding, 8) - extra;
+    const QString shown = metrics.elidedText(m_label, Qt::ElideRight, qMax(0, room));
+    const int textWidth = metrics.horizontalAdvance(shown);
+    int x = m_kind == Kind::Link ? 0 : (width() - textWidth - extra) / 2;
+    if (m_locked) {
+        p.drawPixmap(x, (height() - 17) / 2, theme::icon(theme::Icon::Lock, front, 17, devicePixelRatioF()));
+        x += 24;
+    }
+    p.setPen(front);
+    p.setFont(face);
+    p.drawText(QRect(x, 0, textWidth + 4, height()), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextSingleLine, shown);
+    if (!cap.isEmpty())
+        paintCap(p, QRect(QPoint(x + textWidth + gap, (height() - cap.height()) / 2), cap), m_keyHint);
+}
+
+void Button::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        if (!event->isAutoRepeat())
+            click();
+        return;
+    }
+    QPushButton::keyPressEvent(event);
+}
+
+MoneyEdit::MoneyEdit(QWidget *parent) : QLineEdit(parent)
+{
+    setAlignment(Qt::AlignRight);
+    connect(this, &QLineEdit::textEdited, this, &MoneyEdit::reformat);
+}
+
+Rupiah MoneyEdit::value() const
+{
+    return parseRupiah(text()).value_or(0);
+}
+
+void MoneyEdit::setValue(Rupiah value)
+{
+    setText(formatRupiah(value));
+}
+
+void MoneyEdit::reformat()
+{
+    // Hitung angka di kiri kursor, supaya kursor tetap di tempatnya setelah titik ditambahkan.
+    const auto isDigit = [](QChar c) { return c >= u'0' && c <= u'9'; };
+    const QString before = text();
+    int digitsLeft = 0;
+    QString digits;
+    for (int i = 0; i < before.size(); ++i) {
+        if (!isDigit(before[i]) || digits.size() == 12)
+            continue;
+        digits += before[i];
+        if (i < cursorPosition())
+            ++digitsLeft;
+    }
+    if (digits.isEmpty()) {
+        clear();
+        return;
+    }
+    const QString after = formatRupiah(digits.toLongLong());
+    digitsLeft = qMax(0, digitsLeft - int(digits.size() - QString::number(digits.toLongLong()).size()));
+    int position = 0;
+    while (digitsLeft > 0 && position < after.size()) {
+        if (isDigit(after[position]))
+            --digitsLeft;
+        ++position;
+    }
+    setText(after);
+    setCursorPosition(position);
+}
+
+QtyEdit::QtyEdit(QWidget *parent) : QLineEdit(parent)
+{
+    setMaxLength(12);
+}
+
+void QtyEdit::setValue(Milli value)
+{
+    QString text = formatQty(value);
+    setText(text.remove(u'.')); // tanpa titik ribuan, karena titik berarti koma desimal saat dibaca lagi
+}
+
+Segmented::Segmented(QWidget *parent) : QWidget(parent)
+{
+    auto *layout = new QHBoxLayout(this);
+    layout->setContentsMargins(4, 4, 4, 4);
+    layout->setSpacing(4);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+}
+
+void Segmented::setOptions(const QStringList &labels)
+{
+    const int old = current();
+    while (m_buttons.size() > labels.size())
+        delete m_buttons.takeLast();
+    for (int i = 0; i < labels.size(); ++i) {
+        if (i == m_buttons.size()) {
+            auto *button = new Button({}, this, Button::Kind::Segment);
+            button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            button->installEventFilter(this);
+            connect(button, &QPushButton::clicked, this, [this, i] {
+                setCurrent(i);
+                emit changed(i);
+            });
+            layout()->addWidget(button);
+            m_buttons << button;
+        }
+        m_buttons[i]->setLabel(labels[i]);
+    }
+    setCurrent(qBound(0, old, int(labels.size()) - 1));
+}
+
+int Segmented::current() const
+{
+    for (int i = 0; i < m_buttons.size(); ++i) {
+        if (m_buttons[i]->isChecked())
+            return i;
+    }
+    return 0;
+}
+
+void Segmented::setCurrent(int index)
+{
+    for (int i = 0; i < m_buttons.size(); ++i) {
+        m_buttons[i]->setChecked(i == index);
+        m_buttons[i]->setFocusPolicy(i == index ? Qt::StrongFocus : Qt::ClickFocus); // Tab berhenti sekali saja
+    }
+}
+
+Button *Segmented::button(int index) const
+{
+    return m_buttons.value(index);
+}
+
+void Segmented::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(theme::color(Token::Background));
+    p.drawRoundedRect(rect(), 16, 16);
+}
+
+bool Segmented::eventFilter(QObject *object, QEvent *event)
+{
+    if (event->type() == QEvent::KeyPress) {
+        const int key = static_cast<QKeyEvent *>(event)->key();
+        const int step = key == Qt::Key_Left ? -1 : key == Qt::Key_Right ? 1 : 0;
+        const int next = current() + step;
+        if (step != 0) {
+            if (next >= 0 && next < m_buttons.size() && m_buttons[next]->isEnabled()) {
+                m_buttons[next]->setFocus(Qt::TabFocusReason);
+                m_buttons[next]->click();
+            }
+            return true;
+        }
+    }
+    return QWidget::eventFilter(object, event);
+}
+
+KeyCap::KeyCap(const QString &key, QWidget *parent) : QWidget(parent), m_key(key)
+{
+    setFixedSize(capSize(key));
+}
+
+QSize KeyCap::sizeHint() const
+{
+    return capSize(m_key);
+}
+
+void KeyCap::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    paintCap(p, rect(), m_key);
+}
+
+SearchField::SearchField(Look look, const QString &keyHint, QWidget *parent)
+    : QFrame(parent), m_look(look), m_edit(new QLineEdit(this))
+{
+    setFixedHeight(look == Look::Scan ? 52 : 42);
+    auto *layout = new QHBoxLayout(this);
+    layout->setContentsMargins(16, 0, 14, 0);
+    layout->setSpacing(12);
+    auto *picture = new QLabel(this);
+    picture->setPixmap(theme::icon(look == Look::Scan ? theme::Icon::Scan : theme::Icon::Search, theme::color(Token::Ink), 22,
+                                   devicePixelRatioF()));
+    layout->addWidget(picture);
+    m_edit->setProperty("bare", true);
+    m_edit->setFont(theme::font(16));
+    m_edit->installEventFilter(this);
+    layout->addWidget(m_edit, 1);
+    if (!keyHint.isEmpty())
+        layout->addWidget(new KeyCap(keyHint, this));
+    setFocusProxy(m_edit);
+}
+
+void SearchField::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const bool active = m_edit->hasFocus();
+    p.setPen(QPen(theme::color(active || m_look == Look::Scan ? Token::Green : Token::Border), active ? 3 : 2));
+    p.setBrush(theme::color(Token::White));
+    const qreal radius = m_look == Look::Scan ? 16 : 13;
+    p.drawRoundedRect(QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5), radius, radius);
+}
+
+bool SearchField::eventFilter(QObject *object, QEvent *event)
+{
+    if (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut)
+        update();
+    return QFrame::eventFilter(object, event);
+}
+
+Field::Field(const QString &label, QWidget *editor, QWidget *parent)
+    : QWidget(parent), m_label(makeLabel(label, "caption", this)), m_error(makeLabel({}, "error", this)), m_editor(editor)
+{
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(4);
+    layout->addWidget(m_label);
+    layout->addWidget(editor);
+    layout->addWidget(m_error);
+    m_error->setWordWrap(true);
+    m_error->hide();
+    m_label->setBuddy(editor);
+    setLabel(label);
+}
+
+void Field::setLabel(const QString &label)
+{
+    m_label->setText(label);
+    m_editor->setAccessibleName(label);
+}
+
+void Field::setError(const QString &text)
+{
+    m_error->setText(text);
+    m_error->setVisible(!text.isEmpty());
+    m_editor->setProperty("error", !text.isEmpty());
+    m_editor->setAccessibleDescription(text);
+    m_editor->style()->unpolish(m_editor);
+    m_editor->style()->polish(m_editor);
+}
+
+QString Field::error() const
+{
+    return m_error->text();
+}
+
+QLabel *makeLabel(const QString &text, const char *role, QWidget *parent)
+{
+    auto *label = new QLabel(parent);
+    label->setTextFormat(Qt::PlainText);
+    label->setText(text);
+    if (role)
+        label->setProperty("role", QString::fromLatin1(role));
+    return label;
+}
+
+QFrame *makePanel(const char *panel, QWidget *parent)
+{
+    auto *frame = new QFrame(parent);
+    frame->setProperty("panel", QString::fromLatin1(panel));
+    return frame;
+}
+
+} // namespace ks

@@ -19,7 +19,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF) # proyek ini tidak memakai modul C++
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-find_package(Qt6 6.12 REQUIRED COMPONENTS Core Sql Test)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Widgets Sql Svg PrintSupport LinguistTools Test)
 qt_standard_project_setup()
 
 add_compile_options(/W4 /permissive- /utf-8 /EHsc /Zc:__cplusplus)
@@ -27,4 +27,5 @@ add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 enable_testing()
 add_subdirectory(src/core)
+add_subdirectory(src/app)
 add_subdirectory(tests)

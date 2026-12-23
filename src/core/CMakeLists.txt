@@ -6,7 +6,10 @@ add_library(kscore STATIC
   costing.h costing.cpp
   errors.h errors.cpp
   result.h
+  clock.h clock.cpp
+  database.h database.cpp
 )
+qt_add_resources(kscore kscore_schema PREFIX /kscore FILES schema_v1.sql)
 target_include_directories(kscore PUBLIC "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(kscore PUBLIC Qt6::Core Qt6::Sql)
 target_compile_options(kscore PRIVATE /WX)

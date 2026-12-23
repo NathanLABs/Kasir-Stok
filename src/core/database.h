@@ -1,0 +1,100 @@
+#pragma once
+
+#include "core/result.h"
+
+#include <QList>
+#include <QSqlQuery>
+#include <QString>
+#include <QVariant>
+
+#include <functional>
+#include <memory>
+
+namespace ks {
+
+struct Migration
+{
+    int version;
+    QString sql; // satu pernyataan boleh beberapa baris, tetapi satu baris hanya satu pernyataan
+};
+
+QList<Migration> builtinMigrations();
+
+// Dipanggil sekali sebelum database lama diubah, dengan lokasi dan versi lamanya.
+using BeforeMigrate = std::function<Result<void>(const QString &path, int fromVersion)>;
+
+// Satu sambungan ke database toko. Dipakai dari satu utas saja.
+class Database
+{
+public:
+    static constexpr int kApplicationId = 0x4B535431; // "KST1"
+
+    static Result<std::unique_ptr<Database>> open(const QString &path, const BeforeMigrate &beforeMigrate = {},
+                                                  const QList<Migration> &migrations = builtinMigrations());
+    ~Database();
+    Database(const Database &) = delete;
+    Database &operator=(const Database &) = delete;
+
+    QString path() const { return m_path; }
+
+private:
+    friend class Query;
+    friend class Transaction;
+
+    Database(QString connection, QString path);
+    bool run(const QString &sql) const; // pernyataan tetap tanpa nilai: PRAGMA, BEGIN, dan isi migrasi
+    QString lastError() const { return m_lastError; }
+
+    QString m_connection;
+    QString m_path;
+    mutable QString m_lastError;
+    int m_depth = 0;       // transaksi bersarang
+    bool m_doomed = false; // ada bagian yang tidak di-commit
+};
+
+// Menjalankan satu pernyataan SQL. Nilai selalu lewat parameter, tidak pernah dirangkai ke dalam SQL.
+class Query
+{
+public:
+    Query(const Database &db, const QString &sql, const QVariantList &values = {});
+
+    bool ok() const { return m_ok; }
+    bool next() { return m_ok && m_query.next(); }
+    qint64 i64(int column) const { return m_query.value(column).toLongLong(); }
+    int i32(int column) const { return m_query.value(column).toInt(); }
+    bool flag(int column) const { return i32(column) != 0; }
+    QString text(int column) const { return m_query.value(column).toString(); }
+    QByteArray blob(int column) const { return m_query.value(column).toByteArray(); }
+    bool isNull(int column) const { return m_query.isNull(column); }
+    std::optional<qint64> maybe(int column) const;
+
+    qint64 lastId() const { return m_query.lastInsertId().toLongLong(); }
+    int changed() const { return m_query.numRowsAffected(); }
+    QString error() const;
+
+private:
+    QSqlQuery m_query;
+    bool m_ok = false;
+};
+
+QVariant orNull(const std::optional<qint64> &value); // untuk kolom yang boleh kosong
+
+// Berhasil semua atau batal semua. Tanpa commit(), semuanya dibatalkan. Boleh bersarang:
+// kalau satu bagian di dalam tidak di-commit, seluruhnya batal.
+class [[nodiscard]] Transaction
+{
+public:
+    explicit Transaction(Database &db);
+    ~Transaction();
+    Transaction(const Transaction &) = delete;
+    Transaction &operator=(const Transaction &) = delete;
+
+    bool active() const { return m_active; }
+    bool commit();
+
+private:
+    Database &m_db;
+    bool m_active = false;
+};
+
+} // namespace ks

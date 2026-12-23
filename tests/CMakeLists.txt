@@ -1,0 +1,23 @@
+get_target_property(KS_QMAKE Qt6::qmake IMPORTED_LOCATION)
+get_filename_component(KS_QT_BIN "${KS_QMAKE}" DIRECTORY)
+
+# ks_add_test(<nama> [APP] [SLOW] [SOURCES ...])
+# APP: ditautkan ke kode aplikasi dan berjalan tanpa jendela sungguhan.
+function(ks_add_test name)
+  cmake_parse_arguments(KS "APP;SLOW" "" "SOURCES" ${ARGN})
+  add_executable(${name} ${name}.cpp ${KS_SOURCES})
+  target_link_libraries(${name} PRIVATE kscore Qt6::Test)
+  target_compile_definitions(${name} PRIVATE KS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  set(environment "PATH=path_list_prepend:${KS_QT_BIN}" "QT_FORCE_STDERR_LOGGING=set:1")
+  if(KS_APP)
+    target_link_libraries(${name} PRIVATE ksapp)
+    list(APPEND environment "QT_QPA_PLATFORM=set:offscreen")
+  endif()
+  add_test(NAME ${name} COMMAND ${name})
+  set_tests_properties(${name} PROPERTIES TIMEOUT 300 ENVIRONMENT_MODIFICATION "${environment}")
+  if(KS_SLOW)
+    set_tests_properties(${name} PROPERTIES LABELS slow RUN_SERIAL TRUE)
+  endif()
+endfunction()
+
+ks_add_test(tst_money)

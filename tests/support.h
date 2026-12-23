@@ -3,9 +3,12 @@
 #include "core/auth.h"
 #include "core/catalog.h"
 #include "core/clock.h"
+#include "core/costing.h"
 #include "core/database.h"
+#include "core/stock.h"
 
 #include <QDateTime>
+#include <QHash>
 #include <QString>
 #include <QTemporaryDir>
 
@@ -56,8 +59,20 @@ struct Shop : TestShop
                    ks::SellKind kind = ks::SellKind::Count, const QString &unit = QStringLiteral("pcs"));
     qint64 category(const QString &name) const;
 
+    // 24 barang dari mockup, lengkap dengan satuan, harga, pengingat, stok, dan modalnya.
+    void seedMockItems();
+    qint64 id(const char *key) const { return ids.value(QString::fromLatin1(key)); }
+    qint64 unit(const char *key, const QString &name = {}) const; // kosong: satuan dasar
+    ks::StockState state(const char *key) const;
+    QHash<QString, ks::StockState> allStates() const;
+
+    // Kosong kalau semua angka di database saling cocok; kalau tidak, berisi yang salah.
+    QString verifyAll() const;
+
     std::unique_ptr<ks::AuthService> auth;
     std::unique_ptr<ks::CatalogService> catalog;
+    std::unique_ptr<ks::StockService> stock;
+    QHash<QString, qint64> ids;
     qint64 ownerId = 0;
     qint64 cashierId = 0;
     QString recoveryCode;

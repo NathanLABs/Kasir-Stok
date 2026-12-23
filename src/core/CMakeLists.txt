@@ -14,6 +14,7 @@ add_library(kscore STATIC
   crypto.h crypto.cpp
   auth.h auth.cpp
   catalog.h catalog.cpp
+  stock.h stock.cpp
 )
 qt_add_resources(kscore kscore_schema PREFIX /kscore FILES schema_v1.sql)
 target_include_directories(kscore PUBLIC "${CMAKE_SOURCE_DIR}/src")

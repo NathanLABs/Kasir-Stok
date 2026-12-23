@@ -85,6 +85,7 @@ qint64 Shop::addItem(const QString &name, Rupiah price, const QString &barcode, 
 
 void Shop::closeDb()
 {
+    stock.reset();
     catalog.reset();
     auth.reset();
     TestShop::closeDb();
@@ -96,4 +97,142 @@ void Shop::reopenDb()
     TestShop::reopenDb();
     auth = std::make_unique<AuthService>(*db, clock, kFastRounds);
     catalog = std::make_unique<CatalogService>(*db, clock, *auth);
+    stock = std::make_unique<StockService>(*db, clock, *auth);
+}
+
+namespace {
+
+struct MockItem
+{
+    const char *key;
+    const char *name;
+    const char *category;
+    const char *unit;
+    Rupiah price;
+    Rupiah cost;
+    Milli stock;
+    Milli low;
+    const char *pack = nullptr;
+    Milli factor = 0;
+    Rupiah packPrice = 0;
+};
+
+// Sama dengan daftar barang di mockup.
+const MockItem kMockItems[] = {
+    {"beras", "Beras ramos", "Sembako", "kg", 15000, 13200, 48000, 20000, "karung", 25000, 360000},
+    {"telur", "Telur ayam", "Sembako", "kg", 30000, 27100, 12500, 5000},
+    {"gula", "Gula pasir", "Sembako", "kg", 18500, 16900, 20000, 10000},
+    {"minyak", "Minyak goreng 1 L", "Sembako", "pcs", 22000, 19800, 18000, 12000, "dus", 12000, 258000},
+    {"mi", "Mi goreng instan", "Sembako", "pcs", 3500, 2950, 96000, 40000, "dus", 40000, 128000},
+    {"teh", "Teh botol 350 ml", "Minuman", "botol", 4000, 3200, 31000, 24000, "krat", 24000, 90000},
+    {"kopi", "Kopi hitam sachet", "Minuman", "renceng", 16000, 14100, 14000, 5000},
+    {"air", "Air mineral 600 ml", "Minuman", "botol", 3500, 2400, 4000, 24000, "dus", 24000, 72000},
+    {"gas", "Gas 3 kg", "Lainnya", "tabung", 22000, 19500, 7000, 4000},
+    {"es", "Es batu", "Lainnya", "bungkus", 1000, 600, 0, 10000},
+    {"galon", "Galon isi ulang", "Minuman", "galon", 6000, 4000, 9000, 4000},
+    {"kerupuk", "Kerupuk", "Jajanan", "pcs", 1000, 750, 40000, 20000},
+    {"wafer", "Wafer cokelat", "Jajanan", "pcs", 2000, 1600, 3000, 12000},
+    {"sabun", "Sabun mandi", "Kebersihan", "pcs", 4500, 3700, 22000, 10000},
+    {"deterjen", "Deterjen 800 g", "Kebersihan", "pcs", 21000, 18600, 9000, 5000},
+    {"korek", "Korek api", "Lainnya", "pcs", 3000, 2200, 25000, 10000},
+    {"tepung", "Tepung terigu 1 kg", "Sembako", "pcs", 13000, 11400, 14000, 8000},
+    {"garam", "Garam halus", "Sembako", "pcs", 3000, 2300, 22000, 10000},
+    {"susu", "Susu kental sachet", "Minuman", "pcs", 2000, 1650, 60000, 20000},
+    {"biskuit", "Biskuit kelapa", "Jajanan", "pcs", 8500, 7300, 11000, 6000},
+    {"kacang", "Kacang atom", "Jajanan", "pcs", 2500, 2000, 26000, 12000},
+    {"sampo", "Sampo sachet", "Kebersihan", "renceng", 11000, 9400, 8000, 4000},
+    {"pel", "Pembersih lantai", "Kebersihan", "pcs", 12500, 10700, 6000, 4000},
+    {"nyamuk", "Obat nyamuk bakar", "Lainnya", "pcs", 6500, 5400, 12000, 6000},
+};
+
+} // namespace
+
+void Shop::seedMockItems()
+{
+    int index = 0;
+    for (const auto &m : kMockItems) {
+        const QString unitName = QString::fromLatin1(m.unit);
+        const QString key = QString::fromLatin1(m.key);
+        // Barang timbangan, galon, es, dan gas tidak punya barcode, seperti di toko.
+        const bool plain = unitName == QStringLiteral("kg") || unitName == QStringLiteral("galon")
+            || unitName == QStringLiteral("bungkus") || key == QStringLiteral("gas");
+        const QString barcode = plain ? QString() : QStringLiteral("899000000%1").arg((100 + index * 7) * 10);
+        ++index;
+        ItemDraft draft;
+        draft.name = QString::fromLatin1(m.name);
+        draft.categoryId = category(QString::fromLatin1(m.category));
+        draft.kind = unitName == QStringLiteral("kg") ? SellKind::Weight : SellKind::Count;
+        draft.lowQty = m.low;
+        draft.units = {ItemUnit{0, unitName, 1000, true, m.price, barcode}};
+        if (m.pack)
+            draft.units << ItemUnit{0, QString::fromLatin1(m.pack), m.factor, false, m.packPrice,
+                                    barcode.isEmpty() ? QString() : QLatin1Char('1') + barcode};
+        const auto saved = catalog->saveItem(draft, owner());
+        if (!saved.ok())
+            qFatal("%s: %s", m.key, qPrintable(errorText(saved.error())));
+        ids.insert(key, saved.value());
+
+        const Milli first = m.stock > 0 ? m.stock : 10000;
+        bool good = stock->receive(saved.value(), unit(m.key), first, mulDivRound(m.cost, first, 1000), owner()).ok();
+        if (m.stock == 0)
+            good = good && stock->correctTo(saved.value(), 0, CorrectionReason::Miscount, {}, {}, owner()).ok();
+        if (!good)
+            qFatal("Stok awal %s gagal", m.key);
+    }
+}
+
+qint64 Shop::unit(const char *key, const QString &name) const
+{
+    const auto item = catalog->item(id(key));
+    for (const auto &u : item->units) {
+        if (name.isEmpty() ? u.isBase : u.name == name)
+            return u.id;
+    }
+    qFatal("%s tidak punya satuan %s", key, qPrintable(name));
+    return 0;
+}
+
+StockState Shop::state(const char *key) const
+{
+    Query q(*db, QStringLiteral("SELECT stock_qty, stock_value, last_unit_cost, has_cost FROM items WHERE id = ?"), {id(key)});
+    if (!q.next())
+        qFatal("%s tidak ada", key);
+    return {q.i64(0), q.i64(1), q.i64(2), q.flag(3)};
+}
+
+QHash<QString, StockState> Shop::allStates() const
+{
+    QHash<QString, StockState> states;
+    for (auto it = ids.begin(); it != ids.end(); ++it) {
+        auto s = state(qPrintable(it.key()));
+        s.lastUnitCost = 0; // boleh berubah; yang harus kembali tepat adalah stok dan nilainya
+        states.insert(it.key(), s);
+    }
+    return states;
+}
+
+QString Shop::verifyAll() const
+{
+    // Tiap pertanyaan menghitung baris yang salah.
+    const QList<std::pair<QString, QString>> checks{
+        {QStringLiteral("stok berbeda dari jumlah riwayatnya"),
+         QStringLiteral("SELECT count(*) FROM items i WHERE i.stock_qty <> (SELECT coalesce(sum(qty), 0) FROM stock_moves m"
+                        " WHERE m.item_id = i.id)")},
+        {QStringLiteral("nilai stok berbeda dari jumlah riwayatnya"),
+         QStringLiteral("SELECT count(*) FROM items i WHERE i.stock_value <> (SELECT coalesce(sum(value), 0) FROM"
+                        " stock_moves m WHERE m.item_id = i.id)")},
+        {QStringLiteral("saldo riwayat minus"),
+         QStringLiteral("SELECT count(*) FROM stock_moves WHERE balance_qty < 0 OR balance_value < 0")},
+        {QStringLiteral("stok nol masih bernilai"),
+         QStringLiteral("SELECT count(*) FROM items WHERE stock_qty = 0 AND stock_value <> 0")},
+        {QStringLiteral("saldo terakhir berbeda dari stok"),
+         QStringLiteral("SELECT count(*) FROM items i JOIN stock_moves m ON m.id = (SELECT max(id) FROM stock_moves"
+                        " WHERE item_id = i.id) WHERE m.balance_qty <> i.stock_qty OR m.balance_value <> i.stock_value")},
+    };
+    QStringList wrong;
+    for (const auto &[what, sql] : checks) {
+        if (const auto count = number(sql); count != 0)
+            wrong << QStringLiteral("%1 (%2)").arg(what).arg(count);
+    }
+    return wrong.join(QStringLiteral("; "));
 }

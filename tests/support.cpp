@@ -85,6 +85,7 @@ qint64 Shop::addItem(const QString &name, Rupiah price, const QString &barcode, 
 
 void Shop::closeDb()
 {
+    drafts.reset();
     sales.reset();
     settings.reset();
     stock.reset();
@@ -102,6 +103,7 @@ void Shop::reopenDb()
     stock = std::make_unique<StockService>(*db, clock, *auth);
     settings = std::make_unique<Settings>(*db);
     sales = std::make_unique<SaleService>(*db, clock, *auth, *settings);
+    drafts = std::make_unique<DraftService>(*db, clock);
 }
 
 namespace {

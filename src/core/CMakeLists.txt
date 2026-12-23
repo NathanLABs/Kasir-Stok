@@ -17,6 +17,7 @@ add_library(kscore STATIC
   stock.h stock.cpp
   sales.h sales.cpp
   drafts.h drafts.cpp
+  volumes.h volumes.cpp
 )
 qt_add_resources(kscore kscore_schema PREFIX /kscore FILES schema_v1.sql)
 target_include_directories(kscore PUBLIC "${CMAKE_SOURCE_DIR}/src")

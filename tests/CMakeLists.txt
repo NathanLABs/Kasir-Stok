@@ -44,4 +44,10 @@ ks_add_test(tst_drafts)
 ks_add_test(tst_backup)
 ks_add_test(tst_invariants)
 
+# Program yang berjualan terus sampai dimatikan paksa oleh tst_crash.
+add_executable(crash_writer crash_writer.cpp)
+target_link_libraries(crash_writer PRIVATE kscore)
+ks_add_test(tst_crash)
+target_compile_definitions(tst_crash PRIVATE KS_CRASH_WRITER="$<TARGET_FILE:crash_writer>")
+add_dependencies(tst_crash crash_writer)
 

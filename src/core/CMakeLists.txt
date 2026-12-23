@@ -4,7 +4,10 @@ add_library(kscore STATIC
   quantity.h quantity.cpp
   pricing.h pricing.cpp
   costing.h costing.cpp
+  errors.h errors.cpp
+  result.h
 )
 target_include_directories(kscore PUBLIC "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(kscore PUBLIC Qt6::Core Qt6::Sql)
 target_compile_options(kscore PRIVATE /WX)
+target_precompile_headers(kscore PRIVATE <QtCore/QtCore> <QtSql/QtSql>)

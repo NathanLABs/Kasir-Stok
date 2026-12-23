@@ -1,0 +1,61 @@
+#pragma once
+
+#include <QString>
+#include <QStringList>
+
+namespace ks {
+
+enum class ErrorCode {
+    DatabaseCorrupt,
+    DatabaseTooNew,
+    DatabaseUnavailable,
+    NotKasirStok,
+    SaveFailed,
+    InvalidPin,
+    WrongPin,
+    PinLocked,
+    WrongRecoveryCode,
+    OwnerExists,
+    UserInactive,
+    NeedsOwner,
+    NameRequired,
+    NameTaken,
+    PriceRequired,
+    PriceTooHigh,
+    BarcodeTaken,
+    KindLocked,
+    CategoryInUse,
+    InvalidQty,
+    CostRequired,
+    NothingToChange,
+    NoteRequired,
+    EmptyCart,
+    OutOfStock,
+    ItemArchived,
+    TenderedTooLow,
+    DiscountTooLarge,
+    PriceChanged,
+    ClockBehind,
+    AlreadyVoided,
+    InvalidRefund,
+    BackupFailed,
+    BackupCorrupt,
+    BackupTargetMissing,
+    RestoreFailed,
+    PrinterNotSet,
+    PrinterMissing,
+    PrintFailed,
+    InvalidImage,
+    Count
+};
+
+struct Error
+{
+    ErrorCode code;
+    QStringList args = {};
+    QString detail = {}; // untuk log, tidak ditampilkan ke pengguna
+};
+
+QString errorText(const Error &error); // kalimat untuk pengguna, menurut bahasa aplikasi
+
+} // namespace ks

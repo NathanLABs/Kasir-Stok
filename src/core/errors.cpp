@@ -1,0 +1,118 @@
+#include "core/errors.h"
+
+#include <QCoreApplication>
+
+namespace ks {
+
+namespace {
+
+QString pattern(ErrorCode code)
+{
+    const auto tr = [](const char *text) { return QCoreApplication::translate("Errors", text); };
+    switch (code) {
+    case ErrorCode::DatabaseCorrupt:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Data toko tidak bisa dibaca. Pulihkan dari cadangan terakhir yang sehat."));
+    case ErrorCode::DatabaseTooNew:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Data ini dibuat oleh Kasir Stok versi lebih baru. Pasang versi terbaru dulu."));
+    case ErrorCode::DatabaseUnavailable:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Data toko tidak bisa dibuka. Tutup program lain yang memakainya, lalu coba lagi."));
+    case ErrorCode::NotKasirStok:
+        return tr(QT_TRANSLATE_NOOP("Errors", "File ini bukan data Kasir Stok."));
+    case ErrorCode::SaveFailed:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Belum tersimpan. Cek ruang disk, lalu coba lagi."));
+    case ErrorCode::InvalidPin:
+        return tr(QT_TRANSLATE_NOOP("Errors", "PIN harus 4 sampai 6 angka."));
+    case ErrorCode::WrongPin:
+        return tr(QT_TRANSLATE_NOOP("Errors", "PIN salah. Sisa %1 percobaan."));
+    case ErrorCode::PinLocked:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Terlalu banyak PIN salah. Coba lagi dalam %1."));
+    case ErrorCode::WrongRecoveryCode:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Kode pemulihan salah."));
+    case ErrorCode::OwnerExists:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Pemilik sudah ada."));
+    case ErrorCode::UserInactive:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Akun ini sudah dinonaktifkan."));
+    case ErrorCode::NeedsOwner:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Tindakan ini perlu PIN Pemilik."));
+    case ErrorCode::NameRequired:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Nama belum diisi."));
+    case ErrorCode::NameTaken:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Nama %1 sudah dipakai."));
+    case ErrorCode::PriceRequired:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Harga jual belum diisi."));
+    case ErrorCode::PriceTooHigh:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Harga paling besar 999.999.999."));
+    case ErrorCode::BarcodeTaken:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Barcode ini sudah dipakai %1."));
+    case ErrorCode::KindLocked:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Cara jual tidak bisa diganti karena barang ini sudah punya riwayat stok."));
+    case ErrorCode::CategoryInUse:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Kategori ini masih dipakai %1 barang."));
+    case ErrorCode::InvalidQty:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Banyaknya belum benar."));
+    case ErrorCode::CostRequired:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Isi harga modalnya dulu."));
+    case ErrorCode::NothingToChange:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Jumlahnya sama dengan catatan. Tidak ada yang diubah."));
+    case ErrorCode::NoteRequired:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Tulis alasannya."));
+    case ErrorCode::EmptyCart:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Keranjang masih kosong."));
+    case ErrorCode::OutOfStock:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Stok %1 tinggal %2."));
+    case ErrorCode::ItemArchived:
+        return tr(QT_TRANSLATE_NOOP("Errors", "%1 sudah diarsipkan."));
+    case ErrorCode::TenderedTooLow:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Uangnya masih kurang %1."));
+    case ErrorCode::DiscountTooLarge:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Diskon tidak bisa lebih besar dari total belanja."));
+    case ErrorCode::PriceChanged:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Harga berubah. Cek totalnya lagi sebelum membayar."));
+    case ErrorCode::ClockBehind:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Jam komputer mundur. Betulkan jam Windows dulu."));
+    case ErrorCode::AlreadyVoided:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Transaksi ini sudah dibatalkan."));
+    case ErrorCode::InvalidRefund:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Penjualan tunai dikembalikan tunai."));
+    case ErrorCode::BackupFailed:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Cadangan gagal dibuat di %1."));
+    case ErrorCode::BackupCorrupt:
+        return tr(QT_TRANSLATE_NOOP("Errors", "File cadangan ini rusak."));
+    case ErrorCode::BackupTargetMissing:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Flashdisk cadangan tidak terpasang. Cadangan di komputer tetap dibuat."));
+    case ErrorCode::RestoreFailed:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Pemulihan gagal. Data semula sudah dikembalikan."));
+    case ErrorCode::PrinterNotSet:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Printer belum dipilih. Struk bisa dicetak nanti dari Riwayat."));
+    case ErrorCode::PrinterMissing:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Printer %1 tidak ditemukan. Pilih printer di Pengaturan."));
+    case ErrorCode::PrintFailed:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Struk belum tercetak. Cek kabel dan kertas printer, lalu cetak ulang."));
+    case ErrorCode::InvalidImage:
+        return tr(QT_TRANSLATE_NOOP("Errors", "Gambar tidak bisa dibaca. Pakai file PNG atau JPG."));
+    case ErrorCode::Count:
+        break;
+    }
+    return {};
+}
+
+} // namespace
+
+QString errorText(const Error &error)
+{
+    // Sekali jalan, supaya "%2" di dalam nama barang tidak ikut diganti.
+    const QString text = pattern(error.code);
+    QString result;
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        const int slot = text[i] == u'%' && i + 1 < text.size() ? text[i + 1].digitValue() - 1 : -1;
+        if (slot >= 0 && slot < error.args.size()) {
+            result += error.args[slot];
+            ++i;
+        } else {
+            result += text[i];
+        }
+    }
+    return result;
+}
+
+} // namespace ks

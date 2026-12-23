@@ -9,9 +9,13 @@ QDateTime at(const char *iso)
     return QDateTime::fromString(QString::fromLatin1(iso), Qt::ISODate);
 }
 
+namespace {
+constexpr int kFastRounds = 1000; // hash PIN yang cepat, khusus tes
+}
+
 TestShop::TestShop()
 {
-    reopenDb();
+    TestShop::reopenDb();
 }
 
 TestShop::~TestShop() = default;
@@ -38,4 +42,31 @@ qint64 TestShop::number(const QString &sql) const
 bool TestShop::exec(const QString &sql) const
 {
     return Query(*db, sql).ok();
+}
+
+Shop::Shop()
+{
+    Shop::reopenDb();
+    auto code = auth->createOwner(QStringLiteral("Bu Siti"), QStringLiteral("1234"));
+    if (!code.ok())
+        qFatal("Pemilik contoh gagal dibuat");
+    recoveryCode = code.value();
+    ownerId = number(QStringLiteral("SELECT id FROM users WHERE role = 1"));
+    auto rina = auth->addCashier(QStringLiteral("Rina"), QStringLiteral("5678"), owner());
+    if (!rina.ok())
+        qFatal("Kasir contoh gagal dibuat");
+    cashierId = rina.value();
+}
+
+void Shop::closeDb()
+{
+    auth.reset();
+    TestShop::closeDb();
+}
+
+void Shop::reopenDb()
+{
+    closeDb();
+    TestShop::reopenDb();
+    auth = std::make_unique<AuthService>(*db, clock, kFastRounds);
 }

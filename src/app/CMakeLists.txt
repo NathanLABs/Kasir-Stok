@@ -1,4 +1,9 @@
 add_library(ksapp STATIC
+  appcontext.h appcontext.cpp
+  language.h language.cpp
+  logging.h logging.cpp
+  singleinstance.h singleinstance.cpp
+  startup.h startup.cpp
   ui/controls.h ui/controls.cpp
   ui/dialog.h ui/dialog.cpp
   ui/focusring.h ui/focusring.cpp

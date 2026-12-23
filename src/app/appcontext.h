@@ -1,0 +1,53 @@
+#pragma once
+
+#include "core/auth.h"
+#include "core/backup.h"
+#include "core/catalog.h"
+#include "core/drafts.h"
+#include "core/sales.h"
+#include "core/settings.h"
+#include "core/stock.h"
+
+namespace ks {
+
+// Semua layanan untuk satu toko yang sedang terbuka.
+class AppContext
+{
+public:
+    static QString defaultDataDir(); // %LOCALAPPDATA%\KasirStok, atau KASIRSTOK_DATA_DIR
+
+    static Result<std::unique_ptr<AppContext>> open(const QString &dataDir, std::unique_ptr<Clock> clock = nullptr,
+                                                    int pinRounds = 600'000);
+
+    const QString &dataDir() const { return m_dataDir; }
+    const Clock &clock() const { return *m_clock; }
+    Database &db() { return *m_db; }
+    Settings &settings() { return *m_settings; }
+    AuthService &auth() { return *m_auth; }
+    CatalogService &catalog() { return *m_catalog; }
+    StockService &stock() { return *m_stock; }
+    SaleService &sales() { return *m_sales; }
+    DraftService &drafts() { return *m_drafts; }
+    BackupService &backup() { return *m_backup; }
+
+    std::optional<User> user; // yang sedang masuk
+    Actor actor(std::optional<qint64> approvedBy = {}) const { return {user ? user->id : 0, approvedBy}; }
+    bool isOwner() const { return user && user->role == Role::Owner; }
+
+private:
+    AppContext() = default;
+
+    QString m_dataDir;
+    Volumes m_volumes;
+    std::unique_ptr<Clock> m_clock;
+    std::unique_ptr<BackupService> m_backup;
+    std::unique_ptr<Database> m_db;
+    std::unique_ptr<Settings> m_settings;
+    std::unique_ptr<AuthService> m_auth;
+    std::unique_ptr<CatalogService> m_catalog;
+    std::unique_ptr<StockService> m_stock;
+    std::unique_ptr<SaleService> m_sales;
+    std::unique_ptr<DraftService> m_drafts;
+};
+
+} // namespace ks

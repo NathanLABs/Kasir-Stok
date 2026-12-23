@@ -1,0 +1,72 @@
+#include "app/startup.h"
+
+#include "app/language.h"
+#include "app/ui/dialog.h"
+
+#include <QCoreApplication>
+#include <QFileDialog>
+
+using namespace Qt::StringLiterals;
+
+namespace ks {
+
+namespace {
+
+struct Startup
+{
+    Q_DECLARE_TR_FUNCTIONS(Startup)
+};
+
+// Lokasi cadangan yang dipilih, atau kosong untuk menutup aplikasi.
+QString askBackup(BackupService &backup, QWidget *parent, const QString &problem)
+{
+    Dialog dialog(parent, Startup::tr("Data toko rusak"));
+    dialog.back()->setLabel(Startup::tr("Tutup aplikasi"));
+    dialog.addText(Startup::tr("Data toko tidak bisa dibaca. File yang rusak tetap disimpan, tidak dihapus."));
+    dialog.setError(problem);
+    if (const auto healthy = backup.latestHealthy()) {
+        dialog.addText(Startup::tr("Cadangan terakhir yang sehat dibuat %1 pukul %2, berisi %3 barang. "
+                                   "Penjualan setelah itu tidak ada di cadangan ini.")
+                           .arg(uiDate(healthy->madeAt.date()), uiTime(healthy->madeAt), QString::number(healthy->itemCount)));
+        dialog.addAction(Startup::tr("Pulihkan cadangan ini"));
+        return dialog.exec() == QDialog::Accepted ? healthy->path : QString();
+    }
+    dialog.addText(Startup::tr("Belum ada cadangan yang sehat di komputer ini. Pasang flashdisk cadangan, lalu pilih filenya."));
+    dialog.addAction(Startup::tr("Pilih file cadangan"));
+    if (dialog.exec() != QDialog::Accepted)
+        return {};
+    return QFileDialog::getOpenFileName(parent, Startup::tr("Pilih file cadangan"), {}, u"Kasir Stok (*.db)"_s);
+}
+
+} // namespace
+
+std::unique_ptr<AppContext> openWithRecovery(const QString &dataDir, QWidget *parent)
+{
+    QString problem;
+    for (;;) {
+        auto opened = AppContext::open(dataDir);
+        if (opened.ok())
+            return opened.take();
+        const auto error = opened.error();
+        qWarning().noquote() << "Data toko tidak bisa dibuka:" << int(error.code) << error.detail;
+        if (error.code != ErrorCode::DatabaseCorrupt) {
+            Dialog dialog(parent, Startup::tr("Kasir Stok tidak bisa dibuka"));
+            dialog.addText(errorText(error));
+            dialog.addAction(Startup::tr("Coba lagi"));
+            dialog.back()->setLabel(Startup::tr("Tutup aplikasi"));
+            if (dialog.exec() != QDialog::Accepted)
+                return nullptr;
+            continue;
+        }
+        const Clock clock;
+        const Volumes volumes;
+        BackupService backup(dataDir, clock, volumes);
+        const auto file = askBackup(backup, parent, problem);
+        if (file.isEmpty())
+            return nullptr;
+        const auto restored = backup.restore(file);
+        problem = restored.ok() ? QString() : errorText(restored.error());
+    }
+}
+
+} // namespace ks

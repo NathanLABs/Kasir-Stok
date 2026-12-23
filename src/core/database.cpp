@@ -35,12 +35,66 @@ QStringList statements(const QString &sql)
     return list;
 }
 
+constexpr int kNotADatabase = 26;
+
 ErrorCode classify(const QSqlError &error)
 {
     constexpr int kCorrupt = 11;
-    constexpr int kNotADatabase = 26;
     const int code = error.nativeErrorCode().toInt() & 0xff;
     return code == kCorrupt || code == kNotADatabase ? ErrorCode::DatabaseCorrupt : ErrorCode::DatabaseUnavailable;
+}
+
+// Sambungan sementara yang selalu dibereskan.
+class RawConnection
+{
+public:
+    RawConnection(const QString &path, const QString &options)
+        : m_name(u"sementara-"_s + QUuid::createUuid().toString(QUuid::WithoutBraces))
+    {
+        auto connection = QSqlDatabase::addDatabase(u"QSQLITE"_s, m_name);
+        connection.setDatabaseName(path);
+        connection.setConnectOptions(options);
+        if (!connection.open())
+            m_error = connection.lastError();
+    }
+    ~RawConnection() { QSqlDatabase::removeDatabase(m_name); }
+    RawConnection(const RawConnection &) = delete;
+    RawConnection &operator=(const RawConnection &) = delete;
+
+    bool isOpen() const { return !m_error.isValid(); }
+    const QSqlError &error() const { return m_error; }
+
+    bool run(const QString &sql, const QVariantList &values = {})
+    {
+        QVariant ignored;
+        return read(sql, ignored, values);
+    }
+
+    // Nilai pertama dari baris pertama, atau kosong kalau tidak ada baris.
+    bool read(const QString &sql, QVariant &value, const QVariantList &values = {})
+    {
+        QSqlQuery q(QSqlDatabase::database(m_name, false));
+        bool good = q.prepare(sql);
+        for (const auto &v : values)
+            q.addBindValue(v);
+        good = good && q.exec();
+        if (good && q.next())
+            value = q.value(0);
+        if (!good || q.lastError().isValid()) {
+            m_error = q.lastError();
+            return false;
+        }
+        return true;
+    }
+
+private:
+    QString m_name;
+    QSqlError m_error;
+};
+
+std::optional<qint64> number(const QVariant &value)
+{
+    return value.isNull() ? std::nullopt : std::optional(value.toLongLong());
 }
 
 } // namespace
@@ -135,6 +189,50 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
             return {ErrorCode::SaveFailed, {}, db->lastError()};
     }
     return db;
+}
+
+Result<DatabaseInfo> Database::probe(const QString &path)
+{
+    RawConnection raw(path, u"QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=5000"_s);
+    if (!raw.isOpen())
+        return {ErrorCode::DatabaseUnavailable, {}, raw.error().text()};
+    const auto failed = [&]() -> Error {
+        // Bukan file SQLite sama sekali berarti bukan milik kita, bukan cadangan yang rusak.
+        const bool foreign = (raw.error().nativeErrorCode().toInt() & 0xff) == kNotADatabase;
+        return {foreign ? ErrorCode::NotKasirStok : classify(raw.error()), {}, raw.error().text()};
+    };
+    QVariant applicationId, version, health, items, lastSale, made;
+    if (!raw.read(u"PRAGMA application_id"_s, applicationId) || !raw.read(u"PRAGMA user_version"_s, version))
+        return failed();
+    if (applicationId.toInt() != kApplicationId)
+        return ErrorCode::NotKasirStok;
+    if (version.toInt() > builtinMigrations().last().version)
+        return ErrorCode::DatabaseTooNew;
+    if (!raw.read(u"PRAGMA integrity_check(1)"_s, health))
+        return failed();
+    if (health.toString() != "ok"_L1)
+        return {ErrorCode::DatabaseCorrupt, {}, health.toString()};
+    if (!raw.read(u"SELECT count(*) FROM items WHERE archived = 0"_s, items)
+        || !raw.read(u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s, lastSale)
+        || !raw.read(u"SELECT value FROM settings WHERE key = 'backup.made'"_s, made))
+        return failed();
+    return DatabaseInfo{version.toInt(), items.toInt(), number(lastSale), number(made)};
+}
+
+Result<void> Database::snapshot(const QString &from, const QString &to, qint64 madeAt)
+{
+    {
+        RawConnection source(from, u"QSQLITE_BUSY_TIMEOUT=5000"_s);
+        if (!source.isOpen() || !source.run(u"VACUUM INTO ?"_s, {to}))
+            return {classify(source.error()), {}, source.error().text()};
+    }
+    RawConnection copy(to, u"QSQLITE_BUSY_TIMEOUT=5000"_s);
+    if (!copy.isOpen() || !copy.run(u"PRAGMA journal_mode = DELETE"_s)
+        || !copy.run(u"INSERT INTO settings(key, value) VALUES ('backup.made', ?)"
+                     " ON CONFLICT(key) DO UPDATE SET value = excluded.value"_s,
+                     {QString::number(madeAt)}))
+        return {ErrorCode::SaveFailed, {}, copy.error().text()};
+    return {};
 }
 
 Query::Query(const Database &db, const QString &sql, const QVariantList &values)

@@ -1,0 +1,66 @@
+#pragma once
+
+#include "core/clock.h"
+#include "core/database.h"
+#include "core/settings.h"
+#include "core/volumes.h"
+
+namespace ks {
+
+struct BackupInfo
+{
+    QString path;
+    QDateTime madeAt;
+    int schemaVersion = 0;
+    int itemCount = 0;
+    std::optional<QDateTime> lastSale;
+};
+
+struct BackupOutcome
+{
+    QString path;                      // cadangan di komputer ini
+    std::optional<Error> extraWarning; // folder tambahan atau flashdisk bermasalah
+};
+
+// Cadangan dan pemulihan. Memakai sambungan database sendiri, jadi aman dijalankan di utas lain.
+//   KasirStok.db                                   data toko
+//   cadangan/KasirStok_2026-12-23.db               harian, 30 terakhir
+//   cadangan/sebelum-pulih_..., rusak_...          pengaman saat memulihkan, tidak pernah dihapus aplikasi
+//   cadangan/sebelum-pembaruan_v1_2026-12-23.db    sebelum susunan database berubah
+class BackupService
+{
+public:
+    static constexpr int kKeep = 30;
+
+    BackupService(QString dataDir, const Clock &clock, const Volumes &volumes);
+
+    QString databasePath() const;
+    QString folder() const;
+
+    // Folder tambahan pilihan Pemilik, beserta nomor seri diskanya.
+    BackupSettings target(const QString &chosenFolder) const;
+
+    Result<BackupOutcome> runDaily(const BackupSettings &settings);
+    Result<QString> backupTo(const QString &targetFolder); // cadangan manual
+    Result<QString> backupBeforeUpgrade(const QString &path, int fromVersion);
+
+    Result<BackupInfo> inspect(const QString &file) const; // memeriksa seluruh isi file tanpa mengubahnya
+    QList<BackupInfo> daily() const;                       // terbaru dulu; hanya path dan madeAt
+    std::optional<BackupInfo> latestHealthy() const;
+
+    // Database harus sudah ditutup. Data sekarang dicadangkan dulu, dan kembali kalau pemulihan gagal.
+    Result<void> restore(const QString &file);
+
+    // Bereskan pemulihan yang terputus, misalnya karena mati lampu. Dipanggil sebelum membuka database.
+    static void recoverInterrupted(const QString &dataDir);
+
+private:
+    Result<void> write(const QString &source, const QString &destination) const;
+    QString freshPath(const QString &name) const;
+
+    QString m_dataDir;
+    const Clock &m_clock;
+    const Volumes &m_volumes;
+};
+
+} // namespace ks

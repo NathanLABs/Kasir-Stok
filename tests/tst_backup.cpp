@@ -1,0 +1,440 @@
+#include "core/backup.h"
+#include "support.h"
+
+#include <QDir>
+#include <QFile>
+#include <QTest>
+
+using namespace ks;
+using namespace Qt::StringLiterals;
+
+namespace {
+
+// Flashdisk tiruan: nomor seri tetap, huruf drivenya bisa berpindah atau hilang.
+class FakeVolumes : public Volumes
+{
+public:
+    QString root; // kosong: tidak terpasang
+    QString serialOf(const QString &path) const override { return path.startsWith(root) ? u"1A2B-3C4D"_s : QString(); }
+    QString rootOf(const QString &serial) const override { return serial == "1A2B-3C4D"_L1 ? root : QString(); }
+};
+
+struct BackupShop : Shop
+{
+    BackupShop() : backup(dir.path(), clock, volumes) {}
+
+    QString folder() const { return dir.filePath(u"cadangan"_s); }
+    QStringList files(const QString &where, const QString &pattern = u"*"_s) const
+    {
+        return QDir(where).entryList({pattern}, QDir::Files, QDir::Name);
+    }
+
+    // Seluruh isi toko sebagai teks, untuk membandingkan sebelum dan sesudah.
+    QString dump() const
+    {
+        QString text;
+        for (const auto &sql :
+             {u"SELECT id, name, stock_qty, stock_value, archived FROM items ORDER BY id"_s,
+              u"SELECT id, name, price, barcode, active FROM item_units ORDER BY id"_s,
+              u"SELECT id, token, day, number, total, created_at FROM sales ORDER BY id"_s,
+              u"SELECT id, sale_id, item_name, qty, cost FROM sale_lines ORDER BY id"_s,
+              u"SELECT id, item_id, kind, qty, value FROM stock_moves ORDER BY id"_s,
+              u"SELECT id, name, hex(pin_hash), role, active FROM users ORDER BY id"_s,
+              u"SELECT key, value, '', '', '' FROM settings ORDER BY key"_s,
+              u"SELECT key, hex(data), '', '', '' FROM assets ORDER BY key"_s}) {
+            Query q(*db, sql);
+            while (q.next()) {
+                for (int c = 0; c < 5; ++c)
+                    text += q.text(c) + u'|';
+                text += u'\n';
+            }
+            text += u"--\n"_s;
+        }
+        return text;
+    }
+
+    FakeVolumes volumes;
+    BackupService backup;
+};
+
+void spoil(const QString &path)
+{
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::ReadWrite));
+    f.seek(f.size() / 3);
+    f.write(QByteArray(int(f.size() / 3), '\x55'));
+}
+
+} // namespace
+
+class TstBackup : public QObject
+{
+    Q_OBJECT
+private slots:
+    void harian_utuhDanBisaDibuka()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QVERIFY(shop.settings->setAsset(AssetKey::Logo, "gambar logo").ok());
+        shop.sell(shop.mockCart());
+        const auto made = shop.backup.runDaily({});
+        QVERIFY(made.ok());
+        QCOMPARE(made.value().path, shop.dir.filePath(u"cadangan/KasirStok_2026-12-23.db"_s));
+        QVERIFY(!made.value().extraWarning);
+
+        const auto info = shop.backup.inspect(made.value().path);
+        QVERIFY(info.ok());
+        QCOMPARE(info.value().schemaVersion, 1);
+        QCOMPARE(info.value().itemCount, 24);
+        QCOMPARE(info.value().madeAt, shop.clock.now());
+        QCOMPARE(info.value().lastSale, std::optional(shop.clock.now()));
+
+        auto copy = Database::open(made.value().path);
+        QVERIFY(copy.ok());
+        Query q(*copy.value(), u"SELECT data FROM assets WHERE key = 'logo'"_s);
+        QVERIFY(q.next());
+        QCOMPARE(q.blob(0), QByteArray("gambar logo"));
+    }
+
+    void harian_satuFilePerHari()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QVERIFY(shop.backup.runDaily({}).ok());
+        shop.sell(shop.cart({{"mi", 1000}}));
+        QVERIFY(shop.backup.runDaily({}).ok());
+        QCOMPARE(shop.files(shop.folder()), QStringList{u"KasirStok_2026-12-23.db"_s});
+        QVERIFY(shop.backup.inspect(shop.folder() + u"/KasirStok_2026-12-23.db"_s).value().lastSale);
+    }
+
+    void harian_simpanTigaPuluh()
+    {
+        BackupShop shop;
+        const auto manual = shop.backup.backupTo(shop.folder());
+        QVERIFY(manual.ok());
+        QCOMPARE(QFileInfo(manual.value()).fileName(), u"KasirStok_2026-12-23_0700.db"_s);
+        QFile note(shop.folder() + u"/catatan.txt"_s);
+        QVERIFY(note.open(QIODevice::WriteOnly));
+        note.close();
+        for (int i = 0; i < 35; ++i) {
+            QVERIFY(shop.backup.runDaily({}).ok());
+            shop.clock.t = shop.clock.t.addDays(1);
+        }
+        const auto kept = shop.files(shop.folder(), u"KasirStok_????-??-??.db"_s);
+        QCOMPARE(kept.size(), 30);
+        QCOMPARE(kept.first(), u"KasirStok_2026-12-28.db"_s);
+        QCOMPARE(kept.last(), u"KasirStok_2027-01-26.db"_s);
+        QVERIFY(QFile::exists(manual.value()));
+        QVERIFY(note.exists());
+        QCOMPARE(shop.backup.daily().size(), 30);
+        QCOMPARE(shop.backup.daily().first().path, shop.folder() + u"/KasirStok_2027-01-26.db"_s);
+    }
+
+    void gagalMenulis_yangLamaTidakDihapus()
+    {
+        BackupShop shop;
+        for (int i = 0; i < 30; ++i) {
+            QVERIFY(shop.backup.runDaily({}).ok());
+            shop.clock.t = shop.clock.t.addDays(1);
+        }
+        // Folder berisi dengan nama file sementara membuat penulisan gagal.
+        QVERIFY(QDir().mkpath(shop.folder() + u"/KasirStok_2027-01-22.db.tmp/isi"_s));
+        const auto r = shop.backup.runDaily({});
+        QVERIFY(!r.ok());
+        QCOMPARE(r.error().code, ErrorCode::BackupFailed);
+        QCOMPARE(shop.files(shop.folder(), u"KasirStok_*.db"_s).size(), 30);
+    }
+
+    void folderCadanganTidakBisaDibuat()
+    {
+        BackupShop shop;
+        QFile blocker(shop.folder());
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        QCOMPARE(shop.backup.runDaily({}).error().code, ErrorCode::BackupFailed);
+    }
+
+    void folderTambahan_ikutTersalin()
+    {
+        BackupShop shop;
+        QTemporaryDir other;
+        const BackupSettings target{other.filePath(u"toko/cadangan"_s), {}, {}};
+        for (int i = 0; i < 32; ++i) {
+            const auto made = shop.backup.runDaily(target);
+            QVERIFY(made.ok() && !made.value().extraWarning);
+            shop.clock.t = shop.clock.t.addDays(1);
+        }
+        QCOMPARE(shop.files(target.extraFolder).size(), 30);
+        QVERIFY(shop.backup.inspect(target.extraFolder + u"/KasirStok_2027-01-23.db"_s).ok());
+    }
+
+    void folderTambahan_gagalTidakMenggagalkanYangLokal()
+    {
+        BackupShop shop;
+        QFile blocker(shop.dir.filePath(u"penghalang"_s));
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        const auto made = shop.backup.runDaily({shop.dir.filePath(u"penghalang/cadangan"_s), {}, {}});
+        QVERIFY(made.ok());
+        QCOMPARE(made.value().extraWarning->code, ErrorCode::BackupFailed);
+        QVERIFY(QFile::exists(made.value().path));
+    }
+
+    void flashdisk_hurufDriveBerubah()
+    {
+        BackupShop shop;
+        QTemporaryDir driveE, driveF;
+        shop.volumes.root = driveE.path();
+        const auto target = shop.backup.target(driveE.filePath(u"cadangan toko"_s));
+        QCOMPARE(target.volumeSerial, u"1A2B-3C4D"_s);
+        QCOMPARE(target.relativePath, u"cadangan toko"_s);
+        QVERIFY(!shop.backup.runDaily(target).value().extraWarning);
+        QCOMPARE(shop.files(driveE.filePath(u"cadangan toko"_s)).size(), 1);
+
+        shop.volumes.root = driveF.path(); // flashdisk yang sama, huruf drive lain
+        QVERIFY(!shop.backup.runDaily(target).value().extraWarning);
+        QCOMPARE(shop.files(driveF.filePath(u"cadangan toko"_s)).size(), 1);
+    }
+
+    void flashdisk_tidakTerpasang()
+    {
+        BackupShop shop;
+        QTemporaryDir driveE;
+        shop.volumes.root = driveE.path();
+        const auto target = shop.backup.target(driveE.filePath(u"cadangan"_s));
+        shop.volumes.root.clear();
+        const auto made = shop.backup.runDaily(target);
+        QVERIFY(made.ok());
+        QCOMPARE(made.value().extraWarning->code, ErrorCode::BackupTargetMissing);
+        QVERIFY(QFile::exists(made.value().path));
+        QVERIFY(shop.files(driveE.filePath(u"cadangan"_s)).isEmpty());
+    }
+
+    void nomorSeriSungguhan_bolakBalik()
+    {
+        const Volumes real;
+        const auto serial = real.serialOf(QDir::tempPath());
+        QVERIFY(!serial.isEmpty());
+        const auto root = real.rootOf(serial);
+        QVERIFY2(QDir::tempPath().startsWith(root, Qt::CaseInsensitive), qPrintable(root));
+        QCOMPARE(real.rootOf(u"0000-0000"_s), QString());
+        QCOMPARE(real.serialOf(u"\\\\server\\folder"_s), QString());
+    }
+
+    void periksa_menolakYangSalah()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto code = [&](const QString &path) {
+            const auto r = shop.backup.inspect(path);
+            return r.ok() ? ErrorCode::Count : r.error().code;
+        };
+        QFile junk(shop.dir.filePath(u"acak.db"_s));
+        QVERIFY(junk.open(QIODevice::WriteOnly));
+        junk.write(QByteArray(5000, '\x33'));
+        junk.close();
+        QCOMPARE(code(junk.fileName()), ErrorCode::NotKasirStok);
+        QCOMPARE(code(shop.dir.filePath(u"tidak-ada.db"_s)), ErrorCode::NotKasirStok);
+
+        const auto damaged = shop.backup.backupTo(shop.dir.filePath(u"rusak"_s)).value();
+        spoil(damaged);
+        QCOMPARE(code(damaged), ErrorCode::BackupCorrupt);
+
+        const auto future = shop.backup.backupTo(shop.dir.filePath(u"baru"_s)).value();
+        {
+            QFile f(future); // user_version ada di byte 60 sampai 63
+            QVERIFY(f.open(QIODevice::ReadWrite));
+            f.seek(60);
+            f.write(QByteArray("\x00\x00\x00\x63", 4));
+        }
+        QCOMPARE(code(future), ErrorCode::DatabaseTooNew);
+    }
+
+    void periksa_tidakMengubahFile()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto path = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        const auto read = [&] {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        const auto before = read();
+        QVERIFY(shop.backup.inspect(path).ok());
+        QCOMPARE(read(), before);
+        QCOMPARE(shop.files(shop.dir.filePath(u"m"_s)).size(), 1); // tidak meninggalkan file lain
+    }
+
+    void pulihkan_kembaliPersis()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QVERIFY(shop.settings->setAsset(AssetKey::Qris, "gambar qris").ok());
+        const auto before = shop.dump();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        shop.sell(shop.mockCart());
+        QVERIFY(shop.dump() != before);
+
+        shop.closeDb();
+        QVERIFY(shop.backup.restore(file).ok());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+        QCOMPARE(shop.files(shop.folder(), u"sebelum-pulih_*.db"_s).size(), 1);
+        QCOMPARE(shop.number(u"SELECT count(*) FROM audit_log WHERE action = 'restore'"_s), 1);
+        QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+        QVERIFY(QFile::exists(file)); // file cadangannya sendiri tidak dipindah
+
+        // Data sebelum pemulihan masih bisa dikembalikan.
+        const auto safety = shop.folder() + u'/' + shop.files(shop.folder(), u"sebelum-pulih_*.db"_s).first();
+        shop.closeDb();
+        QVERIFY(shop.backup.restore(safety).ok());
+        shop.reopenDb();
+        QCOMPARE(shop.number(u"SELECT count(*) FROM sales"_s), 1);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void pulihkan_walLamaTidakIkut()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto before = shop.dump();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+
+        // Salin -wal selagi berisi perubahan yang belum digabung, lalu kembalikan setelah database ditutup.
+        QVERIFY(shop.exec(u"PRAGMA wal_autocheckpoint = 0"_s));
+        shop.sell(shop.mockCart());
+        const auto wal = shop.path() + u"-wal"_s;
+        QVERIFY(QFileInfo(wal).size() > 0);
+        QVERIFY(QFile::copy(wal, wal + u".simpan"_s));
+        shop.closeDb();
+        QFile::remove(wal);
+        QVERIFY(QFile::rename(wal + u".simpan"_s, wal));
+
+        QVERIFY(shop.backup.restore(file).ok());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+    }
+
+    void pulihkanGagal_dataSemulaKembali()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        shop.sell(shop.mockCart());
+        const auto now = shop.dump();
+        shop.closeDb();
+
+        spoil(file);
+        QCOMPARE(shop.backup.restore(file).error().code, ErrorCode::BackupCorrupt);
+        // Penggantian file gagal karena database masih dipegang program lain.
+        const auto good = shop.backup.backupTo(shop.dir.filePath(u"m2"_s)).value();
+        {
+            QFile held(shop.path());
+            QVERIFY(held.open(QIODevice::ReadOnly));
+            QCOMPARE(shop.backup.restore(good).error().code, ErrorCode::RestoreFailed);
+        }
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), now);
+        QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+    }
+
+    void pulihkan_databaseSekarangRusak()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto before = shop.dump();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        shop.closeDb();
+        spoil(shop.path());
+        QVERIFY(shop.backup.restore(file).ok());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+        QCOMPARE(shop.files(shop.folder(), u"rusak_*.db"_s).size(), 1); // file rusaknya disimpan
+    }
+
+    void pulihkan_komputerBaru()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto before = shop.dump();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        QTemporaryDir fresh;
+        BackupService other(fresh.path(), shop.clock, shop.volumes);
+        QVERIFY(other.restore(file).ok());
+        QVERIFY(QFile::copy(fresh.filePath(u"KasirStok.db"_s), shop.dir.filePath(u"hasil.db"_s)));
+        shop.closeDb();
+        QVERIFY(QFile::remove(shop.path()));
+        QVERIFY(QFile::rename(shop.dir.filePath(u"hasil.db"_s), shop.path()));
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+    }
+
+    void terputusDiTengah_dipulihkan()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto before = shop.dump();
+        shop.closeDb();
+        const auto old = shop.path() + u".lama"_s;
+        QVERIFY(QFile::rename(shop.path(), old)); // listrik mati setelah file lama disingkirkan
+        BackupService::recoverInterrupted(shop.dir.path());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+
+        shop.closeDb(); // listrik mati sesudah file baru terpasang
+        QVERIFY(QFile::copy(shop.path(), old));
+        QVERIFY(QFile::copy(shop.path(), shop.path() + u".baru"_s));
+        BackupService::recoverInterrupted(shop.dir.path());
+        QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+    }
+
+    void pembaruan_mencadangkanDulu()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        shop.closeDb();
+        auto migrations = builtinMigrations();
+        migrations << Migration{2, u"CREATE TABLE baru(x INTEGER);"_s};
+        const auto before = [&](const QString &path, int from) -> Result<void> {
+            const auto saved = shop.backup.backupBeforeUpgrade(path, from);
+            return saved.ok() ? Result<void>() : saved.error();
+        };
+        QVERIFY(Database::open(shop.path(), before, migrations).ok());
+        const auto saved = shop.folder() + u"/sebelum-pembaruan_v1_2026-12-23.db"_s;
+        const auto info = shop.backup.inspect(saved);
+        QVERIFY(info.ok());
+        QCOMPARE(info.value().schemaVersion, 1);
+    }
+
+    void databaseRusak_ditawarkanCadangan()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QVERIFY(!shop.backup.latestHealthy());
+        QVERIFY(shop.backup.runDaily({}).ok());
+        shop.clock.t = shop.clock.t.addDays(1);
+        const auto newest = shop.backup.runDaily({}).value().path;
+        QCOMPARE(shop.backup.latestHealthy()->path, newest);
+        spoil(newest);
+        QCOMPARE(shop.backup.latestHealthy()->path, shop.folder() + u"/KasirStok_2026-12-23.db"_s);
+    }
+
+    void cadangkan_selagiAplikasiMenulis()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        Transaction open(*shop.db);
+        QVERIFY(shop.exec(u"INSERT INTO settings(key, value) VALUES ('belum', 'selesai')"_s));
+        const auto made = shop.backup.runDaily({}); // sambungan lain, seperti di utas cadangan
+        QVERIFY(made.ok());
+        auto copy = Database::open(made.value().path);
+        Query q(*copy.value(), u"SELECT count(*) FROM settings WHERE key = 'belum'"_s);
+        QVERIFY(q.next());
+        QCOMPARE(q.i64(0), 0);
+    }
+};
+
+QTEST_GUILESS_MAIN(TstBackup)
+#include "tst_backup.moc"

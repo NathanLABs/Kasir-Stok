@@ -23,6 +23,14 @@ QList<Migration> builtinMigrations();
 // Dipanggil sekali sebelum database lama diubah, dengan lokasi dan versi lamanya.
 using BeforeMigrate = std::function<Result<void>(const QString &path, int fromVersion)>;
 
+struct DatabaseInfo
+{
+    int version = 0;
+    int itemCount = 0;
+    std::optional<qint64> lastSaleAt;
+    std::optional<qint64> madeAt; // hanya ada di file cadangan
+};
+
 // Satu sambungan ke database toko. Dipakai dari satu utas saja.
 class Database
 {
@@ -32,6 +40,12 @@ public:
     static Result<std::unique_ptr<Database>> open(const QString &path, const BeforeMigrate &beforeMigrate = {},
                                                   const QList<Migration> &migrations = builtinMigrations());
     ~Database();
+
+    // Periksa seluruh isi file tanpa mengubahnya.
+    static Result<DatabaseInfo> probe(const QString &path);
+    // Salinan utuh ke file baru, walau database sedang dipakai sambungan lain.
+    static Result<void> snapshot(const QString &from, const QString &to, qint64 madeAt);
+
     Database(const Database &) = delete;
     Database &operator=(const Database &) = delete;
 

@@ -42,3 +42,6 @@ ks_add_test(tst_sales)
 ks_add_test(tst_void)
 ks_add_test(tst_drafts)
 ks_add_test(tst_backup)
+ks_add_test(tst_invariants)
+
+

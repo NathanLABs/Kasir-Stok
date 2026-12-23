@@ -115,6 +115,16 @@ private slots:
         }
     }
 
+    void teksKosong_bukanNull()
+    {
+        TestShop shop;
+        QVERIFY(Query(*shop.db, u"INSERT INTO settings(key, value) VALUES (?, ?)"_s, {u"a"_s, QString()}).ok());
+        QCOMPARE(shop.number(u"SELECT count(*) FROM settings WHERE value = ''"_s), 1);
+        const Query none(*shop.db, u"INSERT INTO settings(key, value) VALUES (?, ?)"_s,
+                         {u"b"_s, QVariant(QMetaType(QMetaType::QString))});
+        QVERIFY(!none.ok()); // NULL yang disengaja tetap NULL
+    }
+
     void transaksiTanpaCommit_dibatalkan()
     {
         TestShop shop;

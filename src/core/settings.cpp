@@ -28,10 +28,9 @@ Result<void> Settings::setRaw(const QList<std::pair<QString, QString>> &values)
 {
     Transaction transaction(m_db);
     for (const auto &[key, value] : values) {
-        // Teks kosong disimpan sebagai '' (bukan NULL).
         Query q(m_db, u"INSERT INTO settings(key, value) VALUES (?, ?)"
                       " ON CONFLICT(key) DO UPDATE SET value = excluded.value"_s,
-                {key, value.isNull() ? u""_s : value});
+                {key, value});
         if (!q.ok())
             return {ErrorCode::SaveFailed, {}, q.error()};
     }

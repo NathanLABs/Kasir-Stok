@@ -4,11 +4,11 @@
 #include "core/clock.h"
 #include "core/database.h"
 #include "core/quantity.h"
+#include "core/settings.h"
 
 namespace ks {
 
 class AuthService;
-class Settings;
 
 enum class PayMethod { Cash = 0, Qris = 1, Transfer = 2, Debt = 3 }; // Kasbon baru ada di versi 0.2
 
@@ -79,6 +79,59 @@ struct SaleResult
     Rupiah change = 0;
 };
 
+// Salah barang, Pembeli tidak jadi, Salah cara bayar, Alasan lain
+enum class VoidReason { WrongItem = 0, CustomerCancelled = 1, WrongMethod = 2, Other = 3 };
+
+struct SaleRow
+{
+    qint64 id = 0;
+    int number = 0;
+    QDateTime at;
+    QString items; // nama barang dipisah koma
+    PayMethod method = PayMethod::Cash;
+    Rupiah total = 0;
+    bool voided = false;
+};
+
+struct ReceiptLine
+{
+    QString name;
+    QString unit;
+    Milli qty = 0;
+    Rupiah unitPrice = 0;
+    Rupiah amount = 0;
+};
+
+// Semua yang tercetak di struk.
+struct Receipt
+{
+    ShopInfo shop;
+    QByteArray logo;
+    qint64 saleId = 0;
+    int number = 0;
+    QDateTime at;
+    QString cashier;
+    QList<ReceiptLine> lines;
+    Rupiah subtotal = 0;
+    Rupiah discount = 0;
+    Rupiah total = 0;
+    PayMethod method = PayMethod::Cash;
+    Rupiah tendered = 0;
+    Rupiah change = 0;
+    bool copy = false; // cetak ulang: diberi tanda Salinan
+    std::optional<QDateTime> voidedAt;
+    std::optional<VoidReason> voidReason;
+    QString voidNote;
+    QString voidedBy; // Pemilik yang mengizinkan
+};
+
+struct DaySummary
+{
+    int count = 0;    // tanpa yang batal
+    Rupiah total = 0; // tanpa yang batal
+    int voided = 0;
+};
+
 class SaleService
 {
 public:
@@ -92,6 +145,14 @@ public:
 
     // Berhasil semua atau batal semua. Token yang sudah pernah dibayar mengembalikan transaksi yang sama.
     Result<SaleResult> finalize(const Cart &cart, const PaymentInput &payment, const SaleOptions &options, const Actor &actor);
+
+    // Transaksinya tetap tercatat; stok dan nilainya kembali tepat sebesar yang diambil penjualan itu.
+    // refund: cara uangnya dikembalikan. Penjualan tunai dikembalikan tunai, lainnya tunai atau transfer.
+    Result<void> voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor);
+
+    QList<SaleRow> list(const QString &day, const QString &text = {}) const; // terbaru dulu
+    std::optional<Receipt> receipt(qint64 saleId) const;
+    DaySummary daySummary(const QString &day) const; // hanya untuk Pemilik
 
 private:
     Result<void> checkClock(const SaleOptions &options, const Actor &actor) const;

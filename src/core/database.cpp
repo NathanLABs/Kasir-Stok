@@ -143,8 +143,11 @@ Query::Query(const Database &db, const QString &sql, const QVariantList &values)
     m_query.setForwardOnly(true);
     m_ok = m_query.prepare(sql);
     if (m_ok) {
-        for (const auto &value : values)
-            m_query.addBindValue(value);
+        for (const auto &value : values) {
+            // Qt menyimpan QString() sebagai NULL. NULL yang disengaja ditulis dengan orNull() atau QVariant kosong.
+            const bool empty = !value.isNull() && value.typeId() == QMetaType::QString && value.toString().isNull();
+            m_query.addBindValue(empty ? QVariant(u""_s) : value);
+        }
         m_ok = m_query.exec();
     }
     if (!m_ok)

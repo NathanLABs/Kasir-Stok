@@ -246,6 +246,11 @@ QString Shop::verifyAll() const
         {QStringLiteral("modal baris berbeda dari riwayat stok"),
          QStringLiteral("SELECT count(*) FROM sales s WHERE (SELECT sum(cost) FROM sale_lines WHERE sale_id = s.id)"
                         " <> (SELECT -sum(value) FROM stock_moves WHERE sale_id = s.id AND kind = 1)")},
+        {QStringLiteral("transaksi batal tidak mengembalikan stok dan nilainya tepat"),
+         QStringLiteral("SELECT count(*) FROM voids v WHERE (SELECT count(*) FROM (SELECT item_id FROM stock_moves WHERE"
+                        " sale_id = v.sale_id GROUP BY item_id HAVING sum(qty) <> 0 OR sum(value) <> 0)) > 0")},
+        {QStringLiteral("stok kembali tanpa pembatalan"),
+         QStringLiteral("SELECT count(*) FROM stock_moves WHERE kind = 2 AND sale_id NOT IN (SELECT sale_id FROM voids)")},
     };
     QStringList wrong;
     for (const auto &[what, sql] : checks) {

@@ -185,4 +185,120 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
     return result;
 }
 
+Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor)
+{
+    if (!m_auth.allowed(actor))
+        return ErrorCode::NeedsOwner;
+    if (reason == VoidReason::Other && note.simplified().isEmpty())
+        return ErrorCode::NoteRequired;
+
+    Transaction transaction(m_db);
+    Query sale(m_db, u"SELECT p.method, EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id)"
+                     " FROM sales s JOIN payments p ON p.sale_id = s.id WHERE s.id = ?"_s,
+               {saleId});
+    if (!sale.next())
+        return {ErrorCode::SaveFailed, {}, u"transaksi tidak ada"_s};
+    if (sale.flag(1))
+        return ErrorCode::AlreadyVoided;
+    const auto paid = PayMethod(sale.i32(0));
+    if (refund != PayMethod::Cash && (paid == PayMethod::Cash || refund != PayMethod::Transfer))
+        return ErrorCode::InvalidRefund;
+
+    const auto now = m_clock.now();
+    // Kalau Pemilik sendiri yang membatalkan, dialah yang mengizinkan.
+    const Query logged(m_db,
+                       u"INSERT INTO voids(sale_id, at, day, user_id, approved_by, reason, note, refund_method)"
+                       " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"_s,
+                       {saleId, toStored(now), dayKey(now), actor.userId, actor.approvedBy.value_or(actor.userId),
+                        int(reason), note.simplified(), int(refund)});
+    if (!logged.ok())
+        return {ErrorCode::SaveFailed, {}, logged.error()};
+
+    QList<std::tuple<qint64, Milli, Rupiah>> lines;
+    Query q(m_db, u"SELECT item_id, base_qty, cost FROM sale_lines WHERE sale_id = ? ORDER BY position"_s, {saleId});
+    while (q.next())
+        lines << std::tuple{q.i64(0), q.i64(1), q.i64(2)};
+    for (const auto &[itemId, qty, cost] : lines) {
+        const auto moved = applyMove(m_db, m_clock, {itemId, MoveKind::Void, qty, cost, saleId}, actor);
+        if (!moved.ok())
+            return moved.error();
+    }
+    if (!transaction.commit())
+        return ErrorCode::SaveFailed;
+    return {};
+}
+
+QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
+{
+    const auto wanted = text.simplified().toLower();
+    QList<SaleRow> rows;
+    Query q(m_db, u"SELECT s.id, s.number, s.created_at, p.method, s.total,"
+                  " EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id),"
+                  " (SELECT group_concat(item_name, ', ') FROM (SELECT item_name FROM sale_lines WHERE sale_id = s.id"
+                  " ORDER BY position))"
+                  " FROM sales s JOIN payments p ON p.sale_id = s.id WHERE s.day = ? ORDER BY s.number DESC"_s,
+            {day});
+    while (q.next()) {
+        SaleRow row;
+        row.id = q.i64(0);
+        row.number = q.i32(1);
+        row.at = fromStored(q.i64(2));
+        row.method = PayMethod(q.i32(3));
+        row.total = q.i64(4);
+        row.voided = q.flag(5);
+        row.items = q.text(6);
+        bool isNumber = false;
+        const int number = wanted.toInt(&isNumber);
+        if (wanted.isEmpty() || (isNumber && number == row.number) || row.items.toLower().contains(wanted))
+            rows << row;
+    }
+    return rows;
+}
+
+std::optional<Receipt> SaleService::receipt(qint64 saleId) const
+{
+    Query q(m_db, u"SELECT s.number, s.created_at, u.name, s.subtotal, s.discount, s.total, p.method, p.tendered, p.change,"
+                  " v.at, v.reason, v.note, o.name FROM sales s JOIN users u ON u.id = s.user_id"
+                  " JOIN payments p ON p.sale_id = s.id LEFT JOIN voids v ON v.sale_id = s.id"
+                  " LEFT JOIN users o ON o.id = v.approved_by WHERE s.id = ?"_s,
+            {saleId});
+    if (!q.next())
+        return {};
+    Receipt r;
+    r.shop = m_settings.shop();
+    r.logo = m_settings.asset(AssetKey::Logo);
+    r.saleId = saleId;
+    r.number = q.i32(0);
+    r.at = fromStored(q.i64(1));
+    r.cashier = q.text(2);
+    r.subtotal = q.i64(3);
+    r.discount = q.i64(4);
+    r.total = q.i64(5);
+    r.method = PayMethod(q.i32(6));
+    r.tendered = q.i64(7);
+    r.change = q.i64(8);
+    if (!q.isNull(9)) {
+        r.voidedAt = fromStored(q.i64(9));
+        r.voidReason = VoidReason(q.i32(10));
+        r.voidNote = q.text(11);
+        r.voidedBy = q.text(12);
+    }
+    Query lines(m_db, u"SELECT item_name, unit_name, qty, unit_price, amount FROM sale_lines WHERE sale_id = ?"
+                      " ORDER BY position"_s,
+                {saleId});
+    while (lines.next())
+        r.lines << ReceiptLine{lines.text(0), lines.text(1), lines.i64(2), lines.i64(3), lines.i64(4)};
+    return r;
+}
+
+DaySummary SaleService::daySummary(const QString &day) const
+{
+    Query q(m_db, u"SELECT count(*) - count(v.sale_id), coalesce(sum(CASE WHEN v.sale_id IS NULL THEN s.total END), 0),"
+                  " count(v.sale_id) FROM sales s LEFT JOIN voids v ON v.sale_id = s.id WHERE s.day = ?"_s,
+            {day});
+    if (!q.next())
+        return {};
+    return {q.i32(0), q.i64(1), q.i32(2)};
+}
+
 } // namespace ks

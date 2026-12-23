@@ -43,7 +43,7 @@ Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &re
                        {request.itemId, toStored(now), dayKey(now), int(request.kind), request.qty,
                         request.qty < 0 ? -moved : moved, after.qty, after.value, orNull(request.saleId),
                         request.reason ? QVariant(*request.reason) : QVariant(QMetaType(QMetaType::Int)),
-                        request.note.isNull() ? u""_s : request.note, actor.userId, orNull(actor.approvedBy)});
+                        request.note, actor.userId, orNull(actor.approvedBy)});
     if (!logged.ok())
         return {ErrorCode::SaveFailed, {}, logged.error()};
     return moved;
@@ -122,8 +122,7 @@ QList<StockMove> StockService::history(const MoveFilter &filter, int limit, int 
 #define KS_MOVES_WHERE u" AND (? = -1 OR m.kind = ?) AND (? = '' OR m.day >= ?) AND (? = '' OR m.day <= ?)"             \
                        u" ORDER BY m.id DESC LIMIT ? OFFSET ?"
     const int kind = filter.kind ? int(*filter.kind) : -1;
-    const auto text = [](const QString &s) { return s.isNull() ? u""_s : s; };
-    QVariantList values{kind, kind, text(filter.fromDay), text(filter.fromDay), text(filter.toDay), text(filter.toDay), limit, offset};
+    QVariantList values{kind, kind, filter.fromDay, filter.fromDay, filter.toDay, filter.toDay, limit, offset};
     if (filter.itemId)
         values.prepend(*filter.itemId);
     // Dua bentuk, supaya riwayat satu barang memakai indeksnya.

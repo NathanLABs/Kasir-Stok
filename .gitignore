@@ -1,0 +1,16 @@
+# hasil build
+build/
+dist/
+CMakeUserPresets.json
+
+# editor
+.vs/
+.vscode/
+
+# data toko: tidak pernah masuk GitHub
+*.db
+*.db-wal
+*.db-shm
+Preparation/qris.*
+Preparation/logo.*
+google-client.json

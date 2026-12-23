@@ -85,6 +85,8 @@ qint64 Shop::addItem(const QString &name, Rupiah price, const QString &barcode, 
 
 void Shop::closeDb()
 {
+    sales.reset();
+    settings.reset();
     stock.reset();
     catalog.reset();
     auth.reset();
@@ -98,6 +100,8 @@ void Shop::reopenDb()
     auth = std::make_unique<AuthService>(*db, clock, kFastRounds);
     catalog = std::make_unique<CatalogService>(*db, clock, *auth);
     stock = std::make_unique<StockService>(*db, clock, *auth);
+    settings = std::make_unique<Settings>(*db);
+    sales = std::make_unique<SaleService>(*db, clock, *auth, *settings);
 }
 
 namespace {
@@ -228,6 +232,20 @@ QString Shop::verifyAll() const
         {QStringLiteral("saldo terakhir berbeda dari stok"),
          QStringLiteral("SELECT count(*) FROM items i JOIN stock_moves m ON m.id = (SELECT max(id) FROM stock_moves"
                         " WHERE item_id = i.id) WHERE m.balance_qty <> i.stock_qty OR m.balance_value <> i.stock_value")},
+        {QStringLiteral("subtotal berbeda dari jumlah barisnya"),
+         QStringLiteral("SELECT count(*) FROM sales s WHERE s.subtotal <> (SELECT coalesce(sum(amount), 0) FROM sale_lines"
+                        " WHERE sale_id = s.id)")},
+        {QStringLiteral("diskon berbeda dari jumlah bagiannya"),
+         QStringLiteral("SELECT count(*) FROM sales s WHERE s.discount <> (SELECT coalesce(sum(discount_share), 0) FROM"
+                        " sale_lines WHERE sale_id = s.id)")},
+        {QStringLiteral("pembayaran berbeda dari total"),
+         QStringLiteral("SELECT count(*) FROM sales s WHERE s.total <> (SELECT coalesce(sum(amount), 0) FROM payments"
+                        " WHERE sale_id = s.id)")},
+        {QStringLiteral("kembalian salah"),
+         QStringLiteral("SELECT count(*) FROM payments WHERE tendered - change <> amount")},
+        {QStringLiteral("modal baris berbeda dari riwayat stok"),
+         QStringLiteral("SELECT count(*) FROM sales s WHERE (SELECT sum(cost) FROM sale_lines WHERE sale_id = s.id)"
+                        " <> (SELECT -sum(value) FROM stock_moves WHERE sale_id = s.id AND kind = 1)")},
     };
     QStringList wrong;
     for (const auto &[what, sql] : checks) {
@@ -235,4 +253,31 @@ QString Shop::verifyAll() const
             wrong << QStringLiteral("%1 (%2)").arg(what).arg(count);
     }
     return wrong.join(QStringLiteral("; "));
+}
+
+Cart Shop::cart(std::initializer_list<std::pair<const char *, Milli>> lines) const
+{
+    Cart c = Cart::fresh();
+    for (const auto &[text, qty] : lines) {
+        const auto parts = QString::fromLatin1(text).split(QLatin1Char('/'));
+        const auto key = parts[0].toLatin1();
+        c.lines << CartLine{id(key), unit(key, parts.value(1)), qty};
+    }
+    return c;
+}
+
+Cart Shop::mockCart() const
+{
+    Cart c = cart({{"mi", 5000}, {"telur", 500}, {"beras", 2000}, {"minyak", 1000}, {"gula", 1000}, {"kopi", 1000}, {"teh", 2000}});
+    c.discount = 2000;
+    return c;
+}
+
+SaleResult Shop::sell(const Cart &cart, PayMethod method, Rupiah tendered)
+{
+    const Rupiah total = sales->price(cart).total;
+    auto r = sales->finalize(cart, {method, tendered == 0 ? total : tendered}, {total}, cashier());
+    if (!r.ok())
+        qFatal("Penjualan contoh gagal: %s %s", qPrintable(errorText(r.error())), qPrintable(r.error().detail));
+    return r.value();
 }

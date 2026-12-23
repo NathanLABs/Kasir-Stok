@@ -5,6 +5,8 @@
 #include "core/clock.h"
 #include "core/costing.h"
 #include "core/database.h"
+#include "core/sales.h"
+#include "core/settings.h"
 #include "core/stock.h"
 
 #include <QDateTime>
@@ -66,12 +68,20 @@ struct Shop : TestShop
     ks::StockState state(const char *key) const;
     QHash<QString, ks::StockState> allStates() const;
 
+    // Keranjang dengan satuan dasar, atau "mi/dus" untuk kemasan.
+    ks::Cart cart(std::initializer_list<std::pair<const char *, ks::Milli>> lines) const;
+    ks::Cart mockCart() const; // keranjang di mockup: 7 barang, diskon 2.000, total 125.000
+    // Jual dengan uang pas, atau lewat cara bayar lain. Gagal menghentikan tes.
+    ks::SaleResult sell(const ks::Cart &cart, ks::PayMethod method = ks::PayMethod::Cash, ks::Rupiah tendered = 0);
+
     // Kosong kalau semua angka di database saling cocok; kalau tidak, berisi yang salah.
     QString verifyAll() const;
 
     std::unique_ptr<ks::AuthService> auth;
     std::unique_ptr<ks::CatalogService> catalog;
     std::unique_ptr<ks::StockService> stock;
+    std::unique_ptr<ks::Settings> settings;
+    std::unique_ptr<ks::SaleService> sales;
     QHash<QString, qint64> ids;
     qint64 ownerId = 0;
     qint64 cashierId = 0;

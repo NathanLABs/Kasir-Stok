@@ -22,3 +22,4 @@ endfunction()
 
 ks_add_test(tst_money)
 ks_add_test(tst_quantity)
+ks_add_test(tst_pricing)

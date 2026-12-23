@@ -1,8 +1,12 @@
 add_library(ksapp STATIC
   ui/controls.h ui/controls.cpp
+  ui/dialog.h ui/dialog.cpp
   ui/focusring.h ui/focusring.cpp
+  ui/pinpad.h ui/pinpad.cpp
   ui/rail.h ui/rail.cpp
+  ui/screen.h
   ui/theme.h ui/theme.cpp
+  ui/toast.h ui/toast.cpp
 )
 target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport)
 target_compile_options(ksapp PRIVATE /WX)

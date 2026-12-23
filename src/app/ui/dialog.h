@@ -1,0 +1,49 @@
+#pragma once
+
+#include "app/ui/controls.h"
+
+#include <QDialog>
+#include <QPointer>
+
+class QHBoxLayout;
+class QVBoxLayout;
+
+namespace ks {
+
+// Dialog putih bersudut besar di atas latar yang digelapkan. Tombol penutupnya selalu "Kembali",
+// karena "Batal" mudah tertukar dengan Batalkan transaksi.
+class Dialog : public QDialog
+{
+    Q_OBJECT
+public:
+    Dialog(QWidget *parent, const QString &title);
+    ~Dialog() override;
+
+    void addText(const QString &text);
+    void addWidget(QWidget *widget);
+    void addLayout(QLayout *layout);
+    // Tombol utama, dijalankan juga oleh Enter. Bawaannya menutup dialog dengan hasil "diterima".
+    Button *addAction(const QString &label, Button::Kind kind = Button::Kind::Main);
+    Button *back() const { return m_back; }
+    void setError(const QString &text);
+    QString error() const;
+    void done(int result) override;
+
+protected:
+    virtual void submit() { accept(); }
+    void paintEvent(QPaintEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+
+private:
+    QVBoxLayout *m_content;
+    QHBoxLayout *m_actions;
+    QLabel *m_error;
+    Button *m_action = nullptr;
+    Button *m_back;
+    QPointer<QWidget> m_scrim;
+    QPointer<QWidget> m_opener; // yang memegang fokus sebelum dialog dibuka
+};
+
+} // namespace ks

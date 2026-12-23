@@ -21,3 +21,4 @@ function(ks_add_test name)
 endfunction()
 
 ks_add_test(tst_money)
+ks_add_test(tst_quantity)

@@ -11,7 +11,16 @@ namespace ks {
 using Rupiah = std::int64_t;
 using Milli = std::int64_t; // seperseribu satuan dasar: 1 pcs = 1000, 0,5 kg = 500
 
-// (a * b) / c, dibulatkan setengah ke atas, dengan perantara 128-bit. a dan b >= 0, c > 0.
+struct Division
+{
+    std::int64_t quotient;
+    std::int64_t remainder;
+};
+
+// (a * b) / c dibulatkan ke bawah beserta sisanya, dengan perantara 128-bit. a dan b >= 0, c > 0.
+Division mulDiv(std::int64_t a, std::int64_t b, std::int64_t c);
+
+// Sama, tetapi dibulatkan setengah ke atas.
 std::int64_t mulDivRound(std::int64_t a, std::int64_t b, std::int64_t c);
 
 // Bulatkan ke kelipatan step terdekat. Kalau hasilnya nol, angka semula yang dipakai.

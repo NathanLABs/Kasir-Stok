@@ -21,22 +21,33 @@ QString grouped(std::uint64_t v)
     return digits;
 }
 
-} // namespace
-
-std::int64_t mulDivRound(std::int64_t a, std::int64_t b, std::int64_t c)
+// (a * b + extra) / c
+Division divide(std::int64_t a, std::int64_t b, std::int64_t c, unsigned __int64 extra)
 {
     Q_ASSERT(a >= 0 && b >= 0 && c > 0);
     const auto divisor = static_cast<unsigned __int64>(c);
     unsigned __int64 high = 0;
     unsigned __int64 low = _umul128(static_cast<unsigned __int64>(a), static_cast<unsigned __int64>(b), &high);
-    const unsigned __int64 half = divisor / 2;
-    low += half;
-    if (low < half)
+    low += extra;
+    if (low < extra)
         ++high;
     if (high >= divisor) // tidak muat 64-bit; tidak tercapai dengan batas isian aplikasi
-        return std::numeric_limits<std::int64_t>::max();
+        return {std::numeric_limits<std::int64_t>::max(), 0};
     unsigned __int64 remainder = 0;
-    return static_cast<std::int64_t>(_udiv128(high, low, divisor, &remainder));
+    const auto quotient = _udiv128(high, low, divisor, &remainder);
+    return {static_cast<std::int64_t>(quotient), static_cast<std::int64_t>(remainder)};
+}
+
+} // namespace
+
+Division mulDiv(std::int64_t a, std::int64_t b, std::int64_t c)
+{
+    return divide(a, b, c, 0);
+}
+
+std::int64_t mulDivRound(std::int64_t a, std::int64_t b, std::int64_t c)
+{
+    return divide(a, b, c, static_cast<unsigned __int64>(c) / 2).quotient;
 }
 
 Rupiah roundToStep(Rupiah v, Rupiah step)

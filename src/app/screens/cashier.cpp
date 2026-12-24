@@ -78,6 +78,10 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     connect(m_panel, &CartPanel::payRequested, this, &CashierScreen::openPayment);
     connect(m_payment, &PaymentPanel::back, this, &CashierScreen::showCart);
     connect(m_payment, &PaymentPanel::next, this, &CashierScreen::showCart);
+    connect(m_payment, &PaymentPanel::typed, this, [this](const QString &text) {
+        showCart();
+        m_search->edit()->setText(text);
+    });
     connect(m_payment, &PaymentPanel::paid, this, [this] {
         apply(Cart::fresh(), -1);
         m_search->edit()->clear(); // pembeli berikutnya mulai dari awal

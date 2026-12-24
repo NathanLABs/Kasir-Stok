@@ -277,6 +277,7 @@ QWidget *PaymentPanel::buildDonePage()
     m_new = new Button({}, nullptr, Button::Kind::Go);
     m_new->setObjectName(u"done.new"_s);
     m_new->setKeyHint(u"Enter"_s);
+    m_new->installEventFilter(this);
     layout->addWidget(m_new);
     connect(m_new, &QPushButton::clicked, this, [this] {
         if (m_doneSince.elapsed() >= kReadChangeMs)

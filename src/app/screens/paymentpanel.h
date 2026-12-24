@@ -35,6 +35,7 @@ signals:
     void refused(const ks::Error &error);    // ada yang harus dibereskan di keranjang
     void back();
     void next(); // transaksi baru
+    void typed(const QString &text); // transaksi baru, dan huruf pertama barang berikutnya sudah diketik
 
 private:
     QWidget *buildPayPage();

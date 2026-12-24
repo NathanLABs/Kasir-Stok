@@ -17,7 +17,7 @@ class Button : public QPushButton
 {
     Q_OBJECT
 public:
-    enum class Kind { Plain, White, Main, Danger, DangerFill, Go, Chip, Segment, Quick, Step, Number, Link };
+    enum class Kind { Plain, White, Main, Danger, DangerWhite, DangerFill, Go, Chip, Segment, QuietSegment, Quick, Step, Number, Link };
 
     explicit Button(const QString &label = {}, QWidget *parent = nullptr, Kind kind = Kind::Plain);
 
@@ -103,7 +103,8 @@ class Segmented : public QWidget
 {
     Q_OBJECT
 public:
-    explicit Segmented(QWidget *parent = nullptr);
+    enum class Look { Bold, Quiet }; // Quiet: kecil, dan pilihan aktifnya putih
+    explicit Segmented(QWidget *parent = nullptr, Look look = Look::Bold);
 
     void setOptions(const QStringList &labels); // pilihan aktif dipertahankan
     int current() const;
@@ -119,6 +120,7 @@ protected:
     bool eventFilter(QObject *object, QEvent *event) override;
 
 private:
+    Look m_look;
     QList<Button *> m_buttons;
 };
 

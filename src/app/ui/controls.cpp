@@ -32,6 +32,7 @@ Look lookOf(Button::Kind kind)
     case Button::Kind::Go: return {62, 18, 20, 19, 700};
     case Button::Kind::Chip: return {42, 21, 16, 15, 600};
     case Button::Kind::Segment: return {44, 12, 10, 15, 600};
+    case Button::Kind::QuietSegment: return {36, 9, 13, 14, 600};
     case Button::Kind::Quick: return {46, 13, 10, 15, 700};
     case Button::Kind::Step: return {40, 11, 12, 20, 600};
     case Button::Kind::Number: return {40, 11, 4, 15, 700};
@@ -69,7 +70,7 @@ Button::Button(const QString &label, QWidget *parent, Kind kind) : QPushButton(p
     setAutoDefault(false);
     setCursor(Qt::PointingHandCursor);
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
-    if (kind == Kind::Chip || kind == Kind::Segment)
+    if (kind == Kind::Chip || kind == Kind::Segment || kind == Kind::QuietSegment)
         setCheckable(true);
     setLabel(label);
 }
@@ -136,6 +137,10 @@ void Button::paintEvent(QPaintEvent *)
         back = theme::color(hot ? Token::Hover : Token::Background);
         front = theme::color(Token::Red);
         break;
+    case Kind::DangerWhite:
+        back = theme::color(hot ? Token::Background : Token::White);
+        front = theme::color(Token::Red);
+        break;
     case Kind::White:
         back = theme::color(hot ? Token::Hover : Token::White);
         break;
@@ -154,6 +159,7 @@ void Button::paintEvent(QPaintEvent *)
             back = back.darker(106);
         break;
     case Kind::Segment:
+    case Kind::QuietSegment:
     case Kind::Step:
     case Kind::Number:
         back = hot ? theme::color(Token::Hover) : QColor(Qt::transparent);
@@ -163,12 +169,13 @@ void Button::paintEvent(QPaintEvent *)
         break;
     }
     if (isCheckable() && isChecked()) {
-        back = theme::color(Token::Ink);
-        front = theme::color(Token::White);
+        const bool quiet = m_kind == Kind::QuietSegment;
+        back = theme::color(quiet ? Token::White : Token::Ink);
+        front = theme::color(quiet ? Token::Ink : Token::White);
     }
     if (!isEnabled() && !(isCheckable() && isChecked())) {
         const bool big = m_kind == Kind::Go;
-        if (m_kind != Kind::Segment && m_kind != Kind::Step && m_kind != Kind::Link)
+        if (m_kind != Kind::Segment && m_kind != Kind::QuietSegment && m_kind != Kind::Step && m_kind != Kind::Link)
             back = theme::color(big ? Token::GoDisabledBack : Token::DisabledBack);
         front = theme::color(big ? Token::GoDisabledText : Token::DisabledText);
     }
@@ -312,11 +319,12 @@ void ChoiceButton::paintEvent(QPaintEvent *)
     p.drawText(inside, Qt::AlignBottom | Qt::TextWordWrap, m_description);
 }
 
-Segmented::Segmented(QWidget *parent) : QWidget(parent)
+Segmented::Segmented(QWidget *parent, Look look) : QWidget(parent), m_look(look)
 {
+    const int margin = look == Look::Quiet ? 3 : 4;
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(4, 4, 4, 4);
-    layout->setSpacing(4);
+    layout->setContentsMargins(margin, margin, margin, margin);
+    layout->setSpacing(look == Look::Quiet ? 0 : 4);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 }
 
@@ -327,7 +335,7 @@ void Segmented::setOptions(const QStringList &labels)
         delete m_buttons.takeLast();
     for (int i = 0; i < labels.size(); ++i) {
         if (i == m_buttons.size()) {
-            auto *button = new Button({}, this, Button::Kind::Segment);
+            auto *button = new Button({}, this, m_look == Look::Quiet ? Button::Kind::QuietSegment : Button::Kind::Segment);
             button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             button->installEventFilter(this);
             connect(button, &QPushButton::clicked, this, [this, i] {
@@ -369,8 +377,9 @@ void Segmented::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
-    p.setBrush(theme::color(Token::Background));
-    p.drawRoundedRect(rect(), 16, 16);
+    // Quiet dipakai di atas lembar berwarna, jadi alasnya sedikit lebih gelap dari lembar itu.
+    p.setBrush(m_look == Look::Quiet ? QColor(21, 51, 42, 28) : theme::color(Token::Background));
+    p.drawRoundedRect(rect(), m_look == Look::Quiet ? 12 : 16, m_look == Look::Quiet ? 12 : 16);
 }
 
 bool Segmented::eventFilter(QObject *object, QEvent *event)

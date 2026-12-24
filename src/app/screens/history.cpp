@@ -191,7 +191,9 @@ void HistoryScreen::setDay(Day day)
 
 void HistoryScreen::pickDate()
 {
-    if (const auto chosen = askDate(this, date(), m_context.clock().now().date())) {
+    // Transaksi bertanggal besok ada kalau jam komputernya pernah terlalu maju, dan tetap harus bisa dibuka.
+    const auto latest = std::max(m_context.clock().now().date(), m_context.sales().lastDay());
+    if (const auto chosen = askDate(this, date(), latest)) {
         m_other = *chosen;
         setDay(Day::Other);
     } else {

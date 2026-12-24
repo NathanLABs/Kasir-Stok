@@ -115,6 +115,28 @@ private slots:
         QCOMPARE(desk.get<Button>("history.pick")->label(), u"Pilih tanggal"_s);
     }
 
+    // Tanggal komputernya pernah terlalu maju. Penjualan waktu itu tetap harus bisa dilihat dan dibatalkan.
+    void jamPernahTerlaluMaju_transaksinyaBisaDibuka()
+    {
+        Desk desk(true);
+        const QDate ahead(2027, 1, 23);
+        desk.shop.clock->t = QDateTime(ahead, {9, 0});
+        desk.sell("mi", 1000);
+        desk.shop.clock->t = QDateTime({2026, 12, 23}, {13, 20}); // jamnya dibetulkan
+        desk.open();
+        QCOMPARE(desk.numbers(), QStringList());
+        whenDialog([&](Dialog *dialog) {
+            auto *calendar = find<QCalendarWidget>(dialog, u"date.calendar"_s);
+            QCOMPARE(calendar->maximumDate(), ahead);
+            QCOMPARE(calendar->selectedDate(), QDate(2026, 12, 23));
+            calendar->setSelectedDate(ahead);
+            clickOn(find<Button>(dialog, u"date.show"_s));
+        });
+        clickOn(desk.get<Button>("history.pick"));
+        QCOMPARE(desk.numbers(), QStringList{u"0001"_s});
+        QVERIFY(desk.get<Button>("history.void")->isVisible());
+    }
+
     void pratinjau_duaLebar()
     {
         Desk desk;

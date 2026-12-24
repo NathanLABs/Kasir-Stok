@@ -268,6 +268,12 @@ QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
     return rows;
 }
 
+QDate SaleService::lastDay() const
+{
+    Query q(m_db, u"SELECT max(day) FROM sales"_s);
+    return q.next() ? QDate::fromString(q.text(0), Qt::ISODate) : QDate();
+}
+
 std::optional<Receipt> SaleService::receipt(qint64 saleId) const
 {
     Query q(m_db, u"SELECT s.number, s.created_at, u.name, s.subtotal, s.discount, s.total, p.method, p.tendered, p.change,"

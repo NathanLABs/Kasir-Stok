@@ -156,6 +156,7 @@ public:
     Result<void> voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor);
 
     QList<SaleRow> list(const QString &day, const QString &text = {}) const; // terbaru dulu
+    QDate lastDay() const; // tanggal transaksi paling akhir; bisa besok atau sesudahnya kalau jamnya pernah salah
     std::optional<Receipt> receipt(qint64 saleId) const;
     DaySummary daySummary(const QString &day) const; // hanya untuk Pemilik
 

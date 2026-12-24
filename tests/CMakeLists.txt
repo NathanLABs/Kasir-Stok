@@ -99,6 +99,8 @@ ks_add_test(tst_ui_stock APP)
 ks_add_test(tst_scheduler APP)
 ks_add_test(tst_ui_settings APP)
 ks_add_test(tst_welcome APP)
+ks_add_test(tst_day APP)
+ks_add_test(tst_ui_performance APP SLOW)
 ks_add_test(tst_i18n)
 target_compile_definitions(tst_i18n PRIVATE KS_LUPDATE="${KS_QT_BIN}/lupdate.exe")
 # Tiap bagian memakai satu perbesaran layar dan satu bahasa, dan berjalan bersamaan.

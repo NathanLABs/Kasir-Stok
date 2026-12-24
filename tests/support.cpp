@@ -299,3 +299,37 @@ SaleResult Shop::sell(const Cart &cart, PayMethod method, Rupiah tendered)
         qFatal("Penjualan contoh gagal: %s %s", qPrintable(errorText(r.error())), qPrintable(r.error().detail));
     return r.value();
 }
+
+void fillBigShop(Database &db, qint64 cashierId)
+{
+    using namespace Qt::StringLiterals;
+    const auto run = [](const Query &q) {
+        if (!q.ok())
+            qFatal("Toko besar: %s", qPrintable(q.error()));
+    };
+    Transaction t(db);
+    run(Query(db,
+                  u"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10000)"
+                  " INSERT INTO items(id, name, name_key, category_id, kind, stock_qty, stock_value, has_cost, low_qty, created_at)"
+                  " SELECT i, 'Barang ' || (i * 7919 % 10007) || ' rasa ' || (i % 97), 'barang ' || (i * 7919 % 10007) || ' rasa ' || (i % 97),"
+                  " 1 + i % 5, 0, 1000000000, 1000000000, 1, 5000, 0 FROM n"_s));
+    run(Query(db, u"INSERT INTO item_units(item_id, name, factor, is_base, price, barcode)"
+                      " SELECT id, 'pcs', 1000, 1, 1000 + id, CASE WHEN id % 10 > 0 THEN '899' || (1000000000 + id) END FROM items"_s));
+    run(Query(db,
+                  u"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100000)"
+                  " INSERT INTO sales(id, token, day, number, created_at, user_id, subtotal, discount, total)"
+                  " SELECT i, 't' || i, date('2025-12-23', '+' || (i * 365 / 100000) || ' days'), i, i, ?, 3000, 0, 3000 FROM n"_s,
+                  {cashierId}));
+    run(Query(db, u"INSERT INTO sale_lines(sale_id, position, item_id, item_name, kind, unit_name, unit_factor, qty,"
+                      " base_qty, unit_price, amount, discount_share, cost)"
+                      " SELECT s.id, k.p, (s.id * 7 + k.p * 13) % 10000 + 1, 'Barang', 0, 'pcs', 1000, 1000, 1000, 1000, 1000, 0, 800"
+                      " FROM sales s JOIN (SELECT 0 AS p UNION ALL SELECT 1 UNION ALL SELECT 2) k"_s));
+    run(Query(db, u"INSERT INTO payments(sale_id, method, amount, tendered, change) SELECT id, id % 3, 3000, 3000, 0 FROM sales"_s));
+    run(Query(db,
+                  u"INSERT INTO stock_moves(item_id, at, day, kind, qty, value, balance_qty, balance_value, sale_id, user_id)"
+                  " SELECT l.item_id, s.created_at, s.day, 1, -1000, -800, 1000000000, 1000000000, s.id, ? FROM sale_lines l"
+                  " JOIN sales s ON s.id = l.sale_id"_s,
+                  {cashierId}));
+    if (!t.commit())
+        qFatal("Toko besar gagal dibuat");
+}

@@ -28,6 +28,9 @@ public:
 QDateTime at(const char *iso); // "2026-12-23T23:59:50" menurut waktu komputer
 
 // 24 barang dari mockup, lengkap dengan kategori, satuan, harga, pengingat, stok, dan modalnya.
+// 10.000 barang dan 100.000 transaksi selama setahun, untuk mengukur kecepatan.
+void fillBigShop(ks::Database &db, qint64 cashierId);
+
 QHash<QString, qint64> seedMockItems(ks::CatalogService &catalog, ks::StockService &stock, const ks::Actor &owner);
 QStringList defaultCategories();
 

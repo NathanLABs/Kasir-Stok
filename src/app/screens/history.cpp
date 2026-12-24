@@ -3,6 +3,7 @@
 #include "app/dialogs/pickdate.h"
 #include "app/dialogs/voidsale.h"
 #include "app/language.h"
+#include "app/reasons.h"
 #include "app/receipt/receiptview.h"
 #include "app/ui/controls.h"
 #include "app/ui/table.h"

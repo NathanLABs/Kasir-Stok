@@ -5,6 +5,7 @@ add_library(ksapp STATIC
   language.h language.cpp
   logging.h logging.cpp
   mainwindow.h mainwindow.cpp
+  reasons.h reasons.cpp
   scanner.h scanner.cpp
   singleinstance.h singleinstance.cpp
   sound.h sound.cpp

@@ -1,5 +1,6 @@
 #include "app/dialogs/voidsale.h"
 
+#include "app/reasons.h"
 #include "app/ui/dialog.h"
 
 #include <QComboBox>
@@ -95,27 +96,7 @@ private:
     PinEdit *m_pin = nullptr;
 };
 
-struct ReasonText
-{
-    Q_DECLARE_TR_FUNCTIONS(VoidReason)
-};
-
 } // namespace
-
-QString voidReasonText(VoidReason reason)
-{
-    switch (reason) {
-    case VoidReason::WrongItem:
-        return ReasonText::tr("Salah barang");
-    case VoidReason::CustomerCancelled:
-        return ReasonText::tr("Pembeli tidak jadi");
-    case VoidReason::WrongMethod:
-        return ReasonText::tr("Salah cara bayar");
-    case VoidReason::Other:
-        return ReasonText::tr("Alasan lain");
-    }
-    return {};
-}
 
 bool voidSaleDialog(QWidget *parent, AppContext &context, const Receipt &receipt)
 {

@@ -10,6 +10,7 @@
 
 #include <QComboBox>
 #include <QGridLayout>
+#include <QScrollBar>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -113,7 +114,8 @@ QWidget *ItemForm::buildForm()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(10);
     layout->addLayout(head);
-    layout->addWidget(makeScroll(content), 1);
+    m_scroll = makeScroll(content);
+    layout->addWidget(m_scroll, 1);
     layout->addWidget(m_error);
     layout->addLayout(actions);
 
@@ -134,8 +136,15 @@ QWidget *ItemForm::buildForm()
     connect(m_kind, &Segmented::changed, this, [this](int index) {
         // Isi dus dalam pcs tidak berlaku untuk kiloan. Disimpan dulu, siapa tahu hanya salah pilih.
         m_otherPacks[m_shownKind] = m_packs;
+        m_otherUnits[m_shownKind] = unitName();
         m_packs = m_otherPacks.take(SellKind(index));
+        {
+            const QSignalBlocker quiet(m_unitName); // baris kemasan yang lama masih ada sampai showKind()
+            m_unitName->setText(m_otherUnits.take(SellKind(index)));
+        }
+        m_typedUnit = true;
         showKind(SellKind(index));
+        m_typedUnit = false;
     });
     connect(m_addPack, &QPushButton::clicked, this, [this] { editPack(-1); });
     // Enter pindah ke isian berikutnya, supaya scan barcode atau Enter yang tertekan tidak menyimpan.
@@ -252,6 +261,7 @@ void ItemForm::startNew(const QString &barcode)
     fresh.categoryId = m_category->findData(m_lastCategory) >= 0 ? m_lastCategory : m_category->itemData(0).toLongLong();
     fresh.units = {ItemUnit{0, tr("pcs"), 1000, true, 0, {}}};
     load(fresh);
+    m_scroll->verticalScrollBar()->setValue(0);
     m_clean = draft();
     if (!barcode.isEmpty())
         setBarcode(barcode);
@@ -268,6 +278,7 @@ void ItemForm::edit(qint64 id)
     m_mode = Mode::Edit;
     refreshCategories();
     load({m_item->id, m_item->name, m_item->categoryId, m_item->kind, m_item->lowQty, m_item->units});
+    m_scroll->verticalScrollBar()->setValue(0);
     m_clean = draft();
 }
 
@@ -284,6 +295,7 @@ void ItemForm::load(const ItemDraft &draft)
     m_loading = true; // baris kemasan yang lama masih ada sampai showKind() di bawah
     m_packs = draft.units.sliced(1);
     m_otherPacks.clear();
+    m_otherUnits.clear();
     m_name->setText(draft.name);
     m_name->setCursorPosition(0);
     m_category->setCurrentIndex(qMax(0, m_category->findData(draft.categoryId)));
@@ -328,7 +340,7 @@ void ItemForm::rebuildUnits()
         names.prepend(m_unitName->text());
     int chosen = int(names.indexOf(m_unitName->text()));
     if (chosen < 0 || (canBeOther && chosen == names.size() - 1))
-        chosen = canBeOther && m_item && !m_unitName->text().isEmpty() ? int(names.size()) - 1 : 0;
+        chosen = canBeOther && (m_item || m_typedUnit) && !m_unitName->text().isEmpty() ? int(names.size()) - 1 : 0;
     for (int i = 0; i < names.size(); ++i) {
         auto *chip = new Button(names[i], m_units, Button::Kind::SmallChip);
         chip->setChipColor(theme::color(Token::Background));
@@ -401,7 +413,7 @@ QString ItemForm::unitName() const
 {
     for (int i = 0; i < m_unitChips.size(); ++i) {
         if (m_unitChips[i]->isChecked())
-            return kind() == SellKind::Count && i == m_unitChips.size() - 1 ? m_unitName->text().simplified() : m_unitChips[i]->label();
+            return m_shownKind == SellKind::Count && i == m_unitChips.size() - 1 ? m_unitName->text().simplified() : m_unitChips[i]->label();
     }
     return m_unitName->text().simplified();
 }

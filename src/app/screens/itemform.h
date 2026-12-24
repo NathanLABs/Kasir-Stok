@@ -8,6 +8,7 @@ class QComboBox;
 class QGridLayout;
 class QLabel;
 class QLineEdit;
+class QScrollArea;
 class QStackedWidget;
 
 namespace ks {
@@ -76,12 +77,15 @@ private:
     ItemDraft m_clean; // isian waktu dibuka
     QList<ItemUnit> m_packs;
     QHash<SellKind, QList<ItemUnit>> m_otherPacks; // kemasan untuk cara jual yang tidak sedang dipilih
+    QHash<SellKind, QString> m_otherUnits;         // begitu juga nama satuannya
     SellKind m_shownKind = SellKind::Count;
     QString m_barcodeWanted;
     qint64 m_lastCategory = 0;
     bool m_loading = false; // isiannya sedang diganti satu per satu
+    bool m_typedUnit = false; // satuannya pernah diketik sendiri, jadi bukan nama dari bahasa lain
 
     QStackedWidget *m_pages;
+    QScrollArea *m_scroll;
     EmptyState *m_nothing;
     QLabel *m_title;
     Button *m_archive;

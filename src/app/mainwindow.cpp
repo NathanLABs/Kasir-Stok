@@ -1,5 +1,6 @@
 #include "app/mainwindow.h"
 
+#include "app/scanner.h"
 #include "app/screens/cashier.h"
 #include "app/screens/login.h"
 #include "app/screens/setup.h"
@@ -27,7 +28,7 @@ public:
 
 MainWindow::MainWindow(AppContext &context, QWidget *parent)
     : QWidget(parent), m_context(context), m_pages(new QStackedWidget(this)), m_login(new LoginScreen(context)),
-      m_work(new QWidget), m_rail(new Rail(m_work)), m_stack(new QStackedWidget(m_work))
+      m_work(new QWidget), m_rail(new Rail(m_work)), m_scanner(new ScannerFilter(this)), m_stack(new QStackedWidget(m_work))
 {
     setMinimumSize(1280, 680);
     auto *outer = new QHBoxLayout(this);
@@ -43,12 +44,20 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     layout->addWidget(m_rail);
     layout->addWidget(m_stack, 1);
     for (const auto page : {Page::Cashier, Page::History, Page::Items, Page::Stock, Page::Settings}) {
-        Screen *screen = page == Page::Cashier ? static_cast<Screen *>(new CashierScreen(m_context, m_stack)) : new EmptyScreen(m_stack);
+        Screen *screen = nullptr;
+        if (page == Page::Cashier) {
+            auto *cashier = new CashierScreen(m_context, m_stack);
+            connect(cashier, &CashierScreen::addItemRequested, this, [this] { go(Page::Items); });
+            screen = cashier;
+        } else {
+            screen = new EmptyScreen(m_stack);
+        }
         m_stack->addWidget(screen);
         m_screens << std::pair<Page, Screen *>(page, screen);
     }
     connect(m_rail, &Rail::picked, this, &MainWindow::go);
     connect(m_rail, &Rail::userClicked, this, &MainWindow::lock);
+    connect(m_scanner, &ScannerFilter::scanned, this, [this](const QString &code) { screen(m_page)->scan(code); });
     retranslate();
 }
 
@@ -102,12 +111,14 @@ void MainWindow::go(Page page)
         auto *target = screen(page);
         target->refresh();
         m_stack->setCurrentWidget(target);
+        m_scanner->setActive(target->acceptsScan());
     }
     m_rail->setCurrent(m_page);
 }
 
 void MainWindow::lock()
 {
+    m_scanner->setActive(false);
     m_context.user.reset();
     if (m_setup)
         std::exchange(m_setup, nullptr)->deleteLater();

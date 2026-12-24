@@ -9,7 +9,7 @@ namespace ks {
 
 class Button;
 class CartPanel;
-class FlowLayout;
+class EmptyState;
 class PaymentPanel;
 class RackView;
 class SearchField;
@@ -23,14 +23,23 @@ public:
 
     void refresh() override;
     void retranslate() override;
+    bool acceptsScan() const override { return true; }
+    void scan(const QString &code) override; // berbunyi kalau berhasil maupun gagal
 
     // Tambah satu barang seperti hasil klik atau scan. Timbangan menanyakan beratnya, barang habis menawarkan tambah stok.
-    void addUnit(qint64 itemId, qint64 unitId);
+    // false: keranjangnya tidak berubah.
+    bool addUnit(qint64 itemId, qint64 unitId);
     void setCart(const Cart &cart);
     const Cart &cart() const { return m_cart; }
 
+signals:
+    void addItemRequested(const QString &barcode); // Pemilik ingin mendaftarkan barcode yang belum dikenal
+
 private:
+    bool paying() const; // lembar pembayaran terbuka dan belum tersimpan
+    bool searchingUnknown() const; // kolom cari masih berisi barcode yang tidak dikenal itu
     void showRack();
+    void explainEmptyRack(const QString &searched);
     void rebuildCategories();
     void searchEntered();
     bool change(const Cart &candidate, qint64 itemId, int highlight); // salah dan ada pesan kalau stoknya kurang
@@ -48,10 +57,13 @@ private:
     PricedCart m_priced;
     int m_highlight = -1;
     std::optional<qint64> m_category; // kosong: sering dibeli
+    QString m_unknownBarcode; // scan terakhir yang tidak dikenal
     SearchField *m_search;
     QWidget *m_chips;
     QList<std::pair<std::optional<qint64>, Button *>> m_categoryButtons;
+    QStackedWidget *m_shelf; // rak, atau penjelasan kalau kosong
     RackView *m_rack;
+    EmptyState *m_empty;
     CartPanel *m_panel;
     PaymentPanel *m_payment;
     QStackedWidget *m_side;

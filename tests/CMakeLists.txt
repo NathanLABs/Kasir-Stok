@@ -76,6 +76,7 @@ ks_add_test(tst_ui_setup APP)
 ks_add_test(tst_ui_cashier APP)
 ks_add_test(tst_ui_payment APP)
 ks_add_test(tst_sound APP)
+ks_add_test(tst_scanner APP)
 
 add_executable(screens screens.cpp)
 target_link_libraries(screens PRIVATE kstest_ui)

@@ -1,0 +1,343 @@
+#include "app/scanner.h"
+#include "till.h"
+
+#include <QSignalSpy>
+
+using namespace ks;
+using namespace Qt::StringLiterals;
+using Verdict = ScanDetector::Verdict;
+
+class TstScanner : public QObject
+{
+    Q_OBJECT
+private slots:
+    // --- mengenali scan, hanya dari waktunya
+
+    void scanCepat_dikenali()
+    {
+        ScanDetector d;
+        const auto code = u"8992753101001"_s;
+        qint64 t = 1000;
+        for (int i = 0; i < code.size(); ++i)
+            QCOMPARE(d.key(code[i], t += 5), i == 0 ? Verdict::Pass : Verdict::Swallow);
+        QCOMPARE(d.end(t += 5), Verdict::Scan);
+        QCOMPARE(d.code(), code);
+        QCOMPARE(d.expire(t + 1000), QString()); // tidak ada yang tersisa untuk diketik
+    }
+
+    void ketikanManusia_lewat()
+    {
+        ScanDetector d;
+        qint64 t = 1000;
+        for (const QChar c : u"150000"_s)
+            QCOMPARE(d.key(c, t += 80), Verdict::Pass);
+        QCOMPARE(d.end(t += 80), Verdict::Pass);
+        QCOMPARE(d.expire(t), QString());
+    }
+
+    void ketikanCepatTanpaEnter_dikembalikan()
+    {
+        ScanDetector d;
+        QCOMPARE(d.key(u'a', 1000), Verdict::Pass);
+        QCOMPARE(d.key(u'b', 1020), Verdict::Swallow);
+        QCOMPARE(d.key(u'c', 1040), Verdict::Swallow);
+        QCOMPARE(d.expire(1140), QString()); // Enter masih mungkin datang
+        QCOMPARE(d.expire(1141), u"abc"_s);
+        QCOMPARE(d.expire(2000), QString()); // hanya sekali
+    }
+
+    void batasWaktu()
+    {
+        ScanDetector d;
+        qint64 t = 1000;
+        for (const QChar c : u"1234"_s)
+            (void)d.key(c, t += 35);
+        QCOMPARE(d.end(t + 100), Verdict::Scan);
+
+        ScanDetector lateEnter;
+        t = 1000;
+        for (const QChar c : u"1234"_s)
+            (void)lateEnter.key(c, t += 5);
+        QCOMPARE(lateEnter.end(t + 101), Verdict::Pass);
+        QCOMPARE(lateEnter.expire(t + 101), u"1234"_s);
+
+        ScanDetector tooShort;
+        t = 1000;
+        for (const QChar c : u"123"_s)
+            (void)tooShort.key(c, t += 5);
+        QCOMPARE(tooShort.end(t += 5), Verdict::Pass);
+        QCOMPARE(tooShort.expire(t), u"123"_s);
+
+        ScanDetector gap;
+        (void)gap.key(u'1', 1000);
+        QCOMPARE(gap.key(u'2', 1036), Verdict::Pass);
+    }
+
+    void pasanganCepatLaluLambat_urutannyaTetap()
+    {
+        ScanDetector d;
+        QCOMPARE(d.key(u'0', 1000), Verdict::Pass);
+        QCOMPARE(d.key(u'0', 1010), Verdict::Swallow);
+        QCOMPARE(d.key(u'5', 1090), Verdict::Pass);
+        QCOMPARE(d.expire(1090), u"00"_s); // ditulis lebih dulu, sebelum angka 5
+    }
+
+    void akhiranGanda_ditelan() // scanner yang mengirim CR lalu LF
+    {
+        ScanDetector d;
+        qint64 t = 1000;
+        for (const QChar c : u"12345"_s)
+            (void)d.key(c, t += 5);
+        QCOMPARE(d.end(t += 5), Verdict::Scan);
+        QCOMPARE(d.end(t += 5), Verdict::Swallow);
+        QCOMPARE(d.end(t += 400), Verdict::Pass); // Enter dari kasir setelahnya tetap berlaku
+    }
+
+    // --- di layar Kasir
+
+    void scan_tanpaFokusDiPencarian()
+    {
+        Till till;
+        till.add("minyak");
+        auto *pay = till.get<Button>("cart.pay");
+        pay->setFocus();
+        till.scan(till.barcode("mi"));
+        QCOMPARE(till.lines().size(), 2);
+        QCOMPARE(till.lines()[1].itemId, till.shop.id("mi"));
+        QVERIFY(!till.paying()); // Enter dari scanner tidak menekan tombol Bayar
+        QVERIFY(till.search->text().isEmpty());
+    }
+
+    void scan_tombolTabSebagaiAkhiran()
+    {
+        Till till;
+        till.scan(till.barcode("mi"), Qt::Key_Tab);
+        QCOMPARE(till.lines().size(), 1);
+        QVERIFY(till.search->hasFocus()); // Tab dari scanner tidak memindahkan fokus
+    }
+
+    void scan_saatMembayar_diabaikan()
+    {
+        Till till;
+        till.add("minyak");
+        till.shortcut(Qt::Key_F12);
+        till.human(u"150000"_s);
+        auto *received = till.get<MoneyEdit>("pay.received");
+        QCOMPARE(received->text(), u"150.000"_s);
+        till.scan(till.barcode("mi"));
+        QCOMPARE(received->text(), u"150.000"_s);
+        QCOMPARE(till.sales(), 0);
+        QVERIFY(till.paying());
+        QCOMPARE(till.lines().size(), 1);
+        QCOMPARE(toastText(&till.window), u"Selesaikan pembayaran dulu sebelum scan barang lain."_s);
+        QCOMPARE(till.shop.beeps, QList{Beep::Fail});
+    }
+
+    void scanDenganDuaEnter_saatMembayar_tidakMenyimpan()
+    {
+        Till till;
+        till.add("minyak");
+        till.shortcut(Qt::Key_F12);
+        till.scan(till.barcode("mi"));
+        till.press(Qt::Key_Return, u"\r"_s, 5);
+        QCOMPARE(till.sales(), 0);
+        QVERIFY(till.paying());
+    }
+
+    void scan_saatKembalianTampil_mulaiTransaksiBaru()
+    {
+        Till till;
+        till.add("minyak");
+        till.shortcut(Qt::Key_F12);
+        till.shortcut(Qt::Key_Return);
+        QCOMPARE(till.sales(), 1);
+        till.scan(till.barcode("mi"));
+        QCOMPARE(till.lines().size(), 1);
+        QCOMPARE(till.lines()[0].itemId, till.shop.id("mi"));
+        QVERIFY(till.get<Button>("cart.pay")->isVisible());
+    }
+
+    void scan_saatDialogTerbuka_diabaikan()
+    {
+        Till till;
+        whenDialog([&](Dialog *dialog) {
+            till.target = dialog->windowHandle();
+            auto *qty = find<QtyEdit>(dialog, u"qty.value"_s);
+            till.human(u"0,5"_s);
+            till.scan(till.barcode("mi"));
+            QCOMPARE(qty->text(), u"0,5"_s);
+            QVERIFY(dialog->isVisible());
+            QCOMPARE(toastText(&till.window), u"Selesaikan isian ini dulu sebelum scan barang lain."_s);
+            dialog->reject();
+        });
+        till.add("telur");
+        QVERIFY(till.lines().isEmpty());
+    }
+
+    void scanLagi_menambah()
+    {
+        Till till;
+        till.scan(till.barcode("mi"));
+        till.scan(till.barcode("mi"));
+        QCOMPARE(till.lines().size(), 1);
+        QCOMPARE(till.lines()[0].qty, 2000);
+        QCOMPARE(till.shop.beeps, (QList{Beep::Ok, Beep::Ok}));
+    }
+
+    void scanDus()
+    {
+        Till till;
+        till.scan(till.barcode("mi", 1));
+        QCOMPARE(till.lines().size(), 1);
+        QCOMPARE(till.lines()[0].unitId, till.shop.item("mi").units[1].id);
+        QCOMPARE(till.get<QLabel>("cart.total")->text(), u"Rp128.000"_s);
+    }
+
+    void scan_ketikanDiPencarianTidakHilang()
+    {
+        Till till;
+        till.human(u"ber"_s);
+        QCOMPARE(till.search->text(), u"ber"_s);
+        till.scan(till.barcode("mi"));
+        QCOMPARE(till.lines().size(), 1);
+        QCOMPARE(till.search->text(), u"ber"_s);
+        till.human(u"as"_s);
+        QCOMPARE(till.search->text(), u"beras"_s);
+    }
+
+    void ketikanCepat_kembaliKeKolomnya()
+    {
+        Till till;
+        till.human(u"mi "_s);
+        till.type(u"gor"_s, 20);
+        QTRY_COMPARE_WITH_TIMEOUT(till.search->text(), u"mi gor"_s, 1000);
+
+        // Dua angka yang hampir bersamaan, lalu angka berikutnya. Isian uang tetap menulis titiknya sendiri.
+        till.search->clear();
+        till.add("minyak");
+        till.shortcut(Qt::Key_F12);
+        till.human(u"25"_s);
+        till.type(u"00"_s, 200);
+        till.press(Qt::Key_0, u"0"_s, 10);
+        till.press(Qt::Key_0, u"0"_s, 200);
+        QCOMPARE(till.get<MoneyEdit>("pay.received")->text(), u"250.000"_s);
+    }
+
+    void ketikanCepatLaluHapus_urutannyaTetap()
+    {
+        Till till;
+        till.type(u"ab"_s, 20);
+        till.press(Qt::Key_Backspace, u"\b"_s, 20);
+        QCOMPARE(till.search->text(), u"a"_s);
+    }
+
+    void tombolDitahan_bukanScan()
+    {
+        Till till;
+        till.press(Qt::Key_0, u"0"_s, 500);
+        for (int i = 0; i < 5; ++i)
+            till.press(Qt::Key_0, u"0"_s, 30, true);
+        QCOMPARE(till.search->text(), u"000000"_s);
+    }
+
+    void terkunci_scanTidakMengubahKeranjang()
+    {
+        Till till;
+        till.window.lock();
+        till.scan(till.barcode("mi"));
+        QVERIFY(till.lines().isEmpty());
+        QVERIFY(till.shop.beeps.isEmpty());
+    }
+
+    void barcodeTakDikenal_kasir()
+    {
+        Till till;
+        till.scan(u"8991234567890"_s);
+        QVERIFY(till.lines().isEmpty());
+        QCOMPARE(till.shop.beeps, QList{Beep::Fail});
+        const auto texts = visibleTexts(&till.window);
+        QVERIFY(texts.contains(u"Barcode 8991234567890 belum terdaftar"_s));
+        QVERIFY(texts.contains(u"Minta Pemilik menambah barang ini."_s));
+        QVERIFY(!texts.contains(u"Tambah barang ini"_s));
+
+        till.scan(till.barcode("mi")); // langsung bisa lanjut
+        QCOMPARE(till.lines().size(), 1);
+        QVERIFY(till.search->text().isEmpty());
+        QVERIFY(find<RackView>(&till.window, u"cashier.rack"_s)->isVisible());
+    }
+
+    void barcodeTakDikenal_pemilik()
+    {
+        Till till(true);
+        QSignalSpy wanted(till.screen, &CashierScreen::addItemRequested);
+        till.scan(u"8991234567890"_s);
+        clickOn(till.get<Button>("empty.action"));
+        QCOMPARE(wanted.size(), 1);
+        QCOMPARE(wanted[0][0].toString(), u"8991234567890"_s);
+        QCOMPARE(till.window.current(), Page::Items);
+    }
+
+    void barcodeDiketikSendiri_samaDenganScan()
+    {
+        Till till;
+        typeInto(till.search, u"8991234567890"_s);
+        till.shortcut(Qt::Key_Return);
+        QVERIFY(visibleTexts(&till.window).contains(u"Barcode 8991234567890 belum terdaftar"_s));
+        typeInto(till.search, u"kopi luwak"_s);
+        QVERIFY(visibleTexts(&till.window).contains(u"\"kopi luwak\" tidak ketemu"_s));
+    }
+
+    void rakKosong_diToko_baru()
+    {
+        UiShop shop(UiShop::Fill::People);
+        shop.context->user = shop.cashier();
+        CashierScreen screen(*shop.context);
+        screen.resize(1262, 688);
+        screen.show();
+        screen.refresh();
+        QVERIFY(visibleTexts(&screen).contains(u"Belum ada barang"_s));
+    }
+
+    void barcodeArsip()
+    {
+        Till till;
+        const auto kapas = till.shop.context->catalog().saveItem(
+            {{}, u"Kapas"_s, till.shop.item("sabun").categoryId, SellKind::Count, 0, {ItemUnit{0, u"pcs"_s, 1000, true, 5000, u"8990000099999"_s}}},
+            {till.shop.owner().id, till.shop.owner().id});
+        QVERIFY(kapas.ok());
+        QVERIFY(till.shop.context->catalog().setArchived(kapas.value(), true, {till.shop.owner().id, till.shop.owner().id}).ok());
+        till.scan(u"8990000099999"_s);
+        QVERIFY(till.lines().isEmpty());
+        QCOMPARE(toastText(&till.window), u"Kapas sudah diarsipkan."_s);
+        QCOMPARE(till.shop.beeps, QList{Beep::Fail});
+    }
+
+    void stokHabisAtauKurang_bunyiGagal()
+    {
+        Till till;
+        till.add("wafer"); // stoknya 3
+        till.scan(till.barcode("wafer"));
+        till.scan(till.barcode("wafer"));
+        QCOMPARE(till.shop.beeps, (QList{Beep::Ok, Beep::Ok}));
+        till.scan(till.barcode("wafer"));
+        QCOMPARE(till.shop.beeps.last(), Beep::Fail);
+        QCOMPARE(till.lines()[0].qty, 3000);
+    }
+
+    // --- bunyi
+
+    void bunyi_bisaDimatikan()
+    {
+        Till till;
+        auto settings = till.shop.context->settings().cashier();
+        settings.sound = false;
+        QVERIFY(till.shop.context->settings().setCashier(settings).ok());
+        till.scan(till.barcode("mi"));
+        till.scan(u"8991234567890"_s);
+        QCOMPARE(till.lines().size(), 1);
+        QVERIFY(till.shop.beeps.isEmpty());
+    }
+};
+
+KS_UI_TEST_MAIN(TstScanner)
+#include "tst_scanner.moc"

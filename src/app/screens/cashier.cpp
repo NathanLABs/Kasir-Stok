@@ -7,11 +7,14 @@
 #include "app/screens/cartpanel.h"
 #include "app/screens/paymentpanel.h"
 #include "app/screens/rack.h"
+#include "app/sound.h"
 #include "app/ui/controls.h"
+#include "app/ui/emptystate.h"
 #include "app/ui/flowlayout.h"
 #include "app/ui/theme.h"
 #include "app/ui/toast.h"
 
+#include <QApplication>
 #include <QHBoxLayout>
 #include <QShortcut>
 #include <QStackedWidget>
@@ -23,11 +26,13 @@ namespace ks {
 
 CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     : Screen(parent), m_context(context), m_cart(Cart::fresh()), m_search(new SearchField(SearchField::Look::Scan, u"F2"_s, this)),
-      m_chips(new QWidget(this)), m_rack(new RackView(this)), m_panel(new CartPanel(this)),
+      m_chips(new QWidget(this)), m_shelf(new QStackedWidget(this)), m_rack(new RackView), m_empty(new EmptyState), m_panel(new CartPanel(this)),
       m_payment(new PaymentPanel(context, this)), m_side(new QStackedWidget(this))
 {
     m_search->edit()->setObjectName(u"cashier.search"_s);
     m_rack->setObjectName(u"cashier.rack"_s);
+    m_shelf->addWidget(m_rack);
+    m_shelf->addWidget(m_empty);
     new FlowLayout(m_chips, 8);
     m_side->setFixedWidth(440);
     m_side->addWidget(m_panel);
@@ -42,7 +47,7 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     middle->addLayout(searchRow);
     middle->addWidget(m_chips);
     middle->addSpacing(-12); // rak sudah punya ruang sendiri untuk lencana jumlah
-    middle->addWidget(m_rack, 1);
+    middle->addWidget(m_shelf, 1);
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
@@ -55,6 +60,7 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
         if (const auto item = m_context.catalog().item(id))
             addUnit(id, item->base().id);
     });
+    connect(m_empty, &EmptyState::actionClicked, this, [this] { emit addItemRequested(m_unknownBarcode); });
     connect(m_panel, &CartPanel::stepped, this, &CashierScreen::step);
     connect(m_panel, &CartPanel::qtyRequested, this, &CashierScreen::editLine);
     connect(m_panel, &CartPanel::discountRequested, this, &CashierScreen::editDiscount);
@@ -80,6 +86,16 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     });
 }
 
+bool CashierScreen::paying() const
+{
+    return m_side->currentWidget() == m_payment && !m_payment->isDone();
+}
+
+bool CashierScreen::searchingUnknown() const
+{
+    return !m_unknownBarcode.isEmpty() && m_search->edit()->text().simplified() == m_unknownBarcode;
+}
+
 void CashierScreen::refresh()
 {
     rebuildCategories();
@@ -96,8 +112,10 @@ void CashierScreen::retranslate()
     Screen::retranslate();
     m_panel->retranslate();
     m_payment->retranslate();
-    if (!m_categoryButtons.isEmpty())
+    if (!m_categoryButtons.isEmpty()) {
         rebuildCategories();
+        showRack();
+    }
 }
 
 void CashierScreen::rebuildCategories()
@@ -138,16 +156,38 @@ void CashierScreen::showRack()
     m_rack->setItems(!text.isEmpty() ? catalog.search(text, {}, 60)
                      : m_category    ? catalog.search({}, m_category, 1000)
                                      : catalog.frequent());
+    if (m_rack->items().isEmpty())
+        explainEmptyRack(text);
+    m_shelf->setCurrentWidget(m_rack->items().isEmpty() ? static_cast<QWidget *>(m_empty) : m_rack);
+}
+
+void CashierScreen::explainEmptyRack(const QString &searched)
+{
+    const bool owner = m_context.isOwner();
+    if (searchingUnknown()) {
+        m_empty->setContent(tr("Barcode %1 belum terdaftar").arg(m_unknownBarcode),
+                            owner ? tr("Tambahkan sekarang, atau scan barang lain.") : tr("Minta Pemilik menambah barang ini."),
+                            owner ? tr("Tambah barang ini") : QString());
+    } else if (!searched.isEmpty()) {
+        m_empty->setContent(tr("\"%1\" tidak ketemu").arg(searched), tr("Cek ejaannya, atau coba kata yang lebih pendek."));
+    } else if (m_category) {
+        m_empty->setContent(tr("Belum ada barang di kategori ini"), tr("Pilih kategori lain, atau cari barangnya di atas."));
+    } else {
+        m_empty->setContent(tr("Belum ada barang"), owner ? tr("Tambah barang pertamamu lewat menu Barang.")
+                                                          : tr("Minta Pemilik menambah barang lewat menu Barang."));
+    }
 }
 
 void CashierScreen::searchEntered()
 {
-    const auto text = m_search->edit()->text();
-    if (text.simplified().isEmpty())
+    const auto text = m_search->edit()->text().simplified();
+    if (text.isEmpty())
         return;
-    if (const auto hit = m_context.catalog().findBarcode(text); hit && !hit->archived) {
+    // Barcode yang diketik sendiri, atau dari scanner yang terlalu lambat untuk dikenali, sama saja dengan scan.
+    const bool digits = std::all_of(text.begin(), text.end(), [](QChar c) { return c.isDigit(); });
+    if (m_context.catalog().findBarcode(text) || (digits && m_rack->items().isEmpty())) {
         m_search->edit()->clear();
-        addUnit(hit->itemId, hit->unitId);
+        scan(text);
         return;
     }
     if (m_rack->items().isEmpty()) {
@@ -159,16 +199,55 @@ void CashierScreen::searchEntered()
     addUnit(item.id, item.base().id);
 }
 
-void CashierScreen::addUnit(qint64 itemId, qint64 unitId)
+void CashierScreen::scan(const QString &code)
+{
+    const auto beep = [this](Beep kind) {
+        if (m_context.settings().cashier().sound)
+            playBeep(kind);
+    };
+    const auto refuse = [&](const QString &why) {
+        beep(Beep::Fail);
+        toast(this, why);
+    };
+    if (QApplication::activeModalWidget())
+        return refuse(tr("Selesaikan isian ini dulu sebelum scan barang lain."));
+    if (paying())
+        return refuse(tr("Selesaikan pembayaran dulu sebelum scan barang lain."));
+    if (searchingUnknown())
+        m_search->edit()->clear();
+
+    const auto hit = m_context.catalog().findBarcode(code);
+    const auto item = hit ? m_context.catalog().item(hit->itemId) : std::nullopt;
+    if (!item) {
+        beep(Beep::Fail);
+        if (m_side->currentWidget() == m_payment)
+            showCart();
+        m_unknownBarcode = code.simplified();
+        m_search->edit()->setText(m_unknownBarcode);
+        m_search->edit()->selectAll();
+        return;
+    }
+    if (hit->archived)
+        return refuse(errorText({ErrorCode::ItemArchived, {item->name}}));
+    // Kalau perlu bertanya dulu, bunyinya mendahului dialog.
+    const bool asks = item->stockQty <= 0 || (item->kind != SellKind::Count && item->unit(hit->unitId)->isBase);
+    if (asks)
+        beep(item->stockQty > 0 ? Beep::Ok : Beep::Fail);
+    const bool added = addUnit(hit->itemId, hit->unitId);
+    if (!asks)
+        beep(added ? Beep::Ok : Beep::Fail);
+}
+
+bool CashierScreen::addUnit(qint64 itemId, qint64 unitId)
 {
     auto item = m_context.catalog().item(itemId);
     if (!item || !item->unit(unitId))
-        return;
+        return false;
     if (m_side->currentWidget() == m_payment)
         showCart();
     if (item->stockQty <= 0) {
         if (!addMissingStock(this, m_context, *item))
-            return;
+            return false;
         showRack();
         item = m_context.catalog().item(itemId);
     }
@@ -180,7 +259,7 @@ void CashierScreen::addUnit(qint64 itemId, qint64 unitId)
     if (item->kind != SellKind::Count && item->unit(unitId)->isBase) {
         if (line >= 0) {
             editLine(line);
-            return;
+            return true;
         }
         const auto candidate = [&](const QuantityChoice &choice) {
             Cart next = m_cart;
@@ -190,16 +269,14 @@ void CashierScreen::addUnit(qint64 itemId, qint64 unitId)
         const auto choice = askQuantity(this, *item, unitId, {}, m_context.settings().cashier().weighStep, [&](const QuantityChoice &c) {
             return m_context.sales().checkQty(candidate(c), itemId);
         });
-        if (choice)
-            change(candidate(*choice), itemId, int(m_cart.lines.size()));
-        return;
+        return choice && change(candidate(*choice), itemId, int(m_cart.lines.size()));
     }
     Cart next = m_cart;
     if (line >= 0)
         next.lines[line].qty += 1000;
     else
         next.lines << CartLine{itemId, unitId, 1000};
-    change(next, itemId, line >= 0 ? line : int(next.lines.size()) - 1);
+    return change(next, itemId, line >= 0 ? line : int(next.lines.size()) - 1);
 }
 
 bool CashierScreen::change(const Cart &candidate, qint64 itemId, int highlight)

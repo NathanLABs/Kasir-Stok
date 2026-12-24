@@ -22,6 +22,7 @@ public:
     explicit PaymentPanel(AppContext &context, QWidget *parent = nullptr);
 
     void start(const Cart &cart, Rupiah total); // selalu mulai dari Tunai dengan isian kosong
+    bool isDone() const;                         // sudah tersimpan dan menampilkan kembalian
     void retranslate();
 
 signals:

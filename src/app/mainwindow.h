@@ -8,6 +8,7 @@ class QStackedWidget;
 namespace ks {
 
 class LoginScreen;
+class ScannerFilter;
 class Screen;
 class SetupScreen;
 
@@ -37,6 +38,7 @@ private:
     LoginScreen *m_login;
     QWidget *m_work;
     Rail *m_rail;
+    ScannerFilter *m_scanner;
     QStackedWidget *m_stack;
     QList<std::pair<Page, Screen *>> m_screens;
     Page m_page = Page::Cashier;

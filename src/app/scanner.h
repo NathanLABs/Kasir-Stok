@@ -1,0 +1,85 @@
+#pragma once
+
+#include <QObject>
+#include <QPointer>
+#include <QTimer>
+
+#include <optional>
+
+class QKeyEvent;
+class QLineEdit;
+
+namespace ks {
+
+// Membedakan scanner dari orang yang mengetik, hanya dari waktunya: scanner mengirim setiap karakter dalam
+// 35 milidetik dan menutupnya dengan Enter atau Tab. Tidak mengenal layar.
+class ScanDetector
+{
+public:
+    enum class Verdict {
+        Pass,    // ketikan biasa
+        Swallow, // tahan dulu, mungkin bagian dari scan
+        Scan     // selesai; isinya di code()
+    };
+
+    Verdict key(QChar c, qint64 ms);
+    Verdict end(qint64 ms); // Enter atau Tab
+    QString code() const { return m_code; }
+
+    // Karakter yang ditahan dan ternyata bukan scan, termasuk karakter pertamanya. Hanya diberikan sekali.
+    // Panggil setelah key() dan end(), dan setelah menunggu kPatienceMs.
+    QString expire(qint64 ms);
+
+    static constexpr int kFastMs = 35;
+    static constexpr int kPatienceMs = 100;
+    static constexpr int kShortest = 4;
+
+private:
+    bool within(qint64 ms, int limit) const { return ms >= m_last && ms - m_last <= limit; }
+
+    QString m_series;
+    QString m_rejected;
+    QString m_code;
+    qint64 m_last = 0;
+    bool m_justScanned = false;
+};
+
+// Mengubah ketikan scanner menjadi satu sinyal, di jendela mana pun kursornya berada. Isian yang sedang aktif
+// tidak ikut terisi, dan Enter dari scanner tidak menekan tombol apa pun.
+class ScannerFilter : public QObject
+{
+    Q_OBJECT
+public:
+    explicit ScannerFilter(QObject *parent = nullptr);
+
+    void setActive(bool active); // tidak aktif: scanner mengetik seperti keyboard biasa
+
+signals:
+    void scanned(const QString &code);
+
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override;
+
+private:
+    struct Before // isian sebelum karakter pertama
+    {
+        QPointer<QLineEdit> edit;
+        QString text;
+        int cursor = 0;
+        int selectionStart = -1;
+        int selectionLength = 0;
+    };
+
+    bool handle(QKeyEvent *event); // true: tidak diteruskan ke isian
+    void remember();
+    void restore();
+    void giveBack(const QString &typed);
+    void waitedLongEnough();
+
+    ScanDetector m_detector;
+    QTimer m_patience;
+    std::optional<Before> m_before;
+    bool m_active = false;
+};
+
+} // namespace ks

@@ -295,6 +295,11 @@ void PaymentPanel::start(const Cart &cart, Rupiah total)
     focusInput();
 }
 
+bool PaymentPanel::isDone() const
+{
+    return m_pages->currentIndex() == 1;
+}
+
 PayMethod PaymentPanel::method() const
 {
     return PayMethod(qMax(0, m_method->current()));

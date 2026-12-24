@@ -5,6 +5,7 @@ add_library(ksapp STATIC
   language.h language.cpp
   logging.h logging.cpp
   mainwindow.h mainwindow.cpp
+  scanner.h scanner.cpp
   singleinstance.h singleinstance.cpp
   sound.h sound.cpp
   startup.h startup.cpp
@@ -22,6 +23,7 @@ add_library(ksapp STATIC
   screens/setup.h screens/setup.cpp
   ui/controls.h ui/controls.cpp
   ui/dialog.h ui/dialog.cpp
+  ui/emptystate.h ui/emptystate.cpp
   ui/enamelpanel.h ui/enamelpanel.cpp
   ui/flowlayout.h ui/flowlayout.cpp
   ui/focusring.h ui/focusring.cpp

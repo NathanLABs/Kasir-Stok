@@ -6,6 +6,8 @@
 #include "app/receipt/windowsprinting.h"
 #include "app/screens/cashier.h"
 #include "app/screens/history.h"
+#include "app/screens/itemform.h"
+#include "app/screens/items.h"
 #include "app/screens/login.h"
 #include "app/screens/rack.h"
 #include "app/screens/setup.h"
@@ -389,6 +391,37 @@ void history()
     save(window, u"riwayat-tidakada"_s);
 }
 
+void items()
+{
+    UiShop shop;
+    MainWindow window(*shop.context);
+    window.enter(shop.owner());
+    present(window, {1366, 688});
+    window.go(Page::Items);
+    auto *form = window.findChild<ItemForm *>();
+    save(window, u"barang-awal"_s);
+    form->edit(shop.id("mi"));
+    find<DataTable>(&window, u"items.table"_s)->select(shop.id("mi"));
+    save(window, u"barang"_s);
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    shootDialog(window, u"barang-kemasan"_s, [&] { press("form.pack.1"); });
+    find<QLineEdit>(&window, u"form.name"_s)->setText(u"Mi goreng jumbo"_s);
+    shootDialog(window, u"barang-belumsimpan"_s, [&] { window.go(Page::Cashier); });
+    form->edit(shop.id("telur"));
+    find<QLineEdit>(&window, u"form.price"_s)->clear();
+    press("form.save");
+    save(window, u"barang-timbangan"_s);
+    form->clear();
+    press("items.new");
+    save(window, u"barang-baru"_s);
+    shootDialog(window, u"barang-kategori"_s, [&] { press("items.categories"); });
+    window.resize(1280, 680);
+    settle();
+    form->edit(shop.id("minyak"));
+    press("items.filter.1");
+    save(window, u"barang-1280"_s);
+}
+
 Receipt longReceipt()
 {
     auto r = sampleReceipt();
@@ -456,7 +489,7 @@ int main(int argc, char *argv[])
     const auto arguments = app.arguments();
     g_folder = arguments.value(1, u"."_s);
     QDir().mkpath(g_folder);
-    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
     for (const auto &[name, scene] : scenes) {
         if (arguments.contains(name) || (arguments.size() < 3 && name != u"cetak"_s))
             scene();

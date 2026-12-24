@@ -3,12 +3,13 @@
 #include "app/scanner.h"
 #include "app/screens/cashier.h"
 #include "app/screens/history.h"
+#include "app/screens/items.h"
 #include "app/screens/login.h"
 #include "app/screens/setup.h"
 #include "app/ui/screen.h"
 #include "app/ui/toast.h"
 
-#include <QEvent>
+#include <QCloseEvent>
 #include <QHBoxLayout>
 #include <QStackedWidget>
 
@@ -48,7 +49,11 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
         Screen *screen = nullptr;
         if (page == Page::Cashier) {
             auto *cashier = new CashierScreen(m_context, m_stack);
-            connect(cashier, &CashierScreen::addItemRequested, this, [this] { go(Page::Items); });
+            connect(cashier, &CashierScreen::addItemRequested, this, [this](const QString &barcode) {
+                go(Page::Items);
+                if (m_page == Page::Items)
+                    static_cast<ItemsScreen *>(this->screen(Page::Items))->startNew(barcode);
+            });
             connect(&m_context.printer(), &ReceiptPrinter::finished, cashier, [this, cashier](qint64 id, const std::optional<Error> &error) {
                 if (!error || error->code == ErrorCode::PrinterNotSet || cashier->showsSale(id))
                     return;
@@ -60,14 +65,20 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             screen = cashier;
         } else if (page == Page::History) {
             screen = new HistoryScreen(m_context, m_stack);
+        } else if (page == Page::Items) {
+            screen = new ItemsScreen(m_context, m_stack);
         } else {
             screen = new EmptyScreen(m_stack);
         }
+        connect(screen, &Screen::stockChanged, this, &MainWindow::updateBadge);
         m_stack->addWidget(screen);
         m_screens << std::pair<Page, Screen *>(page, screen);
     }
     connect(m_rail, &Rail::picked, this, &MainWindow::go);
-    connect(m_rail, &Rail::userClicked, this, &MainWindow::lock);
+    connect(m_rail, &Rail::userClicked, this, [this] {
+        if (canLeave())
+            lock();
+    });
     connect(m_scanner, &ScannerFilter::scanned, this, [this](const QString &code) { screen(m_page)->scan(code); });
     retranslate();
 }
@@ -112,19 +123,35 @@ void MainWindow::enter(const User &user)
     m_pages->setCurrentWidget(m_work);
     m_rail->setPages(allowedPages());
     retranslate();
-    go(Page::Cashier);
+    open(Page::Cashier);
+}
+
+bool MainWindow::canLeave() const
+{
+    return !m_context.user || screen(m_page)->canLeave();
 }
 
 void MainWindow::go(Page page)
 {
-    if (m_context.user && allowedPages().contains(page)) {
-        m_page = page;
-        auto *target = screen(page);
-        target->refresh();
-        m_stack->setCurrentWidget(target);
-        m_scanner->setActive(target->acceptsScan());
-    }
+    if (m_context.user && allowedPages().contains(page) && canLeave())
+        open(page);
     m_rail->setCurrent(m_page);
+}
+
+void MainWindow::open(Page page)
+{
+    m_page = page;
+    auto *target = screen(page);
+    target->refresh();
+    m_stack->setCurrentWidget(target);
+    m_scanner->setActive(target->acceptsScan());
+    m_rail->setCurrent(page);
+    updateBadge();
+}
+
+void MainWindow::updateBadge()
+{
+    m_rail->setBadge(Page::Items, m_context.isOwner() ? m_context.catalog().lowCount() : 0);
 }
 
 void MainWindow::lock()
@@ -145,6 +172,14 @@ void MainWindow::retranslate()
     m_rail->retranslate();
     if (m_context.user)
         m_rail->setUser(m_context.user->name, m_context.isOwner() ? tr("Pemilik") : tr("Kasir", "peran"));
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (canLeave())
+        QWidget::closeEvent(event);
+    else
+        event->ignore();
 }
 
 void MainWindow::changeEvent(QEvent *event)

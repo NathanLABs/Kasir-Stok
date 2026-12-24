@@ -20,6 +20,7 @@ public:
     void setPages(const QList<Page> &pages);
     void setCurrent(Page page);
     void setBadge(Page page, int count); // 0: tanpa angka
+    int badge(Page page) const;
     void setUser(const QString &name, const QString &role);
     QStringList labels() const;
     void retranslate();

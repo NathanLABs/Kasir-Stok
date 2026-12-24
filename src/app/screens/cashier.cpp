@@ -75,6 +75,7 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     connect(m_payment, &PaymentPanel::paid, this, [this] {
         apply(Cart::fresh(), -1);
         showRack(); // stok di rak ikut turun
+        emit stockChanged();
     });
     connect(m_payment, &PaymentPanel::refused, this, [this](const Error &error) {
         showCart();
@@ -304,6 +305,7 @@ bool CashierScreen::addUnit(qint64 itemId, qint64 unitId)
         if (!addMissingStock(this, m_context, *item))
             return false;
         showRack();
+        emit stockChanged();
         item = m_context.catalog().item(itemId);
     }
     int line = -1;

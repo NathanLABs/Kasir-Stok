@@ -115,6 +115,7 @@ void whenDialog(const std::function<void(Dialog *)> &action)
 
 void clickOn(QWidget *widget)
 {
+    QCoreApplication::processEvents(); // tata letaknya selesai dulu, seperti waktu dilihat orang
     if (!widget->isVisible() || !widget->isEnabled())
         qFatal("%s tidak bisa diklik (terlihat %d, aktif %d)", qPrintable(widget->objectName()), widget->isVisible(),
                widget->isEnabled());
@@ -139,6 +140,7 @@ QString toastText(const QWidget *anywhere)
 
 QStringList visibleTexts(const QWidget *root)
 {
+    QCoreApplication::processEvents();
     QStringList texts;
     for (const auto *widget : root->findChildren<QWidget *>()) {
         if (!widget->isVisibleTo(root))

@@ -23,6 +23,7 @@ public:
         setFixedSize(90, 62);
     }
 
+    int badge() const { return m_badge; }
     void setBadge(int count)
     {
         m_badge = count;
@@ -168,6 +169,15 @@ void Rail::setBadge(Page page, int count)
         if (other == page)
             button->setBadge(count);
     }
+}
+
+int Rail::badge(Page page) const
+{
+    for (const auto &[other, button] : m_buttons) {
+        if (other == page)
+            return button->badge();
+    }
+    return 0;
 }
 
 void Rail::setUser(const QString &name, const QString &role)

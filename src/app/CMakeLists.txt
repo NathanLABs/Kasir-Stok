@@ -28,6 +28,8 @@ add_library(ksapp STATIC
   screens/cartpanel.h screens/cartpanel.cpp
   screens/cashier.h screens/cashier.cpp
   screens/history.h screens/history.cpp
+  screens/itemform.h screens/itemform.cpp
+  screens/items.h screens/items.cpp
   screens/login.h screens/login.cpp
   screens/paymentpanel.h screens/paymentpanel.cpp
   screens/rack.h screens/rack.cpp

@@ -307,6 +307,7 @@ void HistoryScreen::voidSale()
         return;
     toast(this, tr("Transaksi %1 dibatalkan. Stoknya sudah kembali.").arg(receiptNumber(m_receipt->number)));
     fill();
+    emit stockChanged();
 }
 
 } // namespace ks

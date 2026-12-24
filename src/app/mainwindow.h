@@ -20,16 +20,20 @@ public:
 
     void start();                 // pengaturan awal kalau tokonya baru, selain itu layar PIN
     void enter(const User &user); // setelah PIN benar
-    void go(Page page);           // diabaikan kalau pengguna tidak boleh membukanya
+    void go(Page page);           // diabaikan kalau pengguna tidak boleh membukanya, atau masih ada isian yang belum beres
     void lock();                  // kembali ke layar PIN
     Page current() const { return m_page; }
     Screen *screen(Page page) const;
 
 protected:
     void changeEvent(QEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
 
 private:
     QList<Page> allowedPages() const;
+    bool canLeave() const; // layar yang sedang tampil boleh ditinggalkan
+    void open(Page page);
+    void updateBadge();
     void retranslate();
 
     AppContext &m_context;

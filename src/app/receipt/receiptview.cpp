@@ -1,5 +1,6 @@
 #include "app/receipt/receiptview.h"
 
+#include <QEvent>
 #include <QPainter>
 
 namespace ks {
@@ -27,6 +28,13 @@ QSize ReceiptView::sizeHint() const
     if (!m_painter)
         return {};
     return (m_painter->sizeMm() * kDots).toSize() + QSize(2 * kShadow, 2 * kShadow);
+}
+
+void ReceiptView::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::LanguageChange)
+        setAccessibleName(tr("Pratinjau struk"));
+    QWidget::changeEvent(event);
 }
 
 void ReceiptView::paintEvent(QPaintEvent *)

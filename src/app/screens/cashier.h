@@ -48,6 +48,7 @@ private:
     void explainEmptyRack(const QString &searched);
     void rebuildCategories();
     void searchEntered();
+    void searchUsed(); // barangnya sudah diambil dari hasil pencarian
     bool change(const Cart &candidate, qint64 itemId, int highlight); // salah dan ada pesan kalau stoknya kurang
     void apply(const Cart &cart, int highlight);
     void step(int line, int direction);
@@ -64,6 +65,7 @@ private:
     PricedCart m_priced;
     int m_highlight = -1;
     bool m_unsaved = false; // simpanan terakhir gagal, misalnya karena disk penuh
+    bool m_searchUsed = false; // Enter berikutnya mengosongkan pencarian, tidak menambah barang
     std::optional<qint64> m_category; // kosong: sering dibeli
     QList<qint64> m_frequent;         // dihitung waktu layarnya dibuka, supaya kotaknya tidak berpindah selama jualan
     QString m_unknownBarcode; // scan terakhir yang tidak dikenal

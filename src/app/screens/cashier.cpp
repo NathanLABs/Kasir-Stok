@@ -58,11 +58,16 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     layout->addLayout(middle, 1);
     layout->addWidget(m_side);
 
-    connect(m_search->edit(), &QLineEdit::textChanged, this, &CashierScreen::showRack);
+    connect(m_search->edit(), &QLineEdit::textChanged, this, [this] {
+        m_searchUsed = false;
+        showRack();
+    });
     connect(m_search->edit(), &QLineEdit::returnPressed, this, &CashierScreen::searchEntered);
     connect(m_rack, &RackView::picked, this, [this](qint64 id) {
-        if (const auto item = m_context.catalog().item(id))
+        if (const auto item = m_context.catalog().item(id)) {
             addUnit(id, item->base().id);
+            searchUsed();
+        }
     });
     connect(m_empty, &EmptyState::actionClicked, this, [this] { emit addItemRequested(m_unknownBarcode); });
     connect(m_panel, &CartPanel::stepped, this, &CashierScreen::step);
@@ -75,6 +80,7 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     connect(m_payment, &PaymentPanel::next, this, &CashierScreen::showCart);
     connect(m_payment, &PaymentPanel::paid, this, [this] {
         apply(Cart::fresh(), -1);
+        m_search->edit()->clear(); // pembeli berikutnya mulai dari awal
         showRack(); // stok di rak ikut turun
         emit stockChanged();
     });
@@ -253,6 +259,10 @@ void CashierScreen::searchEntered()
     const auto text = m_search->edit()->text().simplified();
     if (text.isEmpty())
         return;
+    if (m_searchUsed) {
+        m_search->edit()->clear();
+        return;
+    }
     // Barcode yang diketik sendiri, atau dari scanner yang terlalu lambat untuk dikenali, sama saja dengan scan.
     const bool digits = std::all_of(text.begin(), text.end(), [](QChar c) { return c.isDigit(); });
     if (m_context.catalog().findBarcode(text) || (digits && m_rack->items().isEmpty())) {
@@ -267,6 +277,14 @@ void CashierScreen::searchEntered()
     const auto item = m_rack->items().first();
     m_search->edit()->clear();
     addUnit(item.id, item.base().id);
+}
+
+void CashierScreen::searchUsed()
+{
+    if (!m_rack->hasFocus()) // diklik; yang memakai Tab dan panah tetap di rak
+        m_search->edit()->setFocus();
+    m_search->edit()->selectAll(); // hasilnya masih tampil, tetapi ketikan berikutnya menggantikannya
+    m_searchUsed = !m_search->edit()->text().isEmpty();
 }
 
 void CashierScreen::scan(const QString &code)

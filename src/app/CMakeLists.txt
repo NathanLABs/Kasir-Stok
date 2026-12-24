@@ -7,6 +7,7 @@ add_library(ksapp STATIC
   mainwindow.h mainwindow.cpp
   singleinstance.h singleinstance.cpp
   startup.h startup.cpp
+  screens/cartpanel.h screens/cartpanel.cpp
   screens/login.h screens/login.cpp
   screens/rack.h screens/rack.cpp
   screens/setup.h screens/setup.cpp

@@ -72,6 +72,8 @@ Cadangan di komputer yang sama tidak menolong kalau komputernya rusak. Di **Peng
 
 Untuk memulihkan, buka **Pengaturan, Cadangan, Pilih cadangan**. Di komputer baru, pilih **Pulihkan dari cadangan** waktu pengaturan awal. Setelah dipulihkan, PIN yang berlaku adalah PIN di cadangan itu.
 
+Kalau file datanya hilang atau rusak, aplikasi memberi tahu waktu dibuka dan menawarkan cadangan terakhir yang sehat.
+
 Menghapus aplikasi tidak menghapus data toko. Datanya tetap ada di `%LOCALAPPDATA%\KasirStok`.
 
 ## Cara aplikasi menjaga datamu
@@ -120,7 +122,7 @@ Aturan uang, stok, pengguna, dan cadangan ada di `src/core` dan tidak mengenal l
 ## Keterbatasan
 
 - Dibuat untuk satu komputer. Tidak ada sinkronisasi antarperangkat.
-- Belum dicoba dengan printer thermal, scanner barcode, dan flashdisk sungguhan, juga belum di Windows 10. Kalau ada yang tidak cocok dengan alatmu, tolong [buat issue](https://github.com/NathanLABs/Kasir-Stok/issues) dan sebutkan modelnya.
+- Belum dicoba dengan printer thermal, scanner barcode, dan flashdisk sungguhan, juga belum di Windows 10. Kalau ada yang tidak cocok dengan alatmu, tolong [buat issue](https://github.com/NathanLABs/Kasir-Stok/issues) dan sebutkan modelnya. Langkah mencobanya ada di [docs/uji-manual-0.1.md](docs/uji-manual-0.1.md).
 - Sebagian printer thermal tidak pernah melapor kalau kertasnya habis, jadi aplikasi tidak selalu tahu bahwa struknya tidak keluar.
 - Kalau PIN Pemilik dan kode pemulihan sama-sama hilang, datanya tidak bisa dibuka lagi dari aplikasi.
 - Databasenya tidak dienkripsi. Siapa pun yang bisa memakai akun Windows-mu bisa menyalin filenya.

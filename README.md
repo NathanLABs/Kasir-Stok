@@ -72,6 +72,8 @@ A backup on the same computer does not help when that computer breaks. Under **S
 
 To restore, open **Settings, Backup, Choose a backup**. On a new computer, choose **Restore from a backup** in the first setup. After restoring, the PINs from that backup apply.
 
+If the data file is missing or damaged, the app says so when it opens and offers the latest healthy backup.
+
 Uninstalling the app does not delete the shop's data. It stays in `%LOCALAPPDATA%\KasirStok`.
 
 ## How it protects your data
@@ -120,7 +122,7 @@ The rules for money, stock, users, and backups are in `src/core` and know nothin
 ## Limitations
 
 - It is made for one computer. There is no sync between devices.
-- It has not been tried with a real thermal printer, barcode scanner, or flash drive yet, nor on Windows 10. If something does not work with yours, please [open an issue](https://github.com/NathanLABs/Kasir-Stok/issues) and name the model.
+- It has not been tried with a real thermal printer, barcode scanner, or flash drive yet, nor on Windows 10. If something does not work with yours, please [open an issue](https://github.com/NathanLABs/Kasir-Stok/issues) and name the model. The steps to check them are in [docs/uji-manual-0.1.md](docs/uji-manual-0.1.md) (Indonesian).
 - Some thermal printers never report that they are out of paper, so the app cannot always tell that a receipt did not come out.
 - If both the owner's PIN and the recovery code are lost, the app cannot open the data.
 - The database is not encrypted. Anyone who can use your Windows account can copy the file.

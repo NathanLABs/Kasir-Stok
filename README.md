@@ -6,29 +6,73 @@ A point-of-sale and stock app for small Indonesian grocery shops (*toko kelonton
 
 It is free for any shop to use. Made by Nathan William Tjang.
 
-![Cashier screen with the item rack on the left and the cart on the right](docs/gambar/kasir.png)
+![Selling screen with the item rack on the left and the cart on the right](docs/gambar/en/kasir.png)
 
 Items can be sold by piece, by weight, or by volume, and one item can have several units. Instant noodles, for example, can be sold by the pack or by the box from the same stock.
 
-![Payment sheet with the total, cash received, and change](docs/gambar/bayar.png)
+## What works in 0.1
 
-## Where it stands
+- Selling by barcode, by name, or by clicking an item. Weighed items, discounts, and sales on hold.
+- Cash, QRIS, and bank transfer, with change worked out for you.
+- 58 and 80 mm receipts, reprints, and PDF.
+- Sale history, and voiding a sale with a reason. The stock comes back by itself.
+- Items with categories, packs, barcodes, and low-stock warnings.
+- Stock received at average cost, corrections with a reason, and a history of every change.
+- PINs for the owner and cashiers. Only the owner can change items and stock, void sales, and open settings.
+- A backup every day, also to a flash drive if you choose one.
+- Indonesian and English.
 
-Version 0.1 is not finished yet and there is no installer to download. This is the current state:
+Customer credit, partial returns, closing the till, reports, import, and export are planned for 0.2. Sending reports to Google Sheets is planned for 1.0.
 
-| Part | State |
+![Payment sheet with the total, cash received, and change](docs/gambar/en/bayar.png)
+
+## Installing
+
+You need Windows 10 (version 1809 or newer) or Windows 11, 64-bit. Nothing else has to be installed first.
+
+1. Download `KasirStok-0.1.0-setup.exe` from the [Releases](https://github.com/NathanLABs/Kasir-Stok/releases) page. If it is not there yet, you can [build it yourself](#building-it-yourself).
+2. Run it. Windows may show "Windows protected your PC", because the installer is not signed with a paid certificate. Choose **More info**, then **Run anyway**.
+3. Open Kasir Stok and follow the first setup: shop details, the owner's PIN, and a recovery code. Write the recovery code on paper. It is the only way back in if the owner's PIN is forgotten.
+
+It installs for your Windows account only, so it does not need administrator rights. Installing a newer version on top keeps your data.
+
+## Using it
+
+1. Add items from **Items**. Scan a barcode there and a new form opens with the barcode filled in.
+2. Enter what you have from **Stock**, together with what you paid for it.
+3. Sell from **Sell**. Scan or click, press F12, type the cash you received, and press Enter.
+4. A wrong sale is voided from **History**. The owner's PIN is needed.
+
+If an item is on the shelf but the app says it is out of stock, the owner can add it right there while selling.
+
+| Key | What it does |
 |---|---|
-| First-time setup, PIN login for the owner and cashiers | Works |
-| Selling: item rack, search, weighed items, discounts, sales on hold | Works |
-| Payment by cash, QRIS, or bank transfer | Works |
-| USB barcode scanner and keyboard shortcuts | Works, not yet tried with a real scanner |
-| Receipts on 58 or 80 mm paper, reprints, PDF | Works, not yet tried with a real thermal printer |
-| Sale history and voids, items, stock received and corrections | Works |
-| Settings, automatic daily backups | In progress |
-| English translation | In progress |
-| Installer | In progress |
-| Customer credit, partial returns, closing the till, reports, import, export | Planned for 0.2 |
-| Sending reports to Google Sheets | Planned for 1.0 |
+| F1 | List of shortcuts |
+| F2 | Find an item |
+| F3 | Change the last item's quantity |
+| F4 | Discount |
+| F6, F7 | Hold the sale, open a sale on hold |
+| F12 | Pay |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Cash, QRIS, transfer |
+| Enter | Finish the payment, or start a new sale |
+| Del | Remove the highlighted row |
+| Esc | Back |
+
+QRIS and transfers are recorded by hand. The app does not talk to any bank, so check that the money has arrived before you finish the sale. To show your QRIS code on the payment screen, put `qris.png` in `Documents\Kasir Stok\Preparation` before the first setup, or choose the picture later in Settings.
+
+The receipt printer has to be installed in Windows first. Then choose it under **Settings, Receipt and printer**, and print a sample.
+
+![Item list with the form for one item](docs/gambar/en/barang.png)
+
+## Backups
+
+A backup is made when the app opens, when the day changes, and when the app closes. Each one is opened and checked before it counts. The last 30 are kept in `%LOCALAPPDATA%\KasirStok\cadangan`.
+
+A backup on the same computer does not help when that computer breaks. Under **Settings, Backup**, choose a flash drive or another folder as well. The flash drive is recognized even when its drive letter changes.
+
+To restore, open **Settings, Backup, Choose a backup**. On a new computer, choose **Restore from a backup** in the first setup. After restoring, the PINs from that backup apply.
+
+Uninstalling the app does not delete the shop's data. It stays in `%LOCALAPPDATA%\KasirStok`.
 
 ## How it protects your data
 
@@ -36,17 +80,16 @@ Version 0.1 is not finished yet and there is no installer to download. This is t
 - Money is stored as whole rupiah, never as a fraction.
 - Stock cannot go below zero.
 - A voided sale stays in the history, its stock comes back, and it no longer counts as revenue.
+- Changing a price does not change past sales.
 - PINs are stored as salted hashes. Repeated wrong PINs lock the account for a while.
-- The data lives in `%LOCALAPPDATA%\KasirStok`, away from the program itself.
-
-QRIS and transfers are recorded by hand. The app does not talk to any bank, so check that the money has arrived before you finish the sale.
 
 ## Building it yourself
 
-You need Windows 10 or 11 (64-bit) and:
+You need 64-bit Windows 10 or 11 and:
 
 - Visual Studio 2026 with the "Desktop development with C++" workload, which includes CMake and Ninja. Version 2022 should work too, but that is untested.
 - Qt 6.12 for MSVC 2022 64-bit, with Qt SVG
+- [Inno Setup 6](https://jrsoftware.org/isdl.php), only for the installer
 
 Build and run all tests:
 
@@ -56,7 +99,17 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1 -Test
 
 The program ends up in `build/release/bin/KasirStok.exe`. Qt is expected in `C:\Qt\6.12.1\msvc2022_64`; set the `KASIRSTOK_QT` environment variable if yours is somewhere else.
 
-To try the app without touching real shop data, point it at another folder first:
+Make the installer, then install it into a temporary folder and try it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer/check-install.ps1
+```
+
+To run the app without touching real shop data, point it at another folder first:
 
 ```powershell
 $env:KASIRSTOK_DATA_DIR = "$env:TEMP\kasir-stok-demo"
@@ -67,8 +120,10 @@ The rules for money, stock, users, and backups are in `src/core` and know nothin
 ## Limitations
 
 - It is made for one computer. There is no sync between devices.
-- It has not been tried with a real thermal printer, barcode scanner, or flash drive yet.
+- It has not been tried with a real thermal printer, barcode scanner, or flash drive yet, nor on Windows 10. If something does not work with yours, please [open an issue](https://github.com/NathanLABs/Kasir-Stok/issues) and name the model.
+- Some thermal printers never report that they are out of paper, so the app cannot always tell that a receipt did not come out.
 - If both the owner's PIN and the recovery code are lost, the app cannot open the data.
+- The database is not encrypted. Anyone who can use your Windows account can copy the file.
 
 ## License
 

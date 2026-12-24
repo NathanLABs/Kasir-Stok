@@ -194,7 +194,7 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
 
     // 6. Printer dan QRIS
     page = addPage([this] { return tr("Printer dan QRIS"); }, [this] { return tr("Semuanya bisa diisi nanti lewat Pengaturan."); });
-    m_printer = new QComboBox;
+    m_printer = new ComboBox;
     m_printer->setObjectName(u"setup.printer"_s);
     m_printer->addItem({}, QString());
     for (const auto &name : QPrinterInfo::availablePrinterNames())

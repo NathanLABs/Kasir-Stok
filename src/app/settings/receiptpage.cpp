@@ -16,7 +16,7 @@ using namespace Qt::StringLiterals;
 namespace ks {
 
 ReceiptPage::ReceiptPage(AppContext &context)
-    : SettingsPage(context), m_printers([] { return QPrinterInfo::availablePrinterNames(); }), m_printer(new QComboBox),
+    : SettingsPage(context), m_printers([] { return QPrinterInfo::availablePrinterNames(); }), m_printer(new ComboBox),
       m_paper(new Segmented), m_auto(new QCheckBox), m_sample(new Button({}, nullptr, Button::Kind::White)), m_preview(new ReceiptView)
 {
     m_printer->setObjectName(u"receipt.printer"_s);

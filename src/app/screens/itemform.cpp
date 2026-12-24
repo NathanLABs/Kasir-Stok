@@ -68,7 +68,7 @@ QWidget *ItemForm::buildForm()
     m_name->setObjectName(u"form.name"_s);
     m_name->setMaxLength(80);
     m_nameField = new Field({}, m_name);
-    m_category = new QComboBox;
+    m_category = new ComboBox;
     m_category->setObjectName(u"form.category"_s);
     m_categoryField = new Field({}, m_category);
 

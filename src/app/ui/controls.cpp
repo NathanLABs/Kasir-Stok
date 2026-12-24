@@ -583,6 +583,11 @@ void setPanel(QFrame *frame, const char *panel)
     frame->update();
 }
 
+void ComboBox::wheelEvent(QWheelEvent *event)
+{
+    event->ignore(); // diteruskan ke daftar yang bisa digulir di belakangnya
+}
+
 QScrollArea *makeScroll(QWidget *content, QWidget *parent)
 {
     auto *area = new QScrollArea(parent);

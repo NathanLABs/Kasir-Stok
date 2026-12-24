@@ -3,6 +3,7 @@
 #include "core/quantity.h"
 
 #include <QButtonGroup>
+#include <QComboBox>
 #include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
@@ -77,6 +78,17 @@ public:
 private:
     SellKind m_kind = SellKind::Count;
     bool m_zeroAllowed = false;
+};
+
+// Daftar pilihan yang tidak berubah karena roda mouse, supaya menggulir formulir tidak mengganti isinya.
+class ComboBox : public QComboBox
+{
+    Q_OBJECT
+public:
+    using QComboBox::QComboBox;
+
+protected:
+    void wheelEvent(QWheelEvent *event) override;
 };
 
 // Isian PIN: hanya angka, paling banyak enam, dan tidak pernah terlihat.

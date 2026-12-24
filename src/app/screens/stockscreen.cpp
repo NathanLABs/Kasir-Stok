@@ -212,7 +212,7 @@ QWidget *StockScreen::buildCorrect()
     m_unitCost = new MoneyEdit;
     m_unitCost->setObjectName(u"stock.unitCost"_s);
     m_unitCostField = new Field({}, m_unitCost);
-    m_reason = new QComboBox;
+    m_reason = new ComboBox;
     m_reason->setObjectName(u"stock.reason"_s);
     m_reasonField = new Field({}, m_reason);
     m_note = new QLineEdit;

@@ -18,7 +18,7 @@ class VoidDialog : public Dialog
 public:
     VoidDialog(QWidget *parent, AppContext &context, const Receipt &receipt)
         : Dialog(parent, tr("Batalkan transaksi %1?").arg(receiptNumber(receipt.number))), m_context(context), m_receipt(receipt),
-          m_reason(new QComboBox), m_note(new QLineEdit), m_refund(new Segmented)
+          m_reason(new ComboBox), m_note(new QLineEdit), m_refund(new Segmented)
     {
         const auto total = formatRupiah(receipt.total, true);
         addText(tr("Stok %n barang kembali dan %1 tidak dihitung di laporan. Catatan transaksinya tetap ada.", nullptr, int(receipt.lines.size()))

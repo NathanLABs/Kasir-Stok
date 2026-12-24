@@ -226,10 +226,10 @@ Result<DatabaseInfo> Database::probe(const QString &path)
     return DatabaseInfo{version.toInt(), items.toInt(), owners.toInt() > 0, number(lastSale), number(made)};
 }
 
-Result<void> Database::snapshot(const QString &from, const QString &to, qint64 madeAt)
+Result<void> Database::snapshot(const QString &from, const QString &to, qint64 madeAt, bool keepSource)
 {
     {
-        RawConnection source(from, u"QSQLITE_BUSY_TIMEOUT=5000"_s);
+        RawConnection source(from, (keepSource ? u"QSQLITE_OPEN_READONLY;"_s : QString()) + u"QSQLITE_BUSY_TIMEOUT=5000"_s);
         if (!source.isOpen() || !source.run(u"VACUUM INTO ?"_s, {to}))
             return {classify(source.error()), {}, source.error().text()};
     }

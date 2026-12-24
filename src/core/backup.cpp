@@ -264,10 +264,13 @@ Result<void> BackupService::restore(const QString &file)
         return {ErrorCode::RestoreFailed, {}, detail};
     };
 
-    // 1. Salin dulu dan periksa salinannya. Data sekarang belum disentuh.
+    // 1. Salin dulu dan periksa salinannya. Data sekarang belum disentuh. SQLite yang menyalin, karena yang dipilih bisa
+    // KasirStok.db dari komputer lama yang tidak sempat ditutup: penjualan terakhirnya masih di -wal di sebelahnya.
     QFile::remove(incoming);
-    if (!QDir().mkpath(folder()) || !copyToDisk(file, incoming))
-        return giveUp(u"tidak bisa menyalin cadangan"_s);
+    if (!QDir().mkpath(folder()))
+        return giveUp(u"tidak bisa membuat folder cadangan"_s);
+    if (const auto copied = Database::snapshot(file, incoming, toStored(info.value().madeAt), true); !copied.ok())
+        return giveUp(copied.error().detail);
     if (const auto checked = Database::probe(incoming); !checked.ok())
         return giveUp(checked.error().detail);
 

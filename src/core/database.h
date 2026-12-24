@@ -44,8 +44,9 @@ public:
 
     // Periksa seluruh isi file tanpa mengubahnya.
     static Result<DatabaseInfo> probe(const QString &path);
-    // Salinan utuh ke file baru, walau database sedang dipakai sambungan lain.
-    static Result<void> snapshot(const QString &from, const QString &to, qint64 madeAt);
+    // Salinan utuh ke file baru, walau database sedang dipakai sambungan lain atau belum sempat ditutup. Tanpa keepSource,
+    // -wal yang tertinggal sekalian digabung ke sumbernya; dengan keepSource, sumbernya hanya dibaca.
+    static Result<void> snapshot(const QString &from, const QString &to, qint64 madeAt, bool keepSource = false);
 
     Database(const Database &) = delete;
     Database &operator=(const Database &) = delete;

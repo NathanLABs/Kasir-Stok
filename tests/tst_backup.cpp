@@ -29,8 +29,10 @@ struct BackupShop : Shop
         return QDir(where).entryList({pattern}, QDir::Files, QDir::Name);
     }
 
+    QString dump() const { return contents(*db); }
+
     // Seluruh isi toko sebagai teks, untuk membandingkan sebelum dan sesudah.
-    QString dump() const
+    static QString contents(const Database &from)
     {
         QString text;
         for (const auto &sql :
@@ -42,7 +44,7 @@ struct BackupShop : Shop
               u"SELECT id, name, hex(pin_hash), role, active FROM users ORDER BY id"_s,
               u"SELECT key, value, '', '', '' FROM settings ORDER BY key"_s,
               u"SELECT key, hex(data), '', '', '' FROM assets ORDER BY key"_s}) {
-            Query q(*db, sql);
+            Query q(from, sql);
             while (q.next()) {
                 for (int c = 0; c < 5; ++c)
                     text += q.text(c) + u'|';
@@ -429,6 +431,37 @@ private slots:
         QVERIFY(QFile::rename(shop.dir.filePath(u"hasil.db"_s), shop.path()));
         shop.reopenDb();
         QCOMPARE(shop.dump(), before);
+    }
+
+    // Komputer lamanya mati tanpa menutup aplikasi, jadi penjualan terakhirnya masih di -wal. Seluruh foldernya disalin
+    // ke flashdisk, lalu KasirStok.db-nya yang dipilih di komputer baru.
+    void pulihkan_dariDataYangBelumDitutup()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QVERIFY(shop.exec(u"PRAGMA wal_autocheckpoint = 0"_s));
+        shop.sell(shop.mockCart());
+        const auto before = shop.dump();
+        QTemporaryDir flash, fresh;
+        const auto chosen = flash.filePath(u"KasirStok.db"_s);
+        for (const auto &suffix : {u""_s, u"-wal"_s})
+            QVERIFY(QFile::copy(shop.path() + suffix, chosen + suffix));
+
+        const auto bytes = [](const QString &path) {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        const auto main = bytes(chosen), wal = bytes(chosen + u"-wal"_s);
+        QVERIFY(!wal.isEmpty());
+
+        BackupService other(fresh.path(), shop.clock, shop.volumes);
+        QCOMPARE(other.inspect(chosen).value().lastSale, std::optional(shop.clock.now())); // yang dijanjikan layarnya
+        QVERIFY(other.restore(chosen).ok());
+        QCOMPARE(bytes(chosen), main); // salinannya di flashdisk tidak diubah
+        QCOMPARE(bytes(chosen + u"-wal"_s), wal);
+        auto opened = Database::open(fresh.filePath(u"KasirStok.db"_s));
+        QVERIFY(opened.ok());
+        QCOMPARE(BackupShop::contents(*opened.value()), before);
     }
 
     void terputusDiTengah_dipulihkan()

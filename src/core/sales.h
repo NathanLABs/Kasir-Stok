@@ -123,7 +123,8 @@ struct Receipt
     std::optional<QDateTime> voidedAt;
     std::optional<VoidReason> voidReason;
     QString voidNote;
-    QString voidedBy; // Pemilik yang mengizinkan
+    QString voidedBy;   // yang membatalkan
+    QString voidAllowedBy; // Pemilik yang mengizinkan; sama kalau Pemilik sendiri yang membatalkan
 };
 
 struct DaySummary

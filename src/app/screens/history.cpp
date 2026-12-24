@@ -265,7 +265,9 @@ void HistoryScreen::showSale(std::optional<qint64> id)
         const auto when = at.date() == m_receipt->at.date() ? uiTime(at) : uiShortDate(at.date()) + u' ' + uiTime(at);
         const auto reason = m_receipt->voidReason == VoidReason::Other ? m_receipt->voidNote
                                                                        : voidReasonText(m_receipt->voidReason.value_or(VoidReason::Other));
-        m_voidedTitle->setText(tr("Dibatalkan %1 oleh %2").arg(when, m_receipt->voidedBy));
+        m_voidedTitle->setText(m_receipt->voidedBy == m_receipt->voidAllowedBy
+                                   ? tr("Dibatalkan %1 oleh %2").arg(when, m_receipt->voidedBy)
+                                   : tr("Dibatalkan %1 oleh %2, izin %3").arg(when, m_receipt->voidedBy, m_receipt->voidAllowedBy));
         m_voidedText->setText(tr("Alasan: %1. Stok sudah kembali.").arg(reason));
     }
 }

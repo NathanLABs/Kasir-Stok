@@ -26,7 +26,8 @@ private slots:
         QVERIFY(row.voided);
         const auto receipt = shop.sales->receipt(sale.saleId);
         QCOMPARE(receipt->voidedAt, std::optional(shop.clock.now()));
-        QCOMPARE(receipt->voidedBy, u"Bu Siti"_s);
+        QCOMPARE(receipt->voidedBy, u"Rina"_s);
+        QCOMPARE(receipt->voidAllowedBy, u"Bu Siti"_s);
         QCOMPARE(receipt->voidReason, std::optional(VoidReason::WrongItem));
         const auto move = shop.stock->history({shop.id("mi")}).first();
         QCOMPARE(move.kind, MoveKind::Void);

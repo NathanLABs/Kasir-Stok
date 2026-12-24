@@ -231,10 +231,22 @@ private slots:
         QCOMPARE(desk.shop.item("minyak").stockQty, stock + 2000);
         QVERIFY(!desk.get<Button>("history.void")->isVisible());
         const auto texts = visibleTexts(desk.history);
-        QVERIFY(texts.contains(u"Dibatalkan 13.26 oleh Bu Siti"_s));
+        QVERIFY(texts.contains(u"Dibatalkan 13.26 oleh Rina, izin Bu Siti"_s)); // yang melakukan dan yang mengizinkan
         QVERIFY(texts.contains(u"Alasan: Salah barang. Stok sudah kembali."_s));
         QVERIFY(desk.paperText().contains(u"Transaksi dibatalkan 13.26"_s));
         QCOMPARE(toastText(&desk.window), u"Transaksi 0002 dibatalkan. Stoknya sudah kembali."_s);
+    }
+
+    void batalkan_olehPemilikSendiri()
+    {
+        Desk desk;
+        desk.sell("telur", 500);
+        desk.window.enter(desk.shop.owner());
+        desk.open();
+        whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"void.confirm"_s)); });
+        clickOn(desk.get<Button>("history.void"));
+        const auto texts = visibleTexts(desk.history).join(u'\n');
+        QVERIFY2(texts.contains(u"oleh Bu Siti"_s) && !texts.contains(u"izin"_s), qPrintable(texts));
     }
 
     void batalkan_qrisMemilihCaraKembali()

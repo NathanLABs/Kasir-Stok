@@ -271,9 +271,9 @@ QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
 std::optional<Receipt> SaleService::receipt(qint64 saleId) const
 {
     Query q(m_db, u"SELECT s.number, s.created_at, u.name, s.subtotal, s.discount, s.total, p.method, p.tendered, p.change,"
-                  " v.at, v.reason, v.note, o.name FROM sales s JOIN users u ON u.id = s.user_id"
+                  " v.at, v.reason, v.note, w.name, o.name FROM sales s JOIN users u ON u.id = s.user_id"
                   " JOIN payments p ON p.sale_id = s.id LEFT JOIN voids v ON v.sale_id = s.id"
-                  " LEFT JOIN users o ON o.id = v.approved_by WHERE s.id = ?"_s,
+                  " LEFT JOIN users w ON w.id = v.user_id LEFT JOIN users o ON o.id = v.approved_by WHERE s.id = ?"_s,
             {saleId});
     if (!q.next())
         return {};
@@ -295,6 +295,7 @@ std::optional<Receipt> SaleService::receipt(qint64 saleId) const
         r.voidReason = VoidReason(q.i32(10));
         r.voidNote = q.text(11);
         r.voidedBy = q.text(12);
+        r.voidAllowedBy = q.text(13);
     }
     Query lines(m_db, u"SELECT item_name, unit_name, qty, unit_price, amount FROM sale_lines WHERE sale_id = ?"
                       " ORDER BY position"_s,

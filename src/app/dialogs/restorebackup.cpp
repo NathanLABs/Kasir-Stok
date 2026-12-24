@@ -39,7 +39,7 @@ public:
     {
         const auto last = info.lastSale ? tr("Transaksi terakhir: %1 pukul %2").arg(uiDate(info.lastSale->date()), uiTime(*info.lastSale))
                                         : tr("Belum ada transaksi");
-        return tr("Dibuat %1 pukul %2").arg(uiDate(info.madeAt.date()), uiTime(info.madeAt)) + u'\n'
+        return (info.shopName.isEmpty() ? QString() : info.shopName + u'\n') + tr("Dibuat %1 pukul %2").arg(uiDate(info.madeAt.date()), uiTime(info.madeAt)) + u'\n'
             + tr("%n barang", nullptr, info.itemCount) + u'\n' + last;
     }
 

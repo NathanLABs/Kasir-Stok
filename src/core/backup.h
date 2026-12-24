@@ -15,6 +15,7 @@ struct BackupInfo
     int itemCount = 0;
     std::optional<QDateTime> lastSale;
     qint64 history = 0; // lihat DatabaseInfo
+    QString shopName;
 };
 
 struct BackupOutcome

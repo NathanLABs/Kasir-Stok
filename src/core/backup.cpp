@@ -257,6 +257,7 @@ Result<BackupInfo> BackupService::inspect(const QString &file) const
     if (probed.value().lastSaleAt)
         info.lastSale = fromStored(*probed.value().lastSaleAt);
     info.history = probed.value().history;
+    info.shopName = probed.value().shopName;
     info.madeAt = probed.value().madeAt ? fromStored(*probed.value().madeAt) : QFileInfo(file).lastModified();
     return info;
 }

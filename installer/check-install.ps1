@@ -19,6 +19,27 @@ function Run([string]$file, [string[]]$arguments) {
     $p = Start-Process -FilePath $file -ArgumentList $arguments -PassThru -Wait
     return $p.ExitCode
 }
+Add-Type -Namespace KasirStok -Name Windows -MemberDefinition @'
+private delegate bool Each(IntPtr window, IntPtr data);
+[DllImport("user32.dll")] private static extern bool EnumWindows(Each each, IntPtr data);
+[DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+[DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+public static void Close(int process) {
+    EnumWindows((window, data) => {
+        int owner; GetWindowThreadProcessId(window, out owner);
+        if (owner == process && IsWindowVisible(window)) PostMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero);
+        return true;
+    }, IntPtr.Zero);
+}
+'@
+# Seperti menekan tombol X di jendelanya.
+function Close-App($process) {
+    [KasirStok.Windows]::Close($process.Id)
+    if ($process.WaitForExit(10000)) { return }
+    $process.Kill(); $process.WaitForExit()
+    Check $false 'aplikasinya bisa ditutup'
+}
 $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=""', "/DIR=`"$app`"", "/PREPDIR=`"$prep`""
 
 try {
@@ -55,8 +76,7 @@ try {
         while (-not $ready -and (Get-Date) -lt $limit)
         $ms = if ($ready) { [int]$ready.Matches[0].Groups[1].Value } else { 99999 }
         $slowest = [Math]::Max($slowest, $ms)
-        [void]$p.CloseMainWindow()
-        if (-not $p.WaitForExit(10000)) { $p.Kill(); Check $false 'aplikasinya bisa ditutup' }
+        Close-App $p
     }
     Check ($slowest -lt 3000) "terbuka sampai layar masuk dalam $slowest ms (batasnya 3000)"
 
@@ -70,7 +90,7 @@ try {
     $p = Start-Process -FilePath $exe -PassThru
     Start-Sleep -Seconds 2
     Check ((Run $setup.FullName $quiet) -ne 0) 'pemasangan menolak selama aplikasinya berjalan'
-    [void]$p.CloseMainWindow(); [void]$p.WaitForExit(10000)
+    Close-App $p
 
     Check ((Run (Join-Path $app 'unins000.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -eq 0) 'aplikasinya bisa dihapus'
     foreach ($i in 1..50) { if (-not (Test-Path $exe)) { break }; Start-Sleep -Milliseconds 100 }
@@ -81,6 +101,8 @@ try {
     Check (-not (Test-Path $key)) 'catatan pemasangannya bersih'
 }
 finally {
+    # Kalau berhenti di tengah jalan, pemasangan ujinya tetap dibersihkan.
+    if ((Test-Path $key) -and (Test-Path (Join-Path $app 'unins000.exe'))) { [void](Run (Join-Path $app 'unins000.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) }
     if ($path) { $env:PATH = $path }
     Remove-Item env:KASIRSTOK_DATA_DIR -ErrorAction SilentlyContinue
     if (Test-Path $work) { Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue }

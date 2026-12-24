@@ -2,11 +2,13 @@
 
 namespace ks {
 
+// Banyak orang mengklik dua kali. Kalau klik pertama membuka dialog, mengganti halaman, atau menghapus baris, klik
+// keduanya jatuh ke apa pun yang baru muncul di tempat itu. Karena itu klik susulan di titik yang sama hanya berlaku
+// kalau yang ada di bawah kursor masih benda yang sama.
 void watchClicks(); // sekali, waktu aplikasi dimulai
 
-// Banyak orang mengklik dua kali. Kalau klik pertama menutup dialog atau mengganti isi layar, klik keduanya jatuh ke
-// apa pun yang baru muncul di tempat itu. Panggil setelah tampilannya berganti: klik berikutnya di tempat yang sama
-// diabaikan selama jeda klik dua kali. Tidak ada akibatnya kalau yang mengganti layar adalah keyboard.
+// Untuk benda yang sama tetapi artinya sudah berganti, misalnya tombol Lanjut di langkah berikutnya: klik susulannya
+// diabaikan. Tidak ada akibatnya kalau yang menggantinya keyboard.
 void ignoreSecondClick();
 
 } // namespace ks

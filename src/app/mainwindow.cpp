@@ -11,7 +11,6 @@
 #include "app/screens/setup.h"
 #include "app/screens/stockscreen.h"
 #include "app/ui/screen.h"
-#include "app/ui/secondclick.h"
 #include "app/ui/toast.h"
 #include "app/ui/welcome.h"
 
@@ -141,7 +140,6 @@ void MainWindow::enter(const User &user)
     if (m_setup)
         std::exchange(m_setup, nullptr)->deleteLater();
     m_pages->setCurrentWidget(m_work);
-    ignoreSecondClick();
     m_rail->setPages(allowedPages());
     retranslate();
     open(Page::Cashier);

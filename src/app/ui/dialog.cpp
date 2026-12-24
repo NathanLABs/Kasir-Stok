@@ -1,6 +1,5 @@
 #include "app/ui/dialog.h"
 
-#include "app/ui/secondclick.h"
 #include "app/ui/theme.h"
 
 #include <QApplication>
@@ -150,7 +149,6 @@ void Dialog::paintEvent(QPaintEvent *)
 void Dialog::done(int result)
 {
     QDialog::done(result);
-    ignoreSecondClick();
     if (auto *window = parentWidget() ? parentWidget()->window() : nullptr) {
         window->activateWindow();
         if (m_opener && m_opener->isVisible() && m_opener->isEnabled())

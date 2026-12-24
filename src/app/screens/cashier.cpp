@@ -71,12 +71,8 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     connect(m_panel, &CartPanel::holdRequested, this, &CashierScreen::hold);
     connect(m_panel, &CartPanel::heldRequested, this, &CashierScreen::openHeld);
     connect(m_panel, &CartPanel::payRequested, this, &CashierScreen::openPayment);
-    const auto closePayment = [this] {
-        showCart();
-        ignoreSecondClick(); // tombol Ditahan ada di tempat yang sama dengan tombol Kembali
-    };
-    connect(m_payment, &PaymentPanel::back, this, closePayment);
-    connect(m_payment, &PaymentPanel::next, this, closePayment);
+    connect(m_payment, &PaymentPanel::back, this, &CashierScreen::showCart);
+    connect(m_payment, &PaymentPanel::next, this, &CashierScreen::showCart);
     connect(m_payment, &PaymentPanel::paid, this, [this] {
         apply(Cart::fresh(), -1);
         showRack(); // stok di rak ikut turun

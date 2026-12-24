@@ -11,7 +11,9 @@ target_precompile_headers(kstest PRIVATE <QtCore/QtCore> <QtSql/QtSql> <QtTest/Q
 # ks_add_test(<nama> [APP] [SLOW] [SOURCES ...])
 # APP: ditautkan ke kode aplikasi dan berjalan tanpa jendela sungguhan.
 # Toko contoh yang sudah terbuka di aplikasi, untuk tes tampilan.
-add_library(kstest_ui STATIC uisupport.h uisupport.cpp)
+add_library(kstest_ui STATIC
+  uisupport.h uisupport.cpp
+)
 target_link_libraries(kstest_ui PUBLIC kstest ksapp)
 target_precompile_headers(kstest_ui PRIVATE <QtWidgets/QtWidgets> <QtTest/QtTest>)
 

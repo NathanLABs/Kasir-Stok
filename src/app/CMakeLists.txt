@@ -16,6 +16,7 @@ add_library(ksapp STATIC
   dialogs/quantity.h dialogs/quantity.cpp
   dialogs/shortcuts.h dialogs/shortcuts.cpp
   dialogs/zerostock.h dialogs/zerostock.cpp
+  receipt/receiptpainter.h receipt/receiptpainter.cpp
   screens/cartpanel.h screens/cartpanel.cpp
   screens/cashier.h screens/cashier.cpp
   screens/login.h screens/login.cpp
@@ -36,7 +37,7 @@ add_library(ksapp STATIC
   ui/theme.h ui/theme.cpp
   ui/toast.h ui/toast.cpp
 )
-target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport winmm)
+target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport winmm winspool)
 target_compile_options(ksapp PRIVATE /WX)
 target_precompile_headers(ksapp PRIVATE <QtWidgets/QtWidgets>)
 

@@ -11,6 +11,7 @@
 #include "app/screens/login.h"
 #include "app/screens/rack.h"
 #include "app/screens/setup.h"
+#include "app/screens/stockscreen.h"
 #include "app/ui/imagepicker.h"
 #include "app/ui/controls.h"
 #include "app/ui/pinpad.h"
@@ -422,6 +423,40 @@ void items()
     save(window, u"barang-1280"_s);
 }
 
+void stock()
+{
+    UiShop shop;
+    sellSome(shop);
+    MainWindow window(*shop.context);
+    window.enter(shop.owner());
+    present(window, {1366, 688});
+    window.go(Page::Stock);
+    auto *screen = window.findChild<StockScreen *>();
+    save(window, u"stok-awal"_s);
+    const auto edit = [&](const char *name, const QString &text) { find<QLineEdit>(&window, QString::fromLatin1(name))->setText(text); };
+    edit("stock.search", u"mi"_s);
+    save(window, u"stok-cari"_s);
+    screen->scan(shop.item("mi").units[1].barcode);
+    edit("stock.qty", u"2"_s);
+    edit("stock.cost", u"248.000"_s);
+    save(window, u"stok-masuk"_s);
+    edit("stock.cost", u"500.000"_s);
+    find<Button>(&window, u"stock.save"_s)->click();
+    find<Segmented>(&window, u"stock.mode"_s)->button(1)->click();
+    screen->scan(shop.item("sabun").base().barcode);
+    edit("stock.actual", u"15"_s);
+    save(window, u"stok-koreksi"_s);
+    find<Button>(&window, u"stock.save"_s)->click();
+    find<Segmented>(&window, u"stock.mode"_s)->button(2)->click();
+    settle();
+    save(window, u"stok-riwayat"_s);
+    find<Segmented>(&window, u"stock.mode"_s)->button(0)->click();
+    screen->scan(shop.item("wafer").base().barcode);
+    edit("stock.qty", u"10"_s);
+    edit("stock.cost", u"30.000"_s);
+    save(window, u"stok-peringatan"_s);
+}
+
 Receipt longReceipt()
 {
     auto r = sampleReceipt();
@@ -489,7 +524,7 @@ int main(int argc, char *argv[])
     const auto arguments = app.arguments();
     g_folder = arguments.value(1, u"."_s);
     QDir().mkpath(g_folder);
-    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
     for (const auto &[name, scene] : scenes) {
         if (arguments.contains(name) || (arguments.size() < 3 && name != u"cetak"_s))
             scene();

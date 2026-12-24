@@ -6,6 +6,7 @@
 #include "app/screens/items.h"
 #include "app/screens/login.h"
 #include "app/screens/setup.h"
+#include "app/screens/stockscreen.h"
 #include "app/ui/screen.h"
 #include "app/ui/toast.h"
 
@@ -67,6 +68,8 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             screen = new HistoryScreen(m_context, m_stack);
         } else if (page == Page::Items) {
             screen = new ItemsScreen(m_context, m_stack);
+        } else if (page == Page::Stock) {
+            screen = new StockScreen(m_context, m_stack);
         } else {
             screen = new EmptyScreen(m_stack);
         }

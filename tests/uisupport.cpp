@@ -13,6 +13,7 @@ constexpr int kFastRounds = 1000;
 
 UiShop::UiShop(Fill fill)
 {
+    setBeepPlayer([this](Beep beep) { beeps << beep; });
     reopen();
     if (fill == Fill::Nothing)
         return;
@@ -26,6 +27,11 @@ UiShop::UiShop(Fill fill)
     context->catalog().seedCategories(defaultCategories());
     if (fill == Fill::Items)
         ids = seedMockItems(context->catalog(), context->stock(), context->actor());
+}
+
+UiShop::~UiShop()
+{
+    setBeepPlayer({});
 }
 
 void UiShop::reopen()
@@ -94,7 +100,7 @@ void typeInto(QWidget *edit, const QString &text)
         qFatal("%s tidak bisa diisi", qPrintable(edit->objectName()));
     edit->setFocus();
     QTest::keyClick(edit, Qt::Key_A, Qt::ControlModifier);
-    QTest::keyClick(edit, Qt::Key_Delete);
+    QTest::keyClick(edit, Qt::Key_Backspace); // bukan Del: di kolom cari yang kosong, Del menghapus baris keranjang
     QTest::keyClicks(edit, text);
 }
 

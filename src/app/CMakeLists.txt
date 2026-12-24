@@ -6,6 +6,7 @@ add_library(ksapp STATIC
   logging.h logging.cpp
   mainwindow.h mainwindow.cpp
   singleinstance.h singleinstance.cpp
+  sound.h sound.cpp
   startup.h startup.cpp
   dialogs/confirm.h dialogs/confirm.cpp
   dialogs/discount.h dialogs/discount.cpp
@@ -32,7 +33,7 @@ add_library(ksapp STATIC
   ui/theme.h ui/theme.cpp
   ui/toast.h ui/toast.cpp
 )
-target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport)
+target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport winmm)
 target_compile_options(ksapp PRIVATE /WX)
 target_precompile_headers(ksapp PRIVATE <QtWidgets/QtWidgets>)
 

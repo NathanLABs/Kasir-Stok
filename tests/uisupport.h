@@ -2,6 +2,7 @@
 
 #include "app/appcontext.h"
 #include "app/language.h"
+#include "app/sound.h"
 #include "app/ui/dialog.h"
 #include "app/ui/theme.h"
 #include "support.h"
@@ -16,6 +17,7 @@ struct UiShop
 {
     enum class Fill { Nothing, People, Items }; // kosong, hanya pengguna, atau lengkap dengan barang
     explicit UiShop(Fill fill = Fill::Items);
+    ~UiShop();
 
     void reopen(); // seperti menutup dan membuka lagi aplikasi
     qint64 id(const char *key) const { return ids.value(QString::fromLatin1(key)); }
@@ -27,6 +29,7 @@ struct UiShop
     FixedClock *clock = nullptr; // milik context
     std::unique_ptr<ks::AppContext> context;
     QHash<QString, qint64> ids;
+    QList<ks::Beep> beeps; // dicatat, tidak dibunyikan
 };
 
 // Jalankan sesuatu begitu dialog berikutnya terbuka. Dialog yang tidak ditutup dianggap gagal.

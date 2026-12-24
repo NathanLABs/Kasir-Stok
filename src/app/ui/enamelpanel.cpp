@@ -18,6 +18,13 @@ void EnamelPanel::setTitle(const QString &title, const QString &below)
     update();
 }
 
+void EnamelPanel::setCredit(const QString &text)
+{
+    m_credit = text;
+    setAccessibleDescription(text);
+    update();
+}
+
 void EnamelPanel::setSteps(const QStringList &steps, int current)
 {
     m_steps = steps;
@@ -45,6 +52,8 @@ void EnamelPanel::paintEvent(QPaintEvent *)
         return used;
     };
 
+    if (!m_credit.isEmpty())
+        write(area, theme::font(15, 500), m_credit, Qt::AlignLeft | Qt::TextWordWrap | (m_steps.isEmpty() ? Qt::AlignTop : Qt::AlignBottom));
     if (m_steps.isEmpty()) {
         const int flags = Qt::AlignLeft | Qt::AlignBottom | Qt::TextWordWrap;
         const QRect below = write(area, theme::font(17, 500), m_below, flags);

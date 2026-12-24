@@ -52,6 +52,7 @@ add_library(ksapp STATIC
   ui/table.h ui/table.cpp
   ui/theme.h ui/theme.cpp
   ui/toast.h ui/toast.cpp
+  ui/welcome.h ui/welcome.cpp
 )
 target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport winmm winspool)
 target_compile_options(ksapp PRIVATE /WX)

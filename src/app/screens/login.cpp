@@ -1,5 +1,6 @@
 #include "app/screens/login.h"
 
+#include "app/credits.h"
 #include "app/language.h"
 #include "app/ui/controls.h"
 #include "app/ui/dialog.h"
@@ -129,6 +130,7 @@ void LoginScreen::refresh()
         m_buttons << std::pair(user, button);
     }
     m_panel->setTitle(m_context.settings().shop().name, uiDate(m_context.clock().now().date()));
+    m_panel->setCredit(freeText() + u' ' + copyrightText());
     const bool stillThere = std::any_of(m_buttons.begin(), m_buttons.end(), [&](const auto &b) { return b.first.id == old; });
     if (!m_buttons.isEmpty())
         select(stillThere ? old : m_buttons.first().first.id);

@@ -459,6 +459,8 @@ void stock()
     edit("stock.cost", u"248.000"_s);
     save(window, u"stok-masuk"_s);
     edit("stock.cost", u"500.000"_s);
+    shootDialog(window, u"stok-modal"_s, [&] { find<Button>(&window, u"stock.save"_s)->click(); });
+    edit("stock.cost", u"248.000"_s);
     find<Button>(&window, u"stock.save"_s)->click();
     find<Segmented>(&window, u"stock.mode"_s)->button(1)->click();
     screen->scan(shop.item("sabun").base().barcode);

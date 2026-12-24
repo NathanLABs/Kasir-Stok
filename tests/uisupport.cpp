@@ -105,6 +105,8 @@ void whenDialog(const std::function<void(Dialog *)> &action)
         timer->deleteLater();
         const QPointer<Dialog> guard(dialog);
         action(dialog);
+        // Tes memproses antreannya sendiri, jadi exec() perlu dibangunkan supaya tahu dialognya sudah ditutup.
+        QMetaObject::invokeMethod(qApp, [] {}, Qt::QueuedConnection);
         if (guard && guard->isVisible()) {
             guard->reject();
             QFAIL("Dialog masih terbuka setelah tindakan tes");

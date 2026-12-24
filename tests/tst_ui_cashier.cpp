@@ -207,8 +207,6 @@ private slots:
             QVERIFY(!where.isNull());
             QTest::mouseClick(d->windowHandle(), Qt::LeftButton, {}, d->mapFromGlobal(where));
             QTest::mouseClick(till.screen.windowHandle(), Qt::LeftButton, {}, till.screen.mapFromGlobal(where));
-            // QTest memproses antreannya sendiri, jadi exec() perlu dibangunkan supaya tahu dialognya sudah ditutup.
-            QMetaObject::invokeMethod(qApp, [] {}, Qt::QueuedConnection);
         });
         till.tile("telur");
         QCOMPARE(till.screen.cart().lines.size(), 1);

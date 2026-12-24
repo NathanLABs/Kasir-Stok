@@ -13,6 +13,7 @@ target_precompile_headers(kstest PRIVATE <QtCore/QtCore> <QtSql/QtSql> <QtTest/Q
 # Toko contoh yang sudah terbuka di aplikasi, untuk tes tampilan.
 add_library(kstest_ui STATIC
   uisupport.h uisupport.cpp
+  paintrecorder.h paintrecorder.cpp
 )
 target_link_libraries(kstest_ui PUBLIC kstest ksapp)
 target_precompile_headers(kstest_ui PRIVATE <QtWidgets/QtWidgets> <QtTest/QtTest>)
@@ -80,6 +81,8 @@ ks_add_test(tst_ui_payment APP)
 ks_add_test(tst_sound APP)
 ks_add_test(tst_scanner APP)
 ks_add_test(tst_shortcuts APP)
+ks_add_test(tst_receipt APP)
+ks_add_test(tst_printing APP)
 
 add_executable(screens screens.cpp)
 target_link_libraries(screens PRIVATE kstest_ui)

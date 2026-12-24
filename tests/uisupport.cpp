@@ -47,6 +47,30 @@ void UiShop::reopen()
         qFatal("Toko contoh tidak bisa dibuka: %s", qPrintable(opened.error().detail));
     context = opened.take();
     context->user = user;
+    context->printer().setSender([this](const ReceiptPainter &, const QString &) {
+        QThread::msleep(printDelayMs);
+        return printError;
+    });
+    QObject::connect(&context->printer(), &ReceiptPrinter::sending, qApp, [this](const Receipt &receipt) { printed << receipt; });
+}
+
+Receipt sampleReceipt()
+{
+    Receipt r;
+    r.shop = {u"Toko Berkah"_s, u"Jl. Melati No. 8"_s, u"0812 0000 0000"_s, u"Terima kasih sudah berbelanja"_s};
+    r.saleId = 47;
+    r.number = 47;
+    r.at = QDateTime({2026, 12, 23}, {14, 7});
+    r.cashier = u"Rina"_s;
+    r.lines = {{u"Beras ramos"_s, u"kg"_s, 3000, 15000, 45000},
+               {u"Minyak goreng 1 L"_s, u"pcs"_s, 2000, 22000, 44000},
+               {u"Mi goreng instan"_s, u"pcs"_s, 5000, 3500, 17500}};
+    r.subtotal = 106'500;
+    r.discount = 1500;
+    r.total = 105'000;
+    r.tendered = 150'000;
+    r.change = 45'000;
+    return r;
 }
 
 User UiShop::owner() const

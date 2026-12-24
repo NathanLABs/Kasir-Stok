@@ -30,7 +30,14 @@ struct UiShop
     std::unique_ptr<ks::AppContext> context;
     QHash<QString, qint64> ids;
     QList<ks::Beep> beeps; // dicatat, tidak dibunyikan
+
+    // Printer pura-pura: struknya dicatat, dan hasilnya bisa diatur sebelum mencetak.
+    QList<ks::Receipt> printed;
+    std::optional<ks::Error> printError;
+    int printDelayMs = 0;
 };
+
+ks::Receipt sampleReceipt(); // transaksi 0047 dari mockup
 
 // Jalankan sesuatu begitu dialog berikutnya terbuka. Dialog yang tidak ditutup dianggap gagal.
 void whenDialog(const std::function<void(ks::Dialog *)> &action);

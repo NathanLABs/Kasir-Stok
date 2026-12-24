@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/receipt/receiptprinter.h"
 #include "core/auth.h"
 #include "core/backup.h"
 #include "core/catalog.h"
@@ -52,6 +53,7 @@ public:
     SaleService &sales() { return *m_sales; }
     DraftService &drafts() { return *m_drafts; }
     BackupService &backup() { return *m_backup; }
+    ReceiptPrinter &printer() { return m_printer; }
 
     std::optional<User> user; // yang sedang masuk
     Actor actor(std::optional<qint64> approvedBy = {}) const { return {user ? user->id : 0, approvedBy}; }
@@ -74,6 +76,7 @@ private:
     std::unique_ptr<StockService> m_stock;
     std::unique_ptr<SaleService> m_sales;
     std::unique_ptr<DraftService> m_drafts;
+    ReceiptPrinter m_printer;
 };
 
 } // namespace ks

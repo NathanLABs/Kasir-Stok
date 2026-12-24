@@ -112,7 +112,7 @@ void ItemsScreen::retranslate()
 {
     Screen::retranslate();
     m_title->setText(tr("Barang"));
-    m_categories->setLabel(tr("Kategori"));
+    m_categories->setLabel(tr("Kategori", "tombol"));
     m_new->setLabel(tr("Tambah barang"));
     m_search->edit()->setPlaceholderText(tr("Cari nama atau barcode"));
     m_search->edit()->setAccessibleName(tr("Cari nama atau barcode"));

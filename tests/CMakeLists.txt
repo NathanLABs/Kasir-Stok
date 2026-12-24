@@ -72,6 +72,12 @@ add_dependencies(tst_crash crash_writer)
 
 ks_add_test(tst_performance SLOW)
 
+target_link_libraries(ksscenes PUBLIC kstest_ui)
+target_precompile_headers(ksscenes REUSE_FROM kstest_ui)
+add_executable(screens screens.cpp)
+target_link_libraries(screens PRIVATE ksscenes)
+target_precompile_headers(screens REUSE_FROM kstest_ui)
+
 ks_add_test(tst_ui_shell APP)
 target_compile_definitions(tst_ui_shell PRIVATE KS_APP="$<TARGET_FILE:KasirStok>")
 add_dependencies(tst_ui_shell KasirStok)
@@ -91,7 +97,7 @@ ks_add_test(tst_ui_stock APP)
 ks_add_test(tst_scheduler APP)
 ks_add_test(tst_ui_settings APP)
 ks_add_test(tst_welcome APP)
+ks_add_test(tst_i18n)
+target_compile_definitions(tst_i18n PRIVATE KS_LUPDATE="${KS_QT_BIN}/lupdate.exe")
+# Tiap bagian memakai satu perbesaran layar dan satu bahasa, dan berjalan bersamaan.
 
-add_executable(screens screens.cpp)
-target_link_libraries(screens PRIVATE kstest_ui)
-target_precompile_headers(screens REUSE_FROM kstest_ui)

@@ -205,6 +205,21 @@ private slots:
         QCOMPARE(shop.number(u"SELECT count(approved_by) FROM sales"_s), 1);
     }
 
+    void izinDiskon_hanyaUntukBelanjaSebesarItu()
+    {
+        Shop shop;
+        shop.seedMockItems();
+        const auto attempt = [&](Rupiah approvedFor) {
+            auto cart = shop.cart({{"gas", 1000}}); // 22.000
+            cart.discount = 10000;
+            cart.discountApprovedBy = shop.ownerId;
+            cart.discountApprovedFor = approvedFor;
+            return codeOf(shop.sales->finalize(cart, {PayMethod::Cash, 12000}, {12000}, shop.cashier()));
+        };
+        QCOMPARE(attempt(22001), ErrorCode::NeedsOwner);
+        QCOMPARE(attempt(22000), ErrorCode::Count);
+    }
+
     void diskonLebihBesarDariBelanja()
     {
         Shop shop;

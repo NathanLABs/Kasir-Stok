@@ -18,8 +18,10 @@ QString toJson(const Cart &cart)
     for (const auto &line : cart.lines)
         lines << QJsonObject{{u"item"_s, line.itemId}, {u"unit"_s, line.unitId}, {u"qty"_s, line.qty}};
     QJsonObject root{{u"v"_s, kFormat}, {u"lines"_s, lines}, {u"discount"_s, cart.discount}};
-    if (cart.discountApprovedBy)
+    if (cart.discountApprovedBy) {
         root[u"approved"_s] = *cart.discountApprovedBy;
+        root[u"approvedFor"_s] = cart.discountApprovedFor;
+    }
     return QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact));
 }
 
@@ -33,8 +35,10 @@ std::optional<Cart> fromJson(const QString &token, const QString &label, const Q
     cart.token = token;
     cart.label = label;
     cart.discount = qMax<Rupiah>(0, root[u"discount"_s].toInteger());
-    if (const auto approved = root[u"approved"_s]; approved.isDouble())
+    if (const auto approved = root[u"approved"_s], amount = root[u"approvedFor"_s]; approved.isDouble() && amount.isDouble()) {
         cart.discountApprovedBy = approved.toInteger();
+        cart.discountApprovedFor = amount.toInteger();
+    }
     for (const auto &value : root[u"lines"_s].toArray()) {
         const auto o = value.toObject();
         const CartLine line{o[u"item"_s].toInteger(), o[u"unit"_s].toInteger(), o[u"qty"_s].toInteger()};

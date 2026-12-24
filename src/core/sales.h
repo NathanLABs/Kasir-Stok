@@ -27,6 +27,7 @@ struct Cart
     QList<CartLine> lines;
     Rupiah discount = 0;
     std::optional<qint64> discountApprovedBy;
+    Rupiah discountApprovedFor = 0; // belanja waktu diizinkan; izinnya gugur kalau belanjanya menjadi lebih kecil
     QString label; // nama untuk keranjang yang ditahan
 
     static Cart fresh();

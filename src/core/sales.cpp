@@ -137,7 +137,8 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
     if (priced.discount < 0 || priced.discount > priced.subtotal)
         return ErrorCode::DiscountTooLarge;
     const bool bigDiscount = priced.discount > m_settings.cashier().discountLimit && !m_auth.allowed({actor.userId});
-    if (bigDiscount && !m_auth.allowed({actor.userId, cart.discountApprovedBy}))
+    const bool covered = priced.subtotal >= cart.discountApprovedFor;
+    if (bigDiscount && !(covered && m_auth.allowed({actor.userId, cart.discountApprovedBy})))
         return ErrorCode::NeedsOwner;
     if (priced.total != options.expectedTotal)
         return ErrorCode::PriceChanged;

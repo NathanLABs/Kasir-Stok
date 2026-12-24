@@ -17,6 +17,7 @@ private slots:
         auto cart = shop.mockCart();
         cart.discount = 9000;
         cart.discountApprovedBy = shop.ownerId;
+        cart.discountApprovedFor = 100'000;
         cart.label = u"Bu \"Ani\" & Co"_s;
         QVERIFY(shop.drafts->saveActive(cart).ok());
         cart.lines.removeLast();

@@ -22,6 +22,8 @@ using theme::Token;
 
 namespace {
 
+constexpr int kPriceWidth = 124; // muat sampai 999.999.999; harga yang kehilangan digit depannya terbaca sebagai harga lain
+
 bool sameUnits(const QList<ItemUnit> &a, const QList<ItemUnit> &b)
 {
     return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const ItemUnit &x, const ItemUnit &y) {
@@ -173,8 +175,8 @@ QWidget *ItemForm::buildUnits()
 
     auto *prices = makePanel("quiet");
     m_grid = new QGridLayout(prices);
-    m_grid->setContentsMargins(12, 6, 12, 6);
-    m_grid->setHorizontalSpacing(12);
+    m_grid->setContentsMargins(10, 6, 10, 6);
+    m_grid->setHorizontalSpacing(10);
     m_grid->setVerticalSpacing(4);
     m_grid->setColumnStretch(1, 1);
     for (int column = 0; column < 4; ++column) {
@@ -183,6 +185,7 @@ QWidget *ItemForm::buildUnits()
         m_grid->addWidget(m_heads.last(), 0, column);
     }
     m_baseUnit = makeLabel({}, "strong");
+    m_baseUnit->setWordWrap(true);
     m_baseNote = makeLabel({}, "soft");
     m_baseNote->setWordWrap(true); // dua baris kalau nama kemasan dan untungnya panjang
     m_baseProfit = makeLabel({}, "soft");
@@ -191,7 +194,7 @@ QWidget *ItemForm::buildUnits()
     m_price = new MoneyEdit;
     m_price->setObjectName(u"form.price"_s);
     m_price->setPlaceholderText(u"0"_s);
-    m_price->setFixedWidth(108);
+    m_price->setFixedWidth(kPriceWidth);
     m_price->setProperty("size", "small");
     int column = 0;
     for (auto *widget : {static_cast<QWidget *>(m_baseUnit), static_cast<QWidget *>(m_baseNote), static_cast<QWidget *>(m_baseProfit),
@@ -378,17 +381,18 @@ void ItemForm::rebuildPacks()
     for (int i = 0; i < m_packs.size(); ++i) {
         auto *name = new Button(m_packs[i].name, nullptr, Button::Kind::Link);
         name->setObjectName(u"form.pack.%1"_s.arg(i + 1));
-        name->setMinimumWidth(60); // nama yang panjang disingkat, supaya isian harganya tetap utuh
+        name->setMinimumWidth(52); // nama yang panjang disingkat, supaya isian harganya tetap utuh
         name->setToolTip(m_packs[i].name.toHtmlEscaped());
         connect(name, &QPushButton::clicked, this, [this, i] { editPack(i); });
         auto *size = makeLabel({}, "soft");
         size->setObjectName(u"form.packSize.%1"_s.arg(i + 1));
+        size->setWordWrap(true);
         auto *profit = makeLabel({}, "soft");
         profit->setObjectName(u"form.profit.%1"_s.arg(i + 1));
         profit->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         auto *price = new MoneyEdit;
         price->setObjectName(u"form.packPrice.%1"_s.arg(i + 1));
-        price->setFixedWidth(108);
+        price->setFixedWidth(kPriceWidth);
         price->setProperty("size", "small");
         price->setValue(m_packs[i].price);
         connect(price, &QLineEdit::textChanged, this, [this, i, price] {

@@ -523,7 +523,8 @@ Field::Field(const QString &label, QWidget *editor, QWidget *parent)
     layout->addWidget(m_label);
     layout->addWidget(editor);
     layout->addWidget(m_error);
-    m_error->setWordWrap(true);
+    for (auto *text : {m_label, m_error}) // label bisa memuat nama satuan yang panjang
+        text->setWordWrap(true);
     m_error->hide();
     m_label->setBuddy(editor);
     setLabel(label);

@@ -39,7 +39,7 @@ QString styleSheet()
         QLineEdit:disabled, QComboBox:disabled { background: @disabledBack; color: @disabledText; }
         QLineEdit[error="true"] { border-color: @red; }
         QLineEdit[bare="true"] { background: transparent; border: 0; padding: 0; min-height: 0; font-weight: 400; }
-        QLineEdit[size="small"] { min-height: 32px; padding: 0 9px; }
+        QLineEdit[size="small"] { min-height: 32px; padding: 0 7px; }
         QLineEdit[size="large"] { min-height: 46px; font-size: 19px; font-weight: 700; }
 
         QComboBox::drop-down { border: 0; width: 30px; }

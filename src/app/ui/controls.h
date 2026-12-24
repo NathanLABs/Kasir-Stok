@@ -7,6 +7,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScrollArea>
 
 namespace ks {
 
@@ -16,7 +17,7 @@ class Button : public QPushButton
 {
     Q_OBJECT
 public:
-    enum class Kind { Plain, White, Main, Danger, DangerFill, Go, Chip, Segment, Quick, Step, Link };
+    enum class Kind { Plain, White, Main, Danger, DangerFill, Go, Chip, Segment, Quick, Step, Number, Link };
 
     explicit Button(const QString &label = {}, QWidget *parent = nullptr, Kind kind = Kind::Plain);
 
@@ -173,5 +174,9 @@ private:
 // Isinya selalu ditampilkan apa adanya, tidak pernah sebagai HTML.
 QLabel *makeLabel(const QString &text, const char *role = nullptr, QWidget *parent = nullptr);
 QFrame *makePanel(const char *panel, QWidget *parent = nullptr);
+
+// Daftar yang bisa digulir ke bawah, berlatar apa pun yang ada di belakangnya.
+QScrollArea *makeScroll(QWidget *content = nullptr, QWidget *parent = nullptr);
+void setScrollContent(QScrollArea *area, QWidget *content);
 
 } // namespace ks

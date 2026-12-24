@@ -19,6 +19,7 @@ public:
     Dialog(QWidget *parent, const QString &title);
     ~Dialog() override;
 
+    void setTitle(const QString &title);
     void addText(const QString &text);
     void addWidget(QWidget *widget);
     void addLayout(QLayout *layout);
@@ -40,6 +41,7 @@ protected:
 private:
     void fit(); // tinggi menurut isi, dan tetap di tengah jendela
 
+    QLabel *m_title;
     QVBoxLayout *m_content;
     QHBoxLayout *m_actions;
     QLabel *m_error;

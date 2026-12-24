@@ -34,6 +34,7 @@ Look lookOf(Button::Kind kind)
     case Button::Kind::Segment: return {44, 12, 10, 15, 600};
     case Button::Kind::Quick: return {46, 13, 10, 15, 700};
     case Button::Kind::Step: return {40, 11, 12, 20, 600};
+    case Button::Kind::Number: return {40, 11, 4, 15, 700};
     case Button::Kind::Link: return {38, 10, 0, 15, 700};
     default: return {42, 12, 14, 15, 600};
     }
@@ -154,6 +155,7 @@ void Button::paintEvent(QPaintEvent *)
         break;
     case Kind::Segment:
     case Kind::Step:
+    case Kind::Number:
         back = hot ? theme::color(Token::Hover) : QColor(Qt::transparent);
         break;
     case Kind::Link:
@@ -180,7 +182,8 @@ void Button::paintEvent(QPaintEvent *)
         p.drawRoundedRect(rect(), radius, radius);
     }
 
-    const auto face = theme::font(look.pixels, look.weight);
+    auto face = theme::font(look.pixels, look.weight);
+    face.setUnderline(m_kind == Kind::Number); // angka yang bisa diklik untuk diubah
     const QFontMetrics metrics(face);
     const QSize cap = m_keyHint.isEmpty() ? QSize() : capSize(m_keyHint);
     const int gap = m_kind == Kind::Go ? 12 : 8;
@@ -493,6 +496,24 @@ QFrame *makePanel(const char *panel, QWidget *parent)
     auto *frame = new QFrame(parent);
     frame->setProperty("panel", QString::fromLatin1(panel));
     return frame;
+}
+
+QScrollArea *makeScroll(QWidget *content, QWidget *parent)
+{
+    auto *area = new QScrollArea(parent);
+    area->setWidgetResizable(true);
+    area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    area->setFocusPolicy(Qt::NoFocus);
+    if (content)
+        setScrollContent(area, content);
+    return area;
+}
+
+void setScrollContent(QScrollArea *area, QWidget *content)
+{
+    area->setWidget(content); // Qt menyalakan latar abu-abu di sini
+    content->setAutoFillBackground(false);
+    area->viewport()->setAutoFillBackground(false);
 }
 
 } // namespace ks

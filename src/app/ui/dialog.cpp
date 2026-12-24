@@ -40,21 +40,18 @@ protected:
 } // namespace
 
 Dialog::Dialog(QWidget *parent, const QString &title)
-    : QDialog(parent, Qt::Dialog | Qt::FramelessWindowHint), m_error(makeLabel({}, "error", this))
+    : QDialog(parent, Qt::Dialog | Qt::FramelessWindowHint), m_title(makeLabel({}, nullptr, this)), m_error(makeLabel({}, "error", this))
 {
     setAttribute(Qt::WA_TranslucentBackground);
-    setWindowTitle(title);
-    setAccessibleName(title);
     setFixedWidth(kWidth + 2 * kShadow);
 
     auto *outer = new QVBoxLayout(this);
     outer->setContentsMargins(kShadow + 26, kShadow + 24, kShadow + 26, kShadow + 22);
     outer->setSpacing(14);
-    auto *heading = makeLabel(title, nullptr, this);
-    heading->setFont(theme::font(22, 800));
-    heading->setStyleSheet(u"font-size: 22px; font-weight: 800"_s);
-    heading->setWordWrap(true);
-    outer->addWidget(heading);
+    m_title->setStyleSheet(u"font-size: 22px; font-weight: 800"_s);
+    m_title->setWordWrap(true);
+    setTitle(title);
+    outer->addWidget(m_title);
     m_content = new QVBoxLayout;
     m_content->setSpacing(12);
     outer->addLayout(m_content);
@@ -76,6 +73,13 @@ Dialog::Dialog(QWidget *parent, const QString &title)
 Dialog::~Dialog()
 {
     delete m_scrim;
+}
+
+void Dialog::setTitle(const QString &title)
+{
+    m_title->setText(title);
+    setWindowTitle(title);
+    setAccessibleName(title);
 }
 
 void Dialog::addText(const QString &text)

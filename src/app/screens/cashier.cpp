@@ -532,6 +532,10 @@ void CashierScreen::hold()
 
 void CashierScreen::openHeld()
 {
+    if (m_unsaved) // keranjang ini hanya ada di layar; simpan dulu supaya ikut ditahan waktu yang lain dibuka
+        apply(m_cart, m_highlight);
+    if (m_unsaved)
+        return;
     const auto token = chooseHeld(this, m_context);
     if (token) {
         if (const auto cart = m_context.drafts().resume(*token)) {

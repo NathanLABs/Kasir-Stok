@@ -6,6 +6,7 @@
 
 #include <QCalendarWidget>
 #include <QComboBox>
+#include <QSignalSpy>
 
 using namespace ks;
 using namespace Qt::StringLiterals;
@@ -269,6 +270,56 @@ private slots:
         clickOn(desk.get<Button>("history.void"));
         const auto texts = visibleTexts(desk.history).join(u'\n');
         QVERIFY2(texts.contains(u"oleh Bu Siti"_s) && !texts.contains(u"izin"_s), qPrintable(texts));
+    }
+
+    // Pemilik tidak mengetik PIN lagi, jadi Enter yang tertekan dua kali tidak boleh membatalkan.
+    void batalkan_enterDuaKali_belumBatal()
+    {
+        Desk desk(true);
+        const auto id = desk.sell("minyak", 2000);
+        desk.open();
+        auto *button = desk.get<Button>("history.void");
+        button->setFocus(Qt::TabFocusReason);
+        const auto enter = [&](int gap) { desk.press(Qt::Key_Return, u"\r"_s, gap); };
+        whenDialog([&](Dialog *d) {
+            desk.target = d->windowHandle();
+            enter(150);
+            desk.press(Qt::Key_Down, {}, 300); // memilih alasan dengan panah, lalu Enter untuk memastikan pilihannya
+            enter(300);
+            QVERIFY(d->isVisible());
+            QVERIFY(!desk.shop.context->sales().receipt(id)->voidedAt);
+            find<Button>(d, u"void.confirm"_s)->setFocus(Qt::TabFocusReason);
+            enter(300); // tombolnya sendiri yang dipilih
+            desk.target = nullptr;
+        });
+        enter(300);
+        QVERIFY(desk.shop.context->sales().receipt(id)->voidedAt);
+        QCOMPARE(desk.shop.context->sales().receipt(id)->voidReason, std::optional(VoidReason::CustomerCancelled));
+    }
+
+    // Belum pernah dicetak, lalu tombolnya diklik dua kali selagi printernya masih bekerja.
+    void cetakUlang_klikDuaKali()
+    {
+        const HumanClicks clicks;
+        Desk desk;
+        QVERIFY(desk.shop.context->settings().setReceipt({u"POS-58"_s, 58, false}).ok());
+        desk.add("mi");
+        desk.shortcut(Qt::Key_F12);
+        desk.shortcut(Qt::Key_Return);
+        desk.shop.printDelayMs = 900;
+        desk.open();
+        clicks.wait();
+        QSignalSpy done(&desk.shop.context->printer(), &ReceiptPrinter::finished);
+        const auto where = middleOf(desk.get<Button>("history.reprint"));
+        clickAt(where);
+        clickAt(where); // hanya klik dua kali, bukan dua struk
+        clicks.wait();
+        QVERIFY(done.isEmpty()); // yang pertama belum selesai
+        clickAt(where); // yang ini disengaja
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 2, 5000);
+        QCOMPARE(desk.shop.printed.size(), 2);
+        QVERIFY(!desk.shop.printed[0].copy);
+        QVERIFY(desk.shop.printed[1].copy);
     }
 
     void batalkan_qrisMemilihCaraKembali()

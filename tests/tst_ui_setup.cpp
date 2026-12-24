@@ -315,6 +315,27 @@ private slots:
         QCOMPARE(spy.at(0).at(0).value<User>().name, u"Rina"_s);
     }
 
+    // Selama satu orang terkunci, orang lain tetap bisa dipilih dengan Tab.
+    void login_terkunci_namaLainTercapaiKeyboard()
+    {
+        UiShop shop(UiShop::Fill::People);
+        LoginScreen screen(*shop.context);
+        screen.show();
+        QVERIFY(QTest::qWaitForWindowActive(&screen));
+        screen.refresh();
+        for (int i = 0; i < 5; ++i)
+            enterPin(&screen, u"0000"_s); // Rina, yang pertama
+        QVERIFY(!screen.findChild<PinPad *>()->isEnabled());
+        QStringList visited;
+        for (int i = 0; i < 4; ++i) {
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+            if (const auto *button = qobject_cast<Button *>(QApplication::focusWidget()))
+                visited << button->label();
+            QTest::qWait(600); // sisa waktunya diperbarui tiap setengah detik
+        }
+        QVERIFY2(visited.contains(u"Bu Siti, Pemilik"_s), qPrintable(visited.join(u", "_s)));
+    }
+
     void lupaPin_denganKode()
     {
         UiShop shop(UiShop::Fill::People);

@@ -207,6 +207,21 @@ private slots:
         QCOMPARE(auth.users().size(), 3);
     }
 
+    // Tombol "Aktifkan lagi" muncul persis di tempat tombol "Nonaktifkan".
+    void nonaktifkan_klikDuaKali_tetapNonaktif()
+    {
+        const HumanClicks clicks;
+        Office office(People);
+        clicks.wait();
+        const auto where = middleOf(office.get<Button>("people.active.0"));
+        clickAt(where);
+        clickAt(where);
+        QVERIFY(!office.shop.context->auth().users(true).first().active);
+        clicks.wait();
+        clickAt(where);
+        QVERIFY(office.shop.context->auth().users(true).first().active);
+    }
+
     void pinPemilik_perluPinLama()
     {
         Office office(People);
@@ -431,6 +446,18 @@ private slots:
                 dialog->reject();
             });
             office.click(button);
+        }
+    }
+
+    // Keyboard tidak boleh jatuh ke tombol pertama di bagian yang baru dibuka, misalnya Cadangkan sekarang.
+    void pindahBagian_enterTidakMenekanApaPun()
+    {
+        Office office;
+        office.get<QLineEdit>("shop.name")->setFocus();
+        for (int i = About; i >= 0; --i) {
+            auto *nav = office.get<Button>(qPrintable(u"settings.nav.%1"_s.arg(i)));
+            clickAt(middleOf(nav));
+            QCOMPARE(QApplication::focusWidget(), nav);
         }
     }
 

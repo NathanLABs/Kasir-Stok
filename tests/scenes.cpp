@@ -237,6 +237,17 @@ Cart mockCart(const UiShop &shop)
     return cart;
 }
 
+// Barang dengan nama sepanjang yang dibolehkan.
+qint64 addLongItem(const UiShop &shop, const QList<ItemUnit> &units, SellKind kind)
+{
+    const Actor owner{shop.owner().id};
+    auto &c = *shop.context;
+    const auto id = c.catalog().saveItem({{}, u"Minuman serbuk rasa jeruk dan mangga kemasan ekonomis isi 10 sachet"_s, shop.item("mi").categoryId, kind, 0, units}, owner);
+    if (!id.ok() || !c.stock().receive(id.value(), c.catalog().item(id.value())->base().id, 100'000, 1'250'000, owner).ok())
+        qFatal("Barang contoh gagal disimpan");
+    return id.value();
+}
+
 // Buka dialog, potret, lalu tutup.
 void shootDialog(QWidget &window, const QString &name, const std::function<void()> &open,
                  const std::function<void(Dialog *)> &prepare = {})
@@ -283,6 +294,17 @@ void cashier()
     window.enter(shop.owner());
     screen->scan(u"8991234567890"_s);
     save(window, u"kasir-tidakdikenal-pemilik"_s);
+
+    // Nama yang panjang di mana-mana, dan satu barang yang sudah diarsipkan.
+    find<QLineEdit>(&window, u"cashier.search"_s)->clear();
+    const auto coffee = addLongItem(shop, {{0, u"dus isi 40 bungkus"_s, 1000, true, 128'000, {}}}, SellKind::Count);
+    screen->setCart(mockCart(shop));
+    screen->addUnit(coffee, shop.context->catalog().item(coffee)->base().id);
+    (void)shop.context->catalog().setArchived(shop.id("minyak"), true, shop.context->actor());
+    screen->refresh();
+    save(window, u"kasir-panjang"_s);
+    (void)shop.context->drafts().hold(mockCart(shop), u"Bapak Haji Muhammad Syamsuddin RT 04 RW2"_s);
+    shootDialog(window, u"kasir-ditahan-panjang"_s, [&] { press("cart.held"); });
 }
 
 void payment()
@@ -438,6 +460,9 @@ void items()
     form->edit(shop.id("minyak"));
     press("items.filter.1");
     save(window, u"barang-menipis"_s);
+    form->edit(addLongItem(shop, {{0, u"kg"_s, 1000, true, 15'000, {}}, {0, u"karung 25 kg"_s, 25'000, false, 360'000, {}},
+                                  {0, u"karung besar 50 kg"_s, 50'000, false, 1'700'000, {}}}, SellKind::Weight));
+    save(window, u"barang-kemasan-panjang"_s);
 }
 
 void stock()

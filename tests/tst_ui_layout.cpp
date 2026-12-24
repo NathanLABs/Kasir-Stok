@@ -58,7 +58,7 @@ QStringList problems(QWidget *root)
                 }
             }
         } else if (const auto *button = qobject_cast<const Button *>(w)) {
-            if (button->isElided())
+            if (button->isElided() && button->toolTip().isEmpty()) // nama bikinan pengguna boleh disingkat, asal bisa dilihat utuh
                 complain(w, u"tombol terpotong"_s);
         } else if (const auto *check = qobject_cast<const QCheckBox *>(w)) {
             if (check->sizeHint().width() > check->width() + 1)

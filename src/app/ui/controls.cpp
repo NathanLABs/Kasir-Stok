@@ -355,8 +355,8 @@ void Segmented::setOptions(const QStringList &labels)
             button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             button->installEventFilter(this);
             connect(button, &QPushButton::clicked, this, [this, i] {
-                setCurrent(i);
-                emit changed(i);
+                pick(i);
+                emit clicked();
             });
             layout()->addWidget(button);
             m_buttons << button;
@@ -368,15 +368,20 @@ void Segmented::setOptions(const QStringList &labels)
 
 int Segmented::current() const
 {
-    for (int i = 0; i < m_buttons.size(); ++i) {
-        if (m_buttons[i]->isChecked())
-            return i;
-    }
-    return 0;
+    return m_current;
+}
+
+void Segmented::pick(int index)
+{
+    const bool same = index == m_current;
+    setCurrent(index); // klik di pilihan yang sudah aktif mematikan tandanya, jadi selalu dipasang lagi
+    if (!same)
+        emit changed(index);
 }
 
 void Segmented::setCurrent(int index)
 {
+    m_current = qMax(0, index);
     for (int i = 0; i < m_buttons.size(); ++i) {
         m_buttons[i]->setChecked(i == index);
         m_buttons[i]->setFocusPolicy(i == index ? Qt::StrongFocus : Qt::ClickFocus); // Tab berhenti sekali saja
@@ -407,7 +412,7 @@ bool Segmented::eventFilter(QObject *object, QEvent *event)
         if (step != 0) {
             if (next >= 0 && next < m_buttons.size() && m_buttons[next]->isEnabled()) {
                 m_buttons[next]->setFocus(Qt::TabFocusReason);
-                m_buttons[next]->click();
+                pick(next);
             }
             return true;
         }

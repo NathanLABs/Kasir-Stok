@@ -88,6 +88,10 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
                           : tr("Barang disimpan. Harga di transaksi lama tidak ikut berubah."));
         emit stockChanged();
     });
+    connect(m_form, &ItemForm::archiveRequested, this, [this] {
+        if (canLeave()) // perubahan yang sudah diketik tidak hilang diam-diam
+            m_form->toggleArchive();
+    });
     connect(m_form, &ItemForm::archiveChanged, this, [this] {
         m_form->clear();
         m_list->table()->select({});

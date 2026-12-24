@@ -117,7 +117,7 @@ QWidget *ItemForm::buildForm()
     layout->addWidget(m_error);
     layout->addLayout(actions);
 
-    connect(m_archive, &QPushButton::clicked, this, &ItemForm::toggleArchive);
+    connect(m_archive, &QPushButton::clicked, this, &ItemForm::archiveRequested);
     connect(m_save, &QPushButton::clicked, this, [this] { save(); });
     connect(m_back, &QPushButton::clicked, this, &ItemForm::closeRequested);
     connect(m_name, &QLineEdit::textChanged, this, [this] { m_nameField->setError({}); });
@@ -132,7 +132,9 @@ QWidget *ItemForm::buildForm()
         sync();
     });
     connect(m_kind, &Segmented::changed, this, [this](int index) {
-        m_packs.clear(); // isi dus dalam pcs tidak berlaku untuk kiloan
+        // Isi dus dalam pcs tidak berlaku untuk kiloan. Disimpan dulu, siapa tahu hanya salah pilih.
+        m_otherPacks[m_shownKind] = m_packs;
+        m_packs = m_otherPacks.take(SellKind(index));
         showKind(SellKind(index));
     });
     connect(m_addPack, &QPushButton::clicked, this, [this] { editPack(-1); });
@@ -279,6 +281,7 @@ void ItemForm::load(const ItemDraft &draft)
     const auto &base = draft.units.first();
     m_loading = true; // baris kemasan yang lama masih ada sampai showKind() di bawah
     m_packs = draft.units.sliced(1);
+    m_otherPacks.clear();
     m_name->setText(draft.name);
     m_name->setCursorPosition(0);
     m_category->setCurrentIndex(qMax(0, m_category->findData(draft.categoryId)));
@@ -302,6 +305,7 @@ void ItemForm::load(const ItemDraft &draft)
 
 void ItemForm::showKind(SellKind kind)
 {
+    m_shownKind = kind;
     m_low->setKind(kind);
     rebuildUnits();
     rebuildPacks();

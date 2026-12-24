@@ -62,6 +62,7 @@ public:
         if (current)
             m_value->setValue(*current);
         connect(m_units, &Segmented::changed, this, &QuantityDialog::unitChanged);
+        connect(m_units, &Segmented::clicked, m_value, qOverload<>(&QWidget::setFocus));
         connect(m_value, &QLineEdit::textChanged, this, &QuantityDialog::updateSum);
         unitChanged();
     }

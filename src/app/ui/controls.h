@@ -118,15 +118,19 @@ public:
     int count() const { return int(m_buttons.size()); }
 
 signals:
-    void changed(int index); // hanya karena pengguna
+    void changed(int index); // hanya karena pengguna, dan hanya kalau pilihannya berganti
+    void clicked();          // diklik, walau pilihannya tetap; tidak dikirim untuk tombol panah
 
 protected:
     void paintEvent(QPaintEvent *event) override;
     bool eventFilter(QObject *object, QEvent *event) override;
 
 private:
+    void pick(int index);
+
     Look m_look;
     QList<Button *> m_buttons;
+    int m_current = 0;
 };
 
 // Tanda pintasan kecil, misalnya [F2].

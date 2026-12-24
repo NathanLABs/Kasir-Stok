@@ -39,11 +39,13 @@ public:
 
     bool wantsBarcode() const; // barang baru, atau kursornya di kolom barcode
     void setBarcode(const QString &code);
+    void toggleArchive();
     void refreshCategories();
     void retranslate();
 
 signals:
     void saved(qint64 id, bool isNew);
+    void archiveRequested();
     void archiveChanged(qint64 id);
     void closeRequested();
 
@@ -62,7 +64,6 @@ private:
     bool refusePrice(QLineEdit *editor, const Error &error);
     bool confirmBelowCost(const ItemDraft &draft);
     void editPack(int index); // -1: kemasan baru
-    void toggleArchive();
     SellKind kind() const;
     QString unitName() const;
     Rupiah costOf(const ItemUnit &unit) const;
@@ -73,6 +74,8 @@ private:
     std::optional<Item> m_item;
     ItemDraft m_clean; // isian waktu dibuka
     QList<ItemUnit> m_packs;
+    QHash<SellKind, QList<ItemUnit>> m_otherPacks; // kemasan untuk cara jual yang tidak sedang dipilih
+    SellKind m_shownKind = SellKind::Count;
     QString m_barcodeWanted;
     qint64 m_lastCategory = 0;
     bool m_loading = false; // isiannya sedang diganti satu per satu

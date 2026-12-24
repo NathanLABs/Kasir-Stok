@@ -373,6 +373,68 @@ private slots:
         QVERIFY(shelf.edit("form.name")->isVisible());
     }
 
+    // Mengklik cara jual yang sudah aktif bukan perubahan.
+    void caraJualDiklikLagi_kemasanTetap()
+    {
+        Shelf shelf;
+        shelf.pick("mi");
+        clickOn(shelf.get<Segmented>("form.kind")->button(0));
+        QVERIFY(!shelf.window.findChild<ItemForm *>()->isDirty());
+        typeInto(shelf.edit("form.price"), u"3600"_s);
+        shelf.save();
+        const auto item = shelf.shop.item("mi");
+        QCOMPARE(item.base().price, 3600);
+        QCOMPARE(item.units.size(), 2);
+        QCOMPARE(item.units[1].price, 128'000);
+    }
+
+    // Salah pilih Timbangan lalu kembali ke Hitungan: kemasan yang sudah diisi tidak hilang.
+    void caraJualBolakBalik_kemasanTetap()
+    {
+        Shelf shelf;
+        auto &context = *shelf.shop.context;
+        const auto saved = context.catalog().saveItem({{}, u"Kacang"_s, shelf.shop.item("mi").categoryId, SellKind::Count, 0,
+                                                       {ItemUnit{0, u"bungkus"_s, 1000, true, 2000, {}},
+                                                        ItemUnit{0, u"dus"_s, 20'000, false, 38'000, u"777001"_s}}}, context.actor());
+        QVERIFY(saved.ok());
+        shelf.shop.ids.insert(u"kacang"_s, saved.value());
+        shelf.window.go(Page::Cashier);
+        shelf.window.go(Page::Items);
+        shelf.pick("kacang");
+        auto *kind = shelf.get<Segmented>("form.kind");
+        clickOn(kind->button(1));
+        QVERIFY(!shelf.window.findChild<Button *>(u"form.pack.1"_s)); // isi dus dalam bungkus tidak berlaku untuk kiloan
+        clickOn(kind->button(0));
+        QVERIFY(shelf.window.findChild<Button *>(u"form.pack.1"_s));
+        QVERIFY(!shelf.window.findChild<ItemForm *>()->isDirty());
+        shelf.pick("mi"); // kemasan barang lain tidak terbawa
+        clickOn(shelf.button("items.new"));
+        clickOn(kind->button(1));
+        clickOn(kind->button(0));
+        QVERIFY(!shelf.window.findChild<Button *>(u"form.pack.1"_s));
+    }
+
+    void arsipkan_menanyakanPerubahan()
+    {
+        Shelf shelf;
+        shelf.pick("mi");
+        typeInto(shelf.edit("form.price"), u"4000"_s);
+        whenDialog([](Dialog *dialog) { clickOn(dialog->back()); });
+        clickOn(shelf.button("form.archive"));
+        QVERIFY(!shelf.shop.item("mi").archived);
+        QCOMPARE(shelf.edit("form.price")->text(), u"4.000"_s);
+        whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"dialog.action"_s)); }); // Simpan
+        clickOn(shelf.button("form.archive"));
+        QVERIFY(shelf.shop.item("mi").archived);
+        QCOMPARE(shelf.shop.item("mi").base().price, 4000);
+        shelf.pick("minyak");
+        typeInto(shelf.edit("form.price"), u"99000"_s);
+        whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"unsaved.discard"_s)); });
+        clickOn(shelf.button("form.archive"));
+        QVERIFY(shelf.shop.item("minyak").archived);
+        QCOMPARE(shelf.shop.item("minyak").base().price, 22'000);
+    }
+
     void kembali_menutupFormulirBaru()
     {
         Shelf shelf;

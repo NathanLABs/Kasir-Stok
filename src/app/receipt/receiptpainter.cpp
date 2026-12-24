@@ -134,6 +134,14 @@ ReceiptPainter::ReceiptPainter(const Receipt &r, int paperMm)
     m_height += kBottom;
 }
 
+QStringList ReceiptPainter::lines() const
+{
+    QStringList all;
+    for (const auto &t : m_texts)
+        all << t.text;
+    return all;
+}
+
 qreal ReceiptPainter::lineHeight(const Style &style)
 {
     return style.size / kUnits * kLine;

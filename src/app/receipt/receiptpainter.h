@@ -20,6 +20,7 @@ public:
 
     QString title() const { return m_title; } // "Struk 0047", untuk nama pekerjaan cetak dan PDF
     int paperMm() const { return m_paperMm; }
+    QStringList lines() const; // semua tulisannya, menurut urutan di kertas
     QSizeF sizeMm() const { return {qreal(m_paperMm), m_height}; } // selebar kertasnya, setinggi isinya
 
     // Menggambar mulai dari pojok kiri atas kertas. Kalau penghalusan huruf dimatikan di painter, hasilnya

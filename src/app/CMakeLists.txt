@@ -18,6 +18,7 @@ add_library(ksapp STATIC
   dialogs/zerostock.h dialogs/zerostock.cpp
   receipt/receiptpainter.h receipt/receiptpainter.cpp
   receipt/receiptprinter.h receipt/receiptprinter.cpp
+  receipt/receiptview.h receipt/receiptview.cpp
   receipt/windowsprinting.h receipt/windowsprinting.cpp
   screens/cartpanel.h screens/cartpanel.cpp
   screens/cashier.h screens/cashier.cpp

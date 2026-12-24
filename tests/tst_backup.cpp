@@ -5,6 +5,9 @@
 #include <QFile>
 #include <QTest>
 
+#include <atomic>
+#include <thread>
+
 #include <windows.h>
 
 using namespace ks;
@@ -246,6 +249,125 @@ private slots:
         QVERIFY(QFile::exists(made.value().path));
     }
 
+    // Komputer lain memulihkan cadangan yang lebih lama, lalu flashdisk toko dipasang di sana.
+    void folderTambahan_komputerLain_tidakMenimpaYangLebihBaru()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QVERIFY(shop.settings->setShop({u"Toko: Berkah / Jaya."_s, {}, {}, {}}).ok());
+        QTemporaryDir flash, laptopDir;
+        const BackupSettings target{flash.path(), {}, {}};
+        shop.sell(shop.cart({{"mi", 1000}}));
+        QVERIFY(shop.backup.runDaily(target).ok());
+        shop.clock.t = shop.clock.t.addDays(1);
+        shop.sell(shop.cart({{"mi", 1000}}));
+        const auto here = shop.backup.runDaily(target);
+        QVERIFY(here.ok() && !here.value().extraWarning);
+        QVERIFY(here.value().ownFolder.isEmpty());
+        const auto newest = flash.filePath(u"KasirStok_2026-12-24.db"_s);
+        const auto before = shop.backup.inspect(newest).value().history;
+
+        BackupService laptop(laptopDir.path(), shop.clock, shop.volumes);
+        QVERIFY(laptop.restore(flash.filePath(u"KasirStok_2026-12-23.db"_s)).ok());
+        const auto made = laptop.runDaily(target);
+        QVERIFY(made.ok() && !made.value().extraWarning);
+        QCOMPARE(shop.backup.inspect(newest).value().history, before); // cadangan tokonya tetap utuh
+        const auto own = flash.filePath(u"KasirStok Toko Berkah Jaya"_s);
+        QCOMPARE(made.value().ownFolder, own);
+        QCOMPARE(shop.backup.inspect(own + u"/KasirStok_2026-12-24.db"_s).value().lastSale->date(), QDate(2026, 12, 23));
+
+        shop.clock.t = shop.clock.t.addDays(1); // komputer tokonya sendiri tetap di tempat semula
+        shop.sell(shop.cart({{"mi", 1000}}));
+        QVERIFY(shop.backup.runDaily(target).value().ownFolder.isEmpty());
+        QVERIFY(laptop.restore(newest).ok()); // yang benar dipilih belakangan
+        QCOMPARE(laptop.runDaily(target).value().ownFolder, own); // isinya sudah ketinggalan dari komputer toko
+    }
+
+    // Pemilik sengaja kembali ke cadangan kemarin. Datanya hari ini masih ada di sebelum-pulih, jadi tidak ada yang hilang.
+    void folderTambahan_dipulihkanDiKomputerYangSama_tetapDiTempatnya()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QTemporaryDir flash;
+        const BackupSettings target{flash.path(), {}, {}};
+        QVERIFY(shop.backup.runDaily(target).ok());
+        shop.clock.t = shop.clock.t.addDays(1);
+        shop.sell(shop.mockCart());
+        QVERIFY(shop.backup.runDaily(target).ok());
+        shop.closeDb();
+        QVERIFY(shop.backup.restore(flash.filePath(u"KasirStok_2026-12-23.db"_s)).ok());
+        shop.reopenDb();
+        QVERIFY(shop.backup.runDaily(target).value().ownFolder.isEmpty());
+        QCOMPARE(shop.files(flash.path()).size(), 2);
+        QVERIFY(!shop.backup.inspect(flash.filePath(u"KasirStok_2026-12-24.db"_s)).value().lastSale);
+    }
+
+    // Satu flashdisk untuk beberapa toko: masing-masing mendapat foldernya sendiri, dan tidak ada yang terhapus.
+    void folderTambahan_beberapaToko_semuanyaUtuh()
+    {
+        QTemporaryDir flash;
+        const BackupSettings target{flash.path(), {}, {}};
+        BackupShop shops[3];
+        for (int i = 0; i < 3; ++i) {
+            QVERIFY(shops[i].settings->setShop({i == 0 ? u"Toko Pusat"_s : u"Toko Cabang"_s, {}, {}, {}}).ok()); // dua cabang bernama sama
+            shops[i].clock.t = shops[i].clock.t.addMSecs(i); // tidak ada dua toko yang mulai di milidetik yang sama
+            shops[i].addItem(u"Barang %1"_s.arg(i), 1000);
+        }
+        for (int day = 0; day < 32; ++day) {
+            for (auto &shop : shops) {
+                const auto made = shop.backup.runDaily(target);
+                QVERIFY(made.ok() && !made.value().extraWarning);
+                shop.clock.t = shop.clock.t.addDays(1);
+            }
+        }
+        const QStringList folders{flash.path(), flash.filePath(u"KasirStok Toko Cabang"_s), flash.filePath(u"KasirStok Toko Cabang 2"_s)};
+        for (int i = 0; i < 3; ++i) {
+            const auto files = shops[i].files(folders[i], u"KasirStok_*.db"_s);
+            QCOMPARE(files.size(), 30);
+            for (const auto &name : files) {
+                auto copy = Database::open(folders[i] + u'/' + name);
+                QVERIFY(copy.ok());
+                Query q(*copy.value(), u"SELECT name FROM items"_s);
+                QVERIFY(q.next());
+                QCOMPARE(q.text(0), u"Barang %1"_s.arg(i));
+            }
+        }
+    }
+
+    // File terakhir di flashdisk sedang diperiksa antivirus: belum tentu punya siapa, jadi dicoba lagi nanti.
+    void folderTambahan_sedangDipegang_tidakPindahFolder()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QTemporaryDir flash;
+        const BackupSettings target{flash.path(), {}, {}};
+        QVERIFY(shop.backup.runDaily(target).ok());
+        shop.clock.t = shop.clock.t.addDays(1);
+        {
+            const Hold antivirus(flash.filePath(u"KasirStok_2026-12-23.db"_s));
+            const auto made = shop.backup.runDaily(target);
+            QVERIFY(made.ok());
+            QCOMPARE(made.value().extraWarning->code, ErrorCode::BackupFailed);
+        }
+        QCOMPARE(QDir(flash.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot), QStringList{u"KasirStok_2026-12-23.db"_s});
+        QVERIFY(!shop.backup.runDaily(target).value().extraWarning);
+        QCOMPARE(shop.files(flash.path()).size(), 2);
+    }
+
+    // File terakhir di flashdisk rusak: tidak ada isinya yang perlu dijaga.
+    void folderTambahan_fileRusakBolehDiganti()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QTemporaryDir flash;
+        const BackupSettings target{flash.path(), {}, {}};
+        QVERIFY(shop.backup.runDaily(target).ok());
+        spoil(flash.filePath(u"KasirStok_2026-12-23.db"_s));
+        const auto made = shop.backup.runDaily(target);
+        QVERIFY(made.value().ownFolder.isEmpty());
+        QVERIFY(shop.backup.inspect(flash.filePath(u"KasirStok_2026-12-23.db"_s)).ok());
+    }
+
     void flashdisk_hurufDriveBerubah()
     {
         BackupShop shop;
@@ -314,6 +436,25 @@ private slots:
             f.write(QByteArray("\x00\x00\x00\x63", 4));
         }
         QCOMPARE(code(future), ErrorCode::DatabaseTooNew);
+    }
+
+    // Antivirus sedang memeriksa cadangannya, atau filenya masih disalin.
+    void periksa_sedangDipegang_bukanFileAsing()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QVERIFY(shop.backup.runDaily({}).ok());
+        shop.clock.t = shop.clock.t.addDays(1);
+        const auto newest = shop.backup.runDaily({}).value().path;
+        auto held = std::make_unique<Hold>(newest);
+        QCOMPARE(shop.backup.inspect(newest).error().code, ErrorCode::BackupBusy);
+        std::thread antivirus([&] {
+            Sleep(1000);
+            held.reset();
+        });
+        const auto offered = shop.backup.latestHealthy(); // ditunggu sebentar, bukan langsung memakai yang kemarin
+        antivirus.join();
+        QCOMPARE(offered->path, newest);
     }
 
     void periksa_tidakMengubahFile()
@@ -399,9 +540,14 @@ private slots:
             QVERIFY(held.open(QIODevice::ReadOnly));
             QCOMPARE(shop.backup.restore(good).error().code, ErrorCode::RestoreFailed);
         }
+        {   // isinya tidak bisa dibaca: terkunci, bukan rusak
+            const Hold held(shop.path());
+            QCOMPARE(shop.backup.restore(good).error().code, ErrorCode::RestoreFailed);
+        }
         shop.reopenDb();
         QCOMPARE(shop.dump(), now);
         QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+        QVERIFY(shop.files(shop.folder(), u"rusak_*"_s).isEmpty());
     }
 
     // Cadangannya utuh, tetapi hasil pemulihannya tidak bisa dipakai.
@@ -583,6 +729,38 @@ private slots:
         QVERIFY(!QFile::exists(old));
         shop.reopenDb();
         QCOMPARE(shop.dump(), before);
+    }
+
+    // Pemulihannya selesai tetapi .lama tidak bisa dihapus, dan belakangan datanya sungguh rusak. Data sebelum pemulihan
+    // tidak boleh muncul lagi diam-diam; yang ditawarkan adalah cadangan terakhir.
+    void sisaPemulihan_dataRusakKemudian_tidakKembaliKeYangLama()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        shop.sell(shop.mockCart());
+        shop.closeDb();
+        const auto old = shop.path() + u".lama"_s;
+        std::atomic<HANDLE> held = INVALID_HANDLE_VALUE;
+        std::thread antivirus([&] {
+            for (int i = 0; i < 20'000 && held == INVALID_HANDLE_VALUE; ++i)
+                held = CreateFileW(reinterpret_cast<LPCWSTR>(old.utf16()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        });
+        QVERIFY(shop.backup.restore(file).ok());
+        antivirus.join();
+        QVERIFY(QFile::exists(old));
+        CloseHandle(held);
+        spoil(shop.path());
+        QVERIFY(shop.backup.recoverInterrupted());
+        QVERIFY(!Database::open(shop.path()).ok()); // tetap rusak, supaya pemilik diberi tahu
+        QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+
+        // Pemulihan berikutnya yang terputus tetap mengembalikan data semula.
+        QVERIFY(shop.backup.restore(file).ok());
+        QVERIFY(QFile::rename(shop.path(), old));
+        QVERIFY(QFile::copy(file, shop.path()));
+        QVERIFY(shop.backup.recoverInterrupted());
+        QVERIFY(!Database::probe(shop.path()).value().madeAt);
     }
 
     void pembaruan_mencadangkanDulu()

@@ -159,6 +159,41 @@ private slots:
         QVERIFY(!night.scheduler().problem());
     }
 
+    // Gagalnya waktu jam komputer terlalu maju. Setelah dibetulkan, percobaan berikutnya tidak menunggu sebulan.
+    void gagalWaktuJamnyaMaju_dicobaLagiSetelahDibetulkan()
+    {
+        Night night;
+        const auto folder = night.shop.context->backup().folder();
+        QDir(folder).removeRecursively();
+        QFile blocker(folder);
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        night.shop.clock->t = QDateTime({2027, 1, 23}, {9, 0});
+        night.scheduler().onStart();
+        QTRY_COMPARE(night.finished.size(), 1);
+        QVERIFY(blocker.remove());
+        night.shop.clock->t = QDateTime({2026, 12, 23}, {9, 0});
+        night.scheduler().checkDay();
+        QTRY_COMPARE(night.finished.size(), 2);
+        QCOMPARE(night.files(), QStringList{u"KasirStok_2026-12-23.db"_s});
+    }
+
+    void salinanManual_diBelakangLayar()
+    {
+        Night night;
+        QTemporaryDir other;
+        QSignalSpy copied(&night.scheduler(), &BackupScheduler::copied);
+        QElapsedTimer timer;
+        timer.start();
+        night.scheduler().copyTo(other.path());
+        QVERIFY2(timer.elapsed() < 30, qPrintable(QString::number(timer.elapsed())));
+        QVERIFY(night.scheduler().isRunning());
+        QTRY_COMPARE(copied.size(), 1);
+        QVERIFY(!night.scheduler().isRunning());
+        QCOMPARE(QDir(other.path()).entryList({u"KasirStok_2026-12-23_*.db"_s}).size(), 1);
+        QVERIFY(night.files().isEmpty()); // bukan cadangan harian
+    }
+
     void berjalanDiBelakangLayar()
     {
         Night night;

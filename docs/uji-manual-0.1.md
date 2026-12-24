@@ -61,6 +61,7 @@ Kalau barcode muncul sebagai ketikan di kolom cari, scannernya mengirim huruf te
 | Pengaturan, Cadangan: pilih folder di flashdisk | Muncul pesan cadangan selesai, dan filenya ada di flashdisk | |
 | Cabut flashdisk, lalu Cadangkan sekarang | Muncul pesan flashdisk tidak terpasang. Cadangan di komputer tetap dibuat | |
 | Pasang di lubang USB lain, lalu Cadangkan sekarang | Tersalin lagi, walau huruf drivenya berubah | |
+| Jual 1 barang, lalu matikan Windows tanpa menutup Kasir Stok. Nyalakan lagi dan lihat file hari itu di flashdisk sebelum membuka aplikasinya | Jam filenya sama dengan waktu komputernya dimatikan | |
 | Di komputer lain: pasang Kasir Stok, pilih Pulihkan dari cadangan, ambil file dari flashdisk | Barang, stok, dan riwayatnya sama. PIN lama berlaku | |
 
 ## Komputer lain

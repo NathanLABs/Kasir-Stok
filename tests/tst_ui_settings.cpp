@@ -279,7 +279,21 @@ private slots:
         QVERIFY(office.says(QDir::toNativeSeparators(QDir::cleanPath(other.path()))));
 
         office.click("backup.copy"); // salinan manual, tidak pernah dihapus aplikasi
+        QTRY_VERIFY(toastText(&office.window).startsWith(u"Salinannya disimpan sebagai KasirStok_2026-12-23_"_s));
         QCOMPARE(QDir(other.path()).entryList({u"KasirStok_2026-12-23_*.db"_s}).size(), 1);
+
+        {   // folder itu juga dipakai toko lain
+            QFile::remove(other.filePath(u"KasirStok_2026-12-23.db"_s));
+            ::Shop another;
+            another.clock.t = another.clock.t.addSecs(90);
+            another.addItem(u"Barang toko lain"_s, 1000);
+            const Volumes none;
+            QVERIFY(BackupService(another.dir.path(), another.clock, none).runDaily({other.path(), {}, {}}).ok());
+        }
+        office.click("backup.now");
+        QTRY_VERIFY(office.says(u"Folder itu berisi cadangan lain, jadi toko ini memakai folder sendiri:"_s));
+        QVERIFY(office.says(u"KasirStok Toko Berkah"_s));
+        QVERIFY(QFile::exists(other.filePath(u"KasirStok Toko Berkah/KasirStok_2026-12-23.db"_s)));
         office.click("backup.noFolder");
         QVERIFY(office.settings().backup().extraFolder.isEmpty());
         page->setFolderChooser([] { return QString(); }); // tidak jadi memilih
@@ -299,6 +313,7 @@ private slots:
         office.window.findChild<BackupPage *>()->setFileChooser([&] { return backup.value(); });
         whenDialog([](Dialog *dialog) {
             const auto texts = visibleTexts(dialog).join(u'\n');
+            QVERIFY(texts.contains(u"Toko Berkah"_s)); // supaya cadangan toko lain ketahuan
             QVERIFY(texts.contains(u"Dibuat 23 Desember 2026"_s));
             QVERIFY(texts.contains(u"24 barang"_s));
             QVERIFY(texts.contains(u"Belum ada transaksi"_s));
@@ -504,6 +519,63 @@ private slots:
         office.shortcut(Qt::Key_F6); // dialog ini ditinggal terbuka; kembali setelah terkunci
         QTRY_VERIFY(!office.shop.context->user);
         QCOMPARE(office.lines().size(), 1); // tidak jadi ditahan
+    }
+
+    // Sepuluh menit melayani pembeli tidak membuang barang yang sedang diketik.
+    void pemilikDiam_isiannyaTetapAda()
+    {
+        Office office;
+        auto *login = office.window.findChild<LoginScreen *>();
+        const auto wait = [&] {
+            office.window.setIdleLimit(60);
+            QTRY_VERIFY(!office.shop.context->user);
+            QVERIFY(login->isVisible());
+            office.window.setIdleLimit(600'000);
+        };
+        office.window.go(Page::Items);
+        office.click("items.new");
+        typeInto(office.get<QLineEdit>("form.name"), u"Kecap manis"_s);
+        wait();
+        office.window.enter(office.shop.owner());
+        QCOMPARE(office.window.current(), Page::Items);
+        QCOMPARE(office.get<QLineEdit>("form.name")->text(), u"Kecap manis"_s);
+        QVERIFY(office.get<QLineEdit>("form.name")->isVisible());
+        QVERIFY(office.get<QLineEdit>("form.name")->hasFocus());
+        QVERIFY(office.get<QAbstractButton>(qPrintable(u"rail.%1"_s.arg(int(Page::Items))))->isChecked());
+        QCOMPARE(toastText(&office.window), u"Isian yang belum disimpan masih ada."_s);
+
+        wait();
+        office.window.enter(office.shop.cashier()); // orang lain: mulai dari Kasir
+        QCOMPARE(office.window.current(), Page::Cashier);
+        office.window.enter(office.shop.owner());
+        QCOMPARE(office.window.current(), Page::Cashier);
+
+        office.window.go(Page::Stock); // tanpa isian apa pun, seperti biasa
+        wait();
+        office.window.enter(office.shop.owner());
+        QCOMPARE(office.window.current(), Page::Cashier);
+    }
+
+    // Windows sedang dimatikan: pertanyaan tidak akan terlihat, dan hanya menahan komputernya.
+    void windowsDimatikan_tidakBertanya()
+    {
+        Office office;
+        office.window.go(Page::Items);
+        office.click("items.new");
+        typeInto(office.get<QLineEdit>("form.name"), u"Kecap manis"_s);
+        whenDialog([](Dialog *dialog) { clickOn(dialog->back()); });
+        QVERIFY(!office.window.close()); // ditutup biasa: ditanya
+        QVERIFY(QMetaObject::invokeMethod(qApp, "aboutToQuit", Qt::DirectConnection));
+        bool asked = false;
+        QTimer::singleShot(100, qApp, [&] {
+            if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                asked = true;
+                dialog->reject();
+            }
+        });
+        QVERIFY(office.window.close());
+        QTest::qWait(150);
+        QVERIFY(!asked);
     }
 
     void kasirDiam_tidakTerkunci()

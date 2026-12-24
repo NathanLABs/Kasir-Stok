@@ -596,6 +596,13 @@ QScrollArea *makeScroll(QWidget *content, QWidget *parent)
 
 void setScrollContent(QScrollArea *area, QWidget *content)
 {
+    if (auto *old = area->takeWidget()) { // bisa dipanggil dari tombol di dalamnya
+        old->hide();
+        old->setObjectName({});
+        for (auto *child : old->findChildren<QWidget *>())
+            child->setObjectName({});
+        old->deleteLater();
+    }
     area->setWidget(content); // Qt menyalakan latar abu-abu di sini
     content->setAutoFillBackground(false);
     area->viewport()->setAutoFillBackground(false);

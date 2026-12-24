@@ -134,7 +134,9 @@ private:
             changed = true;
         }
         m_items.removeAt(index);
-        QMetaObject::invokeMethod(this, [this] { rebuild(); }, Qt::QueuedConnection); // tombolnya sendiri ikut terhapus
+        rebuild();
+        if (!m_names.isEmpty()) // bukan ke tombol Hapus di baris berikutnya
+            m_names[qMin(index, int(m_names.size()) - 1)]->setFocus();
     }
 
     void pickColor(int index, QPushButton *button)

@@ -60,7 +60,7 @@ private:
                 if (confirm(this, tr("Buang keranjang %1?").arg(name), tr("Isinya dihapus dan stok tidak berubah."),
                             tr("Buang keranjang"), Button::Kind::DangerFill)) {
                     (void)m_context.drafts().discard(token);
-                    QMetaObject::invokeMethod(this, [this] { fill(); }, Qt::QueuedConnection);
+                    fill();
                 }
             });
             auto *open = new Button(tr("Buka"), row, Button::Kind::Main);

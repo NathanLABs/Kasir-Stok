@@ -1206,6 +1206,10 @@
             <translation>The discount was removed because the sale got smaller. Ask the owner to approve it again.</translation>
         </message>
         <message>
+            <source>Diskonnya dihapus karena lebih besar dari belanjanya.</source>
+            <translation>The discount was removed because it is more than the purchase.</translation>
+        </message>
+        <message>
             <source>%1 dihapus dari keranjang.</source>
             <translation>%1 was removed from the cart.</translation>
         </message>

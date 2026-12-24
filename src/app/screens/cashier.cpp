@@ -402,8 +402,9 @@ void CashierScreen::apply(const Cart &cart, int highlight)
         m_cart.discountApprovedBy.reset();
         m_cart.discountApprovedFor = 0;
         m_priced = m_context.sales().price(m_cart);
-        if (expired && !m_cart.lines.isEmpty())
-            toast(this, tr("Diskonnya dihapus karena belanjanya berkurang. Minta izin Pemilik lagi."));
+        if (!m_cart.lines.isEmpty())
+            toast(this, expired ? tr("Diskonnya dihapus karena belanjanya berkurang. Minta izin Pemilik lagi.")
+                                : tr("Diskonnya dihapus karena lebih besar dari belanjanya."));
     }
     m_highlight = highlight < m_cart.lines.size() ? highlight : int(m_cart.lines.size()) - 1;
     const auto saved = m_context.drafts().saveActive(m_cart);
@@ -471,10 +472,12 @@ void CashierScreen::removeLine(int line)
     if (line < 0 || line >= m_cart.lines.size())
         return;
     const auto name = m_priced.lines[line].itemName;
+    const auto discount = m_cart.discount;
     Cart next = m_cart;
     next.lines.removeAt(line);
     apply(next, qMax(0, line - 1)); // sorotannya pindah, supaya terlihat baris mana yang dihapus berikutnya
-    toast(this, tr("%1 dihapus dari keranjang.").arg(name));
+    if (m_cart.discount == discount && !m_unsaved) // pesan diskon yang gugur atau simpanan yang gagal lebih penting
+        toast(this, tr("%1 dihapus dari keranjang.").arg(name));
 }
 
 void CashierScreen::editDiscount()

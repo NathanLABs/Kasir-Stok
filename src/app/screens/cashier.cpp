@@ -155,6 +155,9 @@ bool CashierScreen::searchingUnknown() const
 void CashierScreen::refresh()
 {
     rebuildCategories();
+    m_frequent.clear();
+    for (const auto &item : m_context.catalog().frequent())
+        m_frequent << item.id;
     showRack();
     const auto saved = m_context.drafts().loadActive();
     m_cart = saved.value_or(Cart::fresh());
@@ -209,9 +212,18 @@ void CashierScreen::showRack()
     for (const auto &[id, button] : m_categoryButtons)
         button->setChecked(text.isEmpty() && id == m_category);
     auto &catalog = m_context.catalog();
-    m_rack->setItems(!text.isEmpty() ? catalog.search(text, {}, 60)
-                     : m_category    ? catalog.search({}, m_category, 1000)
-                                     : catalog.frequent());
+    QList<Item> items;
+    if (!text.isEmpty()) {
+        items = catalog.search(text, {}, 60);
+    } else if (m_category) {
+        items = catalog.search({}, m_category, 1000);
+    } else {
+        for (const auto id : m_frequent) {
+            if (auto item = catalog.item(id); item && !item->archived)
+                items << std::move(*item);
+        }
+    }
+    m_rack->setItems(items);
     if (m_rack->items().isEmpty())
         explainEmptyRack(text);
     m_shelf->setCurrentWidget(m_rack->items().isEmpty() ? static_cast<QWidget *>(m_empty) : m_rack);

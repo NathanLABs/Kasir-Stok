@@ -101,6 +101,25 @@ private slots:
         QVERIFY(!rows->widget()->autoFillBackground());
     }
 
+    void rak_susunannyaTetapSelamaJualan()
+    {
+        Till till;
+        const auto before = till.names();
+        for (int i = 0; i < 3; ++i) { // kerupuk mendadak laris
+            Cart cart = Cart::fresh();
+            cart.lines << CartLine{till.shop.id("kerupuk"), till.shop.item("kerupuk").base().id, 1000};
+            QVERIFY(till.shop.context->sales().finalize(cart, {PayMethod::Cash, 1000}, {1000}, till.shop.context->actor()).ok());
+        }
+        till.search(u"telur"_s);
+        till.search({});
+        QCOMPARE(till.names(), before); // kotaknya tidak berpindah di tengah jualan
+        const auto kerupuk = till.shop.id("kerupuk");
+        const auto shown = std::find_if(till.rack->items().begin(), till.rack->items().end(), [&](const Item &i) { return i.id == kerupuk; });
+        QCOMPARE(shown->stockQty, 37'000); // tetapi stoknya terbaru
+        till.screen.refresh();
+        QCOMPARE(till.names().first(), u"Kerupuk"_s); // urutannya dihitung lagi waktu layarnya dibuka
+    }
+
     void rak_urutanDanKategori()
     {
         Till till;

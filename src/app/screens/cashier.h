@@ -63,6 +63,7 @@ private:
     PricedCart m_priced;
     int m_highlight = -1;
     std::optional<qint64> m_category; // kosong: sering dibeli
+    QList<qint64> m_frequent;         // dihitung waktu layarnya dibuka, supaya kotaknya tidak berpindah selama jualan
     QString m_unknownBarcode; // scan terakhir yang tidak dikenal
     SearchField *m_search;
     QWidget *m_chips;

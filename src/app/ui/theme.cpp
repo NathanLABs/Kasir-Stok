@@ -67,6 +67,25 @@ QString styleSheet()
         QLabel[role="strong"] { font-weight: 700; }
         QLabel[role="error"] { color: @red; font-size: 14px; font-weight: 600; }
 
+        QTableView { background: transparent; border: 0; outline: 0; selection-background-color: transparent; }
+        QHeaderView { background: transparent; border: 0; }
+        QHeaderView::section { background: @white; color: @soft; border: 0; padding: 0 10px; font-size: 14px; font-weight: 600; }
+
+        QCalendarWidget QWidget#qt_calendar_navigationbar { background: @white; min-height: 44px; }
+        QCalendarWidget QToolButton {
+            background: transparent; border: 0; border-radius: 10px; padding: 0 10px; margin: 2px;
+            min-height: 36px; font-size: 16px; font-weight: 700; color: @ink;
+        }
+        QCalendarWidget QToolButton:hover { background: @background; }
+        QCalendarWidget QToolButton::menu-indicator { image: none; }
+        QCalendarWidget QToolButton#qt_calendar_prevmonth { qproperty-icon: url(:/ui/left.svg); }
+        QCalendarWidget QToolButton#qt_calendar_nextmonth { qproperty-icon: url(:/ui/right.svg); }
+        QCalendarWidget QAbstractItemView {
+            background: @white; outline: 0; font-size: 15px;
+            selection-background-color: @green; selection-color: @white;
+        }
+        QCalendarWidget QAbstractItemView:disabled { color: @placeholder; }
+
         QFrame[panel="white"] { background: @white; border-radius: 20px; }
         QFrame[panel="quiet"] { background: @background; border-radius: 16px; }
         QFrame[panel="good"] { background: @good; border-radius: 18px; }

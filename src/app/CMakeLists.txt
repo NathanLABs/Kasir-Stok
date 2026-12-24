@@ -36,6 +36,7 @@ add_library(ksapp STATIC
   ui/rail.h ui/rail.cpp
   ui/recoverycode.h ui/recoverycode.cpp
   ui/screen.h
+  ui/table.h ui/table.cpp
   ui/theme.h ui/theme.cpp
   ui/toast.h ui/toast.cpp
 )

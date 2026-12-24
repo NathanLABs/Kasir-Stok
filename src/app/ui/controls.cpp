@@ -407,8 +407,34 @@ void KeyCap::paintEvent(QPaintEvent *)
     paintCap(p, rect(), m_key);
 }
 
+InputFrame::InputFrame(QLineEdit *edit, Border border, QWidget *parent) : QFrame(parent), m_edit(edit), m_border(border)
+{
+    m_edit->setParent(this);
+    m_edit->setProperty("bare", true);
+    m_edit->installEventFilter(this);
+    setFocusProxy(m_edit);
+}
+
+void InputFrame::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const bool active = m_edit->hasFocus();
+    p.setPen(QPen(theme::color(active || m_border == Border::Strong ? Token::Green : Token::Border), active ? 3 : 2));
+    p.setBrush(theme::color(Token::White));
+    const qreal radius = m_border == Border::Strong ? 16 : 13;
+    p.drawRoundedRect(QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5), radius, radius);
+}
+
+bool InputFrame::eventFilter(QObject *object, QEvent *event)
+{
+    if (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut)
+        update();
+    return QFrame::eventFilter(object, event);
+}
+
 SearchField::SearchField(Look look, const QString &keyHint, QWidget *parent)
-    : QFrame(parent), m_look(look), m_edit(new QLineEdit(this))
+    : InputFrame(new QLineEdit, look == Look::Scan ? Border::Strong : Border::Normal, parent)
 {
     setFixedHeight(look == Look::Scan ? 52 : 42);
     auto *layout = new QHBoxLayout(this);
@@ -418,31 +444,43 @@ SearchField::SearchField(Look look, const QString &keyHint, QWidget *parent)
     picture->setPixmap(theme::icon(look == Look::Scan ? theme::Icon::Scan : theme::Icon::Search, theme::color(Token::Ink), 22,
                                    devicePixelRatioF()));
     layout->addWidget(picture);
-    m_edit->setProperty("bare", true);
-    m_edit->setFont(theme::font(16));
-    m_edit->installEventFilter(this);
-    layout->addWidget(m_edit, 1);
+    edit()->setFont(theme::font(16));
+    layout->addWidget(edit(), 1);
     if (!keyHint.isEmpty())
         layout->addWidget(new KeyCap(keyHint, this));
-    setFocusProxy(m_edit);
 }
 
-void SearchField::paintEvent(QPaintEvent *)
+FitLabel::FitLabel(int pixels, int weight, QWidget *parent) : QLabel(parent), m_pixels(pixels), m_weight(weight)
+{
+    setTextFormat(Qt::PlainText);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+}
+
+int FitLabel::fittedPixels() const
+{
+    int pixels = m_pixels;
+    while (pixels > 14 && QFontMetrics(theme::font(pixels, m_weight)).horizontalAdvance(text()) > contentsRect().width())
+        --pixels;
+    return pixels;
+}
+
+QSize FitLabel::sizeHint() const
+{
+    const QFontMetrics metrics(theme::font(m_pixels, m_weight));
+    return {metrics.horizontalAdvance(text()), metrics.height()};
+}
+
+QSize FitLabel::minimumSizeHint() const
+{
+    return {40, sizeHint().height()};
+}
+
+void FitLabel::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.setRenderHint(QPainter::Antialiasing);
-    const bool active = m_edit->hasFocus();
-    p.setPen(QPen(theme::color(active || m_look == Look::Scan ? Token::Green : Token::Border), active ? 3 : 2));
-    p.setBrush(theme::color(Token::White));
-    const qreal radius = m_look == Look::Scan ? 16 : 13;
-    p.drawRoundedRect(QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5), radius, radius);
-}
-
-bool SearchField::eventFilter(QObject *object, QEvent *event)
-{
-    if (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut)
-        update();
-    return QFrame::eventFilter(object, event);
+    p.setPen(theme::color(isEnabled() ? Token::Ink : Token::DisabledText));
+    p.setFont(theme::font(fittedPixels(), m_weight));
+    p.drawText(contentsRect(), int(alignment()) | Qt::TextSingleLine, text());
 }
 
 Field::Field(const QString &label, QWidget *editor, QWidget *parent)
@@ -496,6 +534,17 @@ QFrame *makePanel(const char *panel, QWidget *parent)
     auto *frame = new QFrame(parent);
     frame->setProperty("panel", QString::fromLatin1(panel));
     return frame;
+}
+
+void setPanel(QFrame *frame, const char *panel)
+{
+    const auto name = QString::fromLatin1(panel);
+    if (frame->property("panel").toString() == name)
+        return;
+    frame->setProperty("panel", name);
+    frame->style()->unpolish(frame);
+    frame->style()->polish(frame);
+    frame->update();
 }
 
 QScrollArea *makeScroll(QWidget *content, QWidget *parent)

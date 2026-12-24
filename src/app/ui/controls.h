@@ -136,13 +136,13 @@ private:
     QString m_key;
 };
 
-// Kolom cari dengan ikon dan tanda pintasan.
-class SearchField : public QFrame
+// Bingkai untuk isian yang ditemani ikon atau label. Garisnya menebal saat isiannya aktif.
+class InputFrame : public QFrame
 {
     Q_OBJECT
 public:
-    enum class Look { Scan, Small };
-    SearchField(Look look, const QString &keyHint = {}, QWidget *parent = nullptr);
+    enum class Border { Normal, Strong };
+    InputFrame(QLineEdit *edit, Border border, QWidget *parent = nullptr);
     QLineEdit *edit() const { return m_edit; }
 
 protected:
@@ -150,8 +150,35 @@ protected:
     bool eventFilter(QObject *object, QEvent *event) override;
 
 private:
-    Look m_look;
     QLineEdit *m_edit;
+    Border m_border;
+};
+
+// Kolom cari dengan ikon dan tanda pintasan.
+class SearchField : public InputFrame
+{
+    Q_OBJECT
+public:
+    enum class Look { Scan, Small };
+    SearchField(Look look, const QString &keyHint = {}, QWidget *parent = nullptr);
+};
+
+// Angka besar yang mengecil sendiri kalau ruangnya tidak cukup.
+class FitLabel : public QLabel
+{
+    Q_OBJECT
+public:
+    FitLabel(int pixels, int weight, QWidget *parent = nullptr);
+    int fittedPixels() const;
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    int m_pixels;
+    int m_weight;
 };
 
 // Label di atas isian, dengan tempat untuk pesan kesalahan di bawahnya.
@@ -174,6 +201,7 @@ private:
 // Isinya selalu ditampilkan apa adanya, tidak pernah sebagai HTML.
 QLabel *makeLabel(const QString &text, const char *role = nullptr, QWidget *parent = nullptr);
 QFrame *makePanel(const char *panel, QWidget *parent = nullptr);
+void setPanel(QFrame *frame, const char *panel); // ganti warnanya
 
 // Daftar yang bisa digulir ke bawah, berlatar apa pun yang ada di belakangnya.
 QScrollArea *makeScroll(QWidget *content = nullptr, QWidget *parent = nullptr);

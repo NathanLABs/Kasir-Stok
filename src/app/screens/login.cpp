@@ -98,6 +98,7 @@ LoginScreen::LoginScreen(AppContext &context, QWidget *parent)
 
     connect(m_pad, &PinPad::submitted, this, &LoginScreen::tryPin);
     connect(m_pad, &PinPad::edited, this, [this] { m_message->clear(); });
+    connect(m_pad, &PinPad::scanned, this, [this] { m_message->setText(tr("Masukkan PIN dulu sebelum scan barang.")); });
     connect(forgotButton, &QPushButton::clicked, this, &LoginScreen::forgot);
     connect(&m_tick, &QTimer::timeout, this, &LoginScreen::updateLock);
     m_tick.setInterval(500);
@@ -160,6 +161,7 @@ void LoginScreen::updateLock()
     const bool wasLocked = !m_pad->isEnabled();
     m_pad->setEnabled(wait == 0);
     if (wait > 0) {
+        setFocus(); // bukan ke tombol berikutnya, supaya Enter tidak membuka Lupa PIN
         m_message->setText(errorText({ErrorCode::PinLocked, {waitText(wait)}}));
         m_tick.start();
     } else {

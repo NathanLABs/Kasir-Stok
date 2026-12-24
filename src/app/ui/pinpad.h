@@ -1,5 +1,7 @@
 #pragma once
 
+#include "app/scanner.h"
+
 #include <QWidget>
 
 namespace ks {
@@ -20,8 +22,10 @@ public:
 signals:
     void submitted(const QString &pin);
     void edited();
+    void scanned(); // yang mengetik ternyata scanner; angkanya dibuang dan tidak dihitung sebagai PIN
 
 protected:
+    bool event(QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     void changeEvent(QEvent *event) override;
@@ -31,8 +35,10 @@ private:
     void erase();
     void submit();
     void changed();
+    bool endsScan(const QKeyEvent *event);
 
     QString m_pin;
+    ScanDetector m_detector;
     Button *m_enter;
     Button *m_erase;
 };

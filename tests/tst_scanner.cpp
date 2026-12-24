@@ -292,6 +292,26 @@ private slots:
         QVERIFY(till.shop.beeps.isEmpty());
     }
 
+    // Scan tanpa melihat layar tidak dihitung sebagai PIN yang salah.
+    void scan_diLayarPin_bukanPercobaan()
+    {
+        Till till;
+        till.window.lock();
+        for (int i = 0; i < 6; ++i)
+            till.scan(till.barcode("mi"));
+        auto &auth = till.shop.context->auth();
+        for (const auto &user : auth.users())
+            QCOMPARE(auth.lockedSeconds(user.id), 0);
+        QCOMPARE(till.get<QLabel>("login.message")->text(), u"Masukkan PIN dulu sebelum scan barang."_s);
+        till.human(u"1111"_s);
+        till.press(Qt::Key_Return, u"\r"_s, 120);
+        QCOMPARE(till.get<QLabel>("login.message")->text(), u"PIN salah. Sisa 4 percobaan."_s); // yang ini memang dihitung
+        till.human(u"5678"_s);
+        till.press(Qt::Key_Return, u"\r"_s, 120);
+        QVERIFY(till.shop.context->user.has_value());
+        QCOMPARE(till.shop.context->user->name, u"Rina"_s);
+    }
+
     void barcodeTakDikenal_kasir()
     {
         Till till;

@@ -90,14 +90,42 @@ void PinPad::changed()
         emit edited();
 }
 
+// Enter atau Tab setelah karakter yang datang secepat scanner.
+bool PinPad::endsScan(const QKeyEvent *event)
+{
+    if (event->timestamp() == 0) // bukan dari Windows, jadi kecepatannya tidak diketahui
+        return false;
+    const auto verdict = m_detector.end(qint64(event->timestamp()));
+    if (verdict == ScanDetector::Verdict::Scan) {
+        clear();
+        emit scanned();
+    }
+    return verdict != ScanDetector::Verdict::Pass;
+}
+
+bool PinPad::event(QEvent *event)
+{
+    // Tab biasanya memindahkan fokus sebelum sampai ke keyPressEvent().
+    if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab && endsScan(static_cast<QKeyEvent *>(event)))
+        return true;
+    return QWidget::event(event);
+}
+
 void PinPad::keyPressEvent(QKeyEvent *event)
 {
     const auto text = event->text();
+    const bool enter = event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter;
+    if (enter && endsScan(event))
+        return;
+    if (text.size() == 1 && text[0].isPrint()) {
+        m_detector.key(text[0], qint64(event->timestamp()));
+        (void)m_detector.expire(qint64(event->timestamp())); // angkanya tetap masuk; di sini tidak ada yang ditahan
+    }
     if (text.size() == 1 && text[0] >= u'0' && text[0] <= u'9')
         push(text[0]);
     else if (event->key() == Qt::Key_Backspace)
         erase();
-    else if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
+    else if (enter)
         submit();
     else
         QWidget::keyPressEvent(event);

@@ -53,6 +53,19 @@ private slots:
         QCOMPARE(shares[0] - shares[1], 1);
     }
 
+    void looksMistyped_batasnya()
+    {
+        QVERIFY(!looksMistyped(125'000, 125'000));
+        QVERIFY(!looksMistyped(125'000, 1'124'999));
+        QVERIFY(looksMistyped(125'000, 1'125'000));     // kelebihan satu nol
+        QVERIFY(looksMistyped(125'000, 96'385'074));    // barcode 8 angka
+        QVERIFY(looksMistyped(3500, 899'000'000'128));  // barcode 13 angka
+        QVERIFY(!looksMistyped(8'900'500, 10'000'000)); // satu ikat uang untuk belanja grosir
+        QVERIFY(looksMistyped(8'900'500, 89'005'000));
+        QVERIFY(!looksMistyped(125'000, 100'000));      // kurang, bukan kelebihan
+        QVERIFY(!looksMistyped(0, 999'999));
+    }
+
     void quickCash_nilai()
     {
         QCOMPARE(quickCash(125000), (std::vector<Rupiah>{130000, 150000, 200000}));

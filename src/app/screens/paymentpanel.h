@@ -42,7 +42,6 @@ private:
     QWidget *buildQris();
     QWidget *buildDonePage();
     PayMethod method() const;
-    void methodChanged();
     void sync(); // kembalian, tombol, dan bagian yang terlihat
     void focusInput();
     void finish();

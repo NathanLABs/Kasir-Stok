@@ -38,6 +38,12 @@ std::vector<Rupiah> allocateDiscount(Rupiah discount, const std::vector<Rupiah> 
     return shares;
 }
 
+bool looksMistyped(Rupiah total, Rupiah tendered)
+{
+    constexpr Rupiah kPlausible = 1'000'000;
+    return tendered - total >= std::max(kPlausible, total);
+}
+
 std::vector<Rupiah> quickCash(Rupiah total)
 {
     std::vector<Rupiah> amounts;

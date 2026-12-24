@@ -133,7 +133,8 @@ QWidget *PaymentPanel::buildPayPage()
     layout->addWidget(m_finish);
 
     connect(m_back, &QPushButton::clicked, this, &PaymentPanel::back);
-    connect(m_method, &Segmented::changed, this, &PaymentPanel::methodChanged);
+    connect(m_method, &Segmented::changed, this, &PaymentPanel::sync);
+    connect(m_method, &Segmented::clicked, this, &PaymentPanel::focusInput); // yang memakai tombol panah tetap di deretannya
     connect(m_received, &QLineEdit::textChanged, this, &PaymentPanel::sync);
     connect(m_received, &QLineEdit::returnPressed, this, &PaymentPanel::finish);
     connect(m_finish, &QPushButton::clicked, this, &PaymentPanel::finish);
@@ -341,14 +342,6 @@ PayMethod PaymentPanel::method() const
     return PayMethod(qMax(0, m_method->current()));
 }
 
-void PaymentPanel::methodChanged()
-{
-    sync();
-    // Yang memilih dengan tombol panah tetap di deretan pilihannya.
-    if (const auto *focused = focusWidget(); !focused || !m_method->isAncestorOf(focused) || !focused->hasFocus())
-        focusInput();
-}
-
 void PaymentPanel::sync()
 {
     const auto chosen = method();
@@ -360,7 +353,7 @@ void PaymentPanel::sync()
     m_checkText->setText(tr("Tekan tombol di bawah setelah uang %1 benar-benar masuk.").arg(formatRupiah(m_due, true)));
 
     const Rupiah change = (m_received->isBlank() ? m_due : m_received->value()) - m_due;
-    const bool suspicious = change >= kSuspiciousChange;
+    const bool suspicious = looksMistyped(m_due, m_due + change);
     m_changeLabel->setText(change < 0 ? tr("Masih kurang") : suspicious ? tr("Cek lagi angkanya") : tr("Kembalian"));
     m_change->setText(formatRupiah(qAbs(change)));
     setPanel(m_changeBox, change < 0 || suspicious ? "warn" : "good");
@@ -385,7 +378,7 @@ void PaymentPanel::finish()
     if (m_busy)
         return;
     if (!m_finish->isEnabled()) {
-        if (m_received->value() - m_due >= kSuspiciousChange)
+        if (looksMistyped(m_due, m_received->value()))
             focusInput(); // ketikan berikutnya menggantikan angka yang salah
         return;
     }

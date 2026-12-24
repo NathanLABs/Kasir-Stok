@@ -412,6 +412,8 @@ void CashierScreen::step(int line, int direction)
     if (next.lines[line].qty <= 0) {
         next.lines.removeAt(line);
         apply(next, -1);
+        ignoreSecondClick(); // tombolnya sekarang milik barang berikutnya
+        m_search->edit()->setFocus();
     } else if (direction < 0) {
         apply(next, line);
     } else {

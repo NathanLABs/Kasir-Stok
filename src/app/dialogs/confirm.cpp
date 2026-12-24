@@ -8,6 +8,7 @@ bool confirm(QWidget *parent, const QString &title, const QString &text, const Q
     if (!text.isEmpty())
         dialog.addText(text);
     dialog.addAction(action, kind);
+    dialog.preferBack();
     return dialog.exec() == QDialog::Accepted;
 }
 

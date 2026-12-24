@@ -1,3 +1,4 @@
+#include "app/dialogs/confirm.h"
 #include "app/logging.h"
 #include "app/mainwindow.h"
 #include "app/singleinstance.h"
@@ -211,6 +212,45 @@ private slots:
         QCOMPARE(dialog.exec(), int(QDialog::Rejected));
         QVERIFY(seen);
         QTRY_VERIFY(opener.hasFocus());
+    }
+
+    // Enter menjalankan tombol utama, kecuali yang membuang sesuatu: di sana Enter berarti Kembali.
+    void dialog_tombolYangAktif()
+    {
+        QWidget window;
+        window.resize(800, 600);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        for (const auto kind : {Button::Kind::Main, Button::Kind::DangerFill}) {
+            Dialog dialog(&window, u"Pulihkan?"_s);
+            dialog.addText(u"Tanpa isian apa pun."_s);
+            dialog.addChoice(u"Pilihan lain"_s, Button::Kind::Plain);
+            auto *action = dialog.addAction(u"Pulihkan"_s, kind);
+            bool accepted = false;
+            whenDialog([&](Dialog *d) {
+                QCOMPARE(QApplication::focusWidget(), kind == Button::Kind::Main ? action : d->back());
+                QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+            });
+            accepted = dialog.exec() == QDialog::Accepted;
+            QCOMPARE(accepted, kind == Button::Kind::Main);
+        }
+        // Peringatan "Tetap simpan?" tidak boleh terlewat karena Enter yang tertekan dua kali.
+        whenDialog([&](Dialog *d) {
+            QCOMPARE(QApplication::focusWidget(), d->back());
+            d->reject();
+        });
+        QVERIFY(!confirm(&window, u"Harga di bawah modal"_s, u"Tetap simpan?"_s, u"Tetap simpan"_s));
+
+        Dialog dialog(&window, u"Nama"_s); // isian tetap didahulukan
+        auto *edit = new QLineEdit;
+        dialog.addWidget(edit);
+        dialog.addAction(u"Simpan"_s);
+        edit->setFocus();
+        whenDialog([&](Dialog *d) {
+            QCOMPARE(QApplication::focusWidget(), edit);
+            d->reject();
+        });
+        dialog.exec();
     }
 
     void toast_tampilDanTeksnyaApaAdanya()

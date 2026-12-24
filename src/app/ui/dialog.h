@@ -27,6 +27,7 @@ public:
     Button *addAction(const QString &label, Button::Kind kind = Button::Kind::Main);
     Button *addChoice(const QString &label, Button::Kind kind); // pilihan lain di antara tombol utama dan Kembali
     Button *back() const { return m_back; }
+    void preferBack() { m_risky = true; } // Enter berarti kembali, untuk peringatan yang tidak boleh terlewat
     void setError(const QString &text);
     QString error() const;
     void done(int result) override;
@@ -47,6 +48,7 @@ private:
     QHBoxLayout *m_actions;
     QLabel *m_error;
     Button *m_action = nullptr;
+    bool m_risky = false; // tombol utamanya membuang atau membatalkan sesuatu
     Button *m_back;
     QPointer<QWidget> m_scrim;
     QPointer<QWidget> m_opener; // yang memegang fokus sebelum dialog dibuka

@@ -103,6 +103,7 @@ void Dialog::addLayout(QLayout *layout)
 Button *Dialog::addAction(const QString &label, Button::Kind kind)
 {
     m_action = new Button(label, this, kind);
+    m_risky = m_risky || kind == Button::Kind::DangerFill;
     m_action->setObjectName(u"dialog.action"_s);
     m_action->setFixedHeight(50);
     m_action->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -165,6 +166,9 @@ void Dialog::showEvent(QShowEvent *event)
         if (!m_scrim)
             m_scrim = new Scrim(window);
     }
+    // Tanpa isian, Enter menjalankan tombol utama. Kalau tombol itu membuang sesuatu, Enter berarti kembali.
+    if (m_action && m_action->isEnabled() && (!focusWidget() || focusWidget() == m_back))
+        (m_risky ? m_back : m_action)->setFocus();
     fit();
     QDialog::showEvent(event);
 }

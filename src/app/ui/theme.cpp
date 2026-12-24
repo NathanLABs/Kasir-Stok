@@ -1,6 +1,7 @@
 #include "app/ui/theme.h"
 
 #include "app/ui/focusring.h"
+#include "app/ui/secondclick.h"
 
 #include <QApplication>
 #include <QDirIterator>
@@ -295,6 +296,7 @@ void apply(QApplication &app)
     app.setPalette(palette);
     app.setStyleSheet(styleSheet());
     new FocusRing(&app);
+    watchClicks();
 }
 
 } // namespace ks::theme

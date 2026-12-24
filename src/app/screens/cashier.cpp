@@ -12,6 +12,7 @@
 #include "app/ui/controls.h"
 #include "app/ui/emptystate.h"
 #include "app/ui/flowlayout.h"
+#include "app/ui/secondclick.h"
 #include "app/ui/theme.h"
 #include "app/ui/toast.h"
 
@@ -367,10 +368,17 @@ void CashierScreen::apply(const Cart &cart, int highlight)
 {
     m_cart = cart;
     m_priced = m_context.sales().price(m_cart);
-    if (m_cart.discount > m_priced.subtotal || (m_cart.lines.isEmpty() && m_cart.discount > 0)) {
+    // Izin Pemilik berlaku untuk belanja sebesar waktu diizinkan. Kalau Pemilik sendiri yang menguranginya, izinnya ikut.
+    if (m_cart.discountApprovedBy && m_context.isOwner())
+        m_cart.discountApprovedFor = qMin(m_cart.discountApprovedFor, m_priced.subtotal);
+    const bool expired = m_cart.discountApprovedBy && m_priced.subtotal < m_cart.discountApprovedFor;
+    if (expired || m_cart.discount > m_priced.subtotal || (m_cart.lines.isEmpty() && m_cart.discount > 0)) {
         m_cart.discount = 0; // diskon lama tidak berlaku untuk keranjang yang lebih kecil
         m_cart.discountApprovedBy.reset();
+        m_cart.discountApprovedFor = 0;
         m_priced = m_context.sales().price(m_cart);
+        if (expired && !m_cart.lines.isEmpty())
+            toast(this, tr("Diskonnya dihapus karena belanjanya berkurang. Minta izin Pemilik lagi."));
     }
     m_highlight = highlight < m_cart.lines.size() ? highlight : int(m_cart.lines.size()) - 1;
     if (const auto saved = m_context.drafts().saveActive(m_cart); !saved.ok())
@@ -450,6 +458,7 @@ void CashierScreen::editDiscount()
     Cart next = m_cart;
     next.discount = choice->amount;
     next.discountApprovedBy = choice->approvedBy;
+    next.discountApprovedFor = choice->approvedBy ? m_priced.subtotal : 0;
     apply(next, m_highlight);
 }
 
@@ -463,12 +472,14 @@ void CashierScreen::openPayment()
         return;
     }
     m_side->setCurrentWidget(m_payment);
+    ignoreSecondClick(); // tombol Terima uang ada di tempat yang sama dengan tombol Bayar
     m_payment->start(m_cart, m_priced.total);
 }
 
 void CashierScreen::showCart()
 {
     m_side->setCurrentWidget(m_panel);
+    ignoreSecondClick();
     m_search->edit()->setFocus();
 }
 

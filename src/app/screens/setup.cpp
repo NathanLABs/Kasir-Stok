@@ -9,6 +9,7 @@
 #include "app/ui/enamelpanel.h"
 #include "app/ui/imagepicker.h"
 #include "app/ui/recoverycode.h"
+#include "app/ui/secondclick.h"
 #include "app/ui/theme.h"
 
 #include <QApplication>
@@ -30,10 +31,18 @@ QLineEdit *edit(const Field *field)
     return field->findChild<QLineEdit *>();
 }
 
-Field *textField(const QString &name, QLineEdit *editor = new QLineEdit)
+Field *textField(const QString &name, int longest)
 {
+    auto *editor = new QLineEdit;
     editor->setObjectName(name);
-    editor->setMaxLength(editor->maxLength() > 1000 ? 120 : editor->maxLength());
+    editor->setMaxLength(longest);
+    return new Field({}, editor);
+}
+
+Field *pinField(const QString &name)
+{
+    auto *editor = new PinEdit;
+    editor->setObjectName(name);
     return new Field({}, editor);
 }
 
@@ -131,9 +140,9 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
 
     // 3. Info toko
     page = addPage([this] { return tr("Info toko"); }, [this] { return tr("Tampil di bagian atas struk. Bisa diubah nanti."); });
-    m_shopName = textField(u"setup.shopName"_s);
-    m_address = textField(u"setup.address"_s);
-    m_phone = textField(u"setup.phone"_s);
+    m_shopName = textField(u"setup.shopName"_s, longest::kShopName);
+    m_address = textField(u"setup.address"_s, longest::kAddress);
+    m_phone = textField(u"setup.phone"_s, longest::kPhone);
     m_logo = new ImagePicker({}, this);
     m_logo->setObjectName(u"setup.logo"_s);
     live([this] {
@@ -150,9 +159,9 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     // 4. Pemilik
     page = addPage([this] { return tr("PIN Pemilik"); },
                    [this] { return tr("Pemilik bisa mengubah barang, stok, dan pengaturan, serta membatalkan transaksi."); });
-    m_ownerName = textField(u"setup.ownerName"_s);
-    m_pin = textField(u"setup.pin"_s, new PinEdit);
-    m_pinAgain = textField(u"setup.pinAgain"_s, new PinEdit);
+    m_ownerName = textField(u"setup.ownerName"_s, longest::kPerson);
+    m_pin = pinField(u"setup.pin"_s);
+    m_pinAgain = pinField(u"setup.pinAgain"_s);
     live([this] {
         m_ownerName->setLabel(tr("Nama pemilik"));
         m_pin->setLabel(tr("PIN, 4 sampai 6 angka"));
@@ -173,8 +182,8 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     // 5. Kasir pertama
     page = addPage([this] { return tr("Kasir pertama"); },
                    [this] { return tr("Kasir hanya bisa berjualan. Kalau kamu berjualan sendiri, lewati saja."); });
-    m_cashierName = textField(u"setup.cashierName"_s);
-    m_cashierPin = textField(u"setup.cashierPin"_s, new PinEdit);
+    m_cashierName = textField(u"setup.cashierName"_s, longest::kPerson);
+    m_cashierPin = pinField(u"setup.cashierPin"_s);
     live([this] {
         m_cashierName->setLabel(tr("Nama kasir"));
         m_cashierPin->setLabel(tr("PIN, 4 sampai 6 angka"));
@@ -274,6 +283,7 @@ void SetupScreen::updateSteps()
 
 void SetupScreen::go(Step step)
 {
+    ignoreSecondClick(); // tombol Lanjut ada di tempat yang sama di setiap langkah
     m_step = step;
     m_problem->clear();
     m_pages->setCurrentIndex(step);

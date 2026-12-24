@@ -23,7 +23,7 @@ public:
         if (!user) {
             m_name = new QLineEdit;
             m_name->setObjectName(u"person.name"_s);
-            m_name->setMaxLength(30);
+            m_name->setMaxLength(longest::kPerson);
             addWidget(new Field(tr("Nama kasir"), m_name));
         } else if (user->role == Role::Owner) {
             m_old = new PinEdit;

@@ -115,6 +115,28 @@ private slots:
         QCOMPARE(shop.context->auth().users().size(), 1);
     }
 
+    // Yang diisi di pengaturan awal harus muat juga di Pengaturan, supaya tidak terpotong waktu disimpan lagi.
+    void panjangIsian_samaDenganPengaturan()
+    {
+        UiShop shop;
+        SetupScreen setup(*shop.context);
+        MainWindow window(*shop.context);
+        window.enter(shop.owner());
+        for (const auto &[first, later] : {std::pair{u"setup.shopName"_s, u"shop.name"_s}, std::pair{u"setup.address"_s, u"shop.address"_s},
+                                           std::pair{u"setup.phone"_s, u"shop.phone"_s}})
+            QCOMPARE(find<QLineEdit>(&setup, first)->maxLength(), find<QLineEdit>(&window, later)->maxLength());
+        window.show();
+        window.go(Page::Settings);
+        clickOn(find<Button>(&window, u"settings.nav.3"_s));
+        whenDialog([&](Dialog *dialog) {
+            const int longest = find<QLineEdit>(dialog, u"person.name"_s)->maxLength();
+            QCOMPARE(find<QLineEdit>(&setup, u"setup.cashierName"_s)->maxLength(), longest);
+            QCOMPARE(find<QLineEdit>(&setup, u"setup.ownerName"_s)->maxLength(), longest);
+            dialog->reject();
+        });
+        clickOn(find<Button>(&window, u"people.add"_s));
+    }
+
     void namaTokoDanPin_wajib()
     {
         UiShop shop(UiShop::Fill::Nothing);

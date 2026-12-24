@@ -54,6 +54,14 @@ T *find(const QWidget *root, const QString &name)
 }
 
 void clickOn(QWidget *widget);
+
+// Jeda klik dua kali seperti di Windows, selama tes yang memeriksanya.
+struct HumanClicks
+{
+    HumanClicks() { QApplication::setDoubleClickInterval(400); }
+    ~HumanClicks() { QApplication::setDoubleClickInterval(0); }
+    void wait() const { QTest::qWait(450); }
+};
 void typeInto(QWidget *edit, const QString &text); // mengganti isinya
 QString toastText(const QWidget *anywhere); // kosong kalau tidak ada pesan
 QStringList visibleTexts(const QWidget *root); // teks semua label dan tombol yang terlihat
@@ -63,6 +71,7 @@ QStringList visibleTexts(const QWidget *root); // teks semua label dan tombol ya
     {                                                                                                                  \
         QApplication app(argc, argv);                                                                                  \
         ks::theme::apply(app);                                                                                         \
+        QApplication::setDoubleClickInterval(0); /* robotnya mengklik jauh lebih cepat dari orang */                   \
         Class test;                                                                                                    \
         return QTest::qExec(&test, argc, argv);                                                                        \
     }

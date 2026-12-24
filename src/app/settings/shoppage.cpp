@@ -16,7 +16,10 @@ ShopPage::ShopPage(AppContext &context)
       m_logo(new ImagePicker({})), m_qris(new ImagePicker({}))
 {
     const std::tuple<QLineEdit *, QString, int> edits[] = {
-        {m_name, u"shop.name"_s, 40}, {m_address, u"shop.address"_s, 80}, {m_phone, u"shop.phone"_s, 30}, {m_footer, u"shop.footer"_s, 80}};
+        {m_name, u"shop.name"_s, longest::kShopName},
+                                                        {m_address, u"shop.address"_s, longest::kAddress},
+                                                        {m_phone, u"shop.phone"_s, longest::kPhone},
+                                                        {m_footer, u"shop.footer"_s, longest::kFooter}};
     for (const auto &[edit, name, length] : edits) {
         edit->setObjectName(name);
         edit->setMaxLength(length);

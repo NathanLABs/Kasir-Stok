@@ -185,6 +185,36 @@ private slots:
         QCOMPARE(till.screen.cart().lines[0].qty, 1000);
     }
 
+    // Dialognya tertutup pada klik pertama; klik kedua tidak boleh mengenai kotak barang di belakangnya.
+    void klikDuaKaliDiDialog_tidakTembusKeRak()
+    {
+        const HumanClicks clicks;
+        Till till;
+        QVERIFY(QTest::qWaitForWindowActive(&till.screen));
+        QPoint where;
+        whenDialog([&](Dialog *d) {
+            QTest::keyClicks(find<QtyEdit>(d, u"qty.value"_s), u"0,5"_s);
+            auto *action = find<Button>(d, u"dialog.action"_s);
+            // Pilih bagian tombol yang di belakangnya memang ada kotak barang.
+            for (int x = 10; x < action->width() && where.isNull(); x += 10) {
+                const auto global = action->mapToGlobal(QPoint(x, action->height() / 2));
+                const auto behind = till.rack->viewport()->mapFromGlobal(global);
+                for (const auto &item : till.rack->items()) {
+                    if (item.kind == SellKind::Count && item.stockQty > 0 && till.rack->tileRect(item.id).contains(behind))
+                        where = global;
+                }
+            }
+            QVERIFY(!where.isNull());
+            QTest::mouseClick(d->windowHandle(), Qt::LeftButton, {}, d->mapFromGlobal(where));
+            QTest::mouseClick(till.screen.windowHandle(), Qt::LeftButton, {}, till.screen.mapFromGlobal(where));
+        });
+        till.tile("telur");
+        QCOMPARE(till.screen.cart().lines.size(), 1);
+        clicks.wait();
+        QTest::mouseClick(till.screen.windowHandle(), Qt::LeftButton, {}, till.screen.mapFromGlobal(where));
+        QCOMPARE(till.screen.cart().lines.size(), 2); // tempatnya memang kotak barang
+    }
+
     void timbangan_melebihiStok()
     {
         Till till;
@@ -306,6 +336,38 @@ private slots:
         QCOMPARE(till.screen.cart().discount, 10000);
         QCOMPARE(till.screen.cart().discountApprovedBy, std::optional(till.shop.owner().id));
         QCOMPARE(till.total(), u"Rp12.000"_s);
+    }
+
+    // Izin Pemilik berlaku untuk belanja sebesar waktu diizinkan, bukan untuk keranjang yang lalu dikurangi.
+    void izinDiskon_gugurKalauKeranjangMengecil()
+    {
+        Till till;
+        for (const char *key : {"minyak", "minyak", "kerupuk"})
+            till.tile(key);
+        const auto approve = [&] {
+            whenDialog([&](Dialog *d) {
+                typeInto(find<MoneyEdit>(d, u"disc.value"_s), u"20000"_s);
+                typeInto(find<QLineEdit>(d, u"disc.pin"_s), u"1234"_s);
+                clickOn(find<Button>(d, u"dialog.action"_s));
+            });
+            clickOn(till.button("cart.discount"));
+        };
+        approve();
+        till.tile("kerupuk"); // belanjanya bertambah: izinnya tetap
+        QCOMPARE(till.screen.cart().discount, 20000);
+        clickOn(till.button("cart.minus.1"));
+        QCOMPARE(till.screen.cart().discount, 20000); // kembali sebesar yang diizinkan
+        clickOn(till.button("cart.minus.0"));
+        QCOMPARE(till.screen.cart().discount, 0);
+        QVERIFY(!till.screen.cart().discountApprovedBy);
+        QCOMPARE(toastText(&till.screen), u"Diskonnya dihapus karena belanjanya berkurang. Minta izin Pemilik lagi."_s);
+        QCOMPARE(till.total(), u"Rp23.000"_s);
+        // Pemilik yang mengurangi sendiri tidak perlu mengizinkan dirinya lagi.
+        clickOn(till.button("cart.plus.0"));
+        approve();
+        till.shop.context->user = till.shop.owner();
+        clickOn(till.button("cart.minus.0"));
+        QCOMPARE(till.screen.cart().discount, 20000);
     }
 
     void diskon_lebihBesarDariBelanja()

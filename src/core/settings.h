@@ -5,6 +5,15 @@
 
 namespace ks {
 
+// Panjang isian paling banyak. Pengaturan awal dan Pengaturan memakai batas yang sama, supaya tidak ada yang terpotong.
+namespace longest {
+constexpr int kShopName = 40;
+constexpr int kAddress = 80;
+constexpr int kPhone = 30;
+constexpr int kFooter = 80;
+constexpr int kPerson = 30;
+}
+
 struct ShopInfo
 {
     QString name;

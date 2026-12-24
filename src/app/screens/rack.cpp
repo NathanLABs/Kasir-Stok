@@ -47,7 +47,7 @@ int drawName(QPainter &p, const QRect &box, const QString &text)
 
 RackView::RackView(QWidget *parent) : QAbstractScrollArea(parent)
 {
-    setFocusPolicy(Qt::StrongFocus);
+    setFocusPolicy(Qt::TabFocus); // klik tidak memindahkan keyboard dari kolom cari
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     viewport()->setMouseTracking(true);
     viewport()->setAutoFillBackground(false);
@@ -272,7 +272,7 @@ void RackView::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Return:
     case Qt::Key_Enter:
     case Qt::Key_Space:
-        if (!m_items.isEmpty())
+        if (!m_items.isEmpty() && !event->isAutoRepeat())
             emit picked(m_items[m_current].id);
         break;
     default: QAbstractScrollArea::keyPressEvent(event);

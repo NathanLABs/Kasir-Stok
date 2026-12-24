@@ -71,6 +71,7 @@ void paintCap(QPainter &p, const QRect &rect, const QString &key)
 Button::Button(const QString &label, QWidget *parent, Kind kind) : QPushButton(parent), m_kind(kind)
 {
     setAutoDefault(false);
+    setFocusPolicy(Qt::TabFocus); // setelah diklik, keyboard tetap di isiannya: Enter berikutnya tidak menekan tombol ini lagi
     setCursor(Qt::PointingHandCursor);
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     if (kind == Kind::Chip || kind == Kind::SmallChip || kind == Kind::Segment || kind == Kind::QuietSegment || kind == Kind::Nav)
@@ -384,7 +385,7 @@ void Segmented::setCurrent(int index)
     m_current = qMax(0, index);
     for (int i = 0; i < m_buttons.size(); ++i) {
         m_buttons[i]->setChecked(i == index);
-        m_buttons[i]->setFocusPolicy(i == index ? Qt::StrongFocus : Qt::ClickFocus); // Tab berhenti sekali saja
+        m_buttons[i]->setFocusPolicy(i == index ? Qt::TabFocus : Qt::NoFocus); // Tab berhenti sekali saja
     }
 }
 

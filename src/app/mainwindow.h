@@ -43,6 +43,7 @@ private:
     void updateBadge();
     void lockIdleOwner();
     void tellBackupProblem();
+    void dataReplaced(); // seluruh datanya diganti isi cadangan
     void retranslate();
 
     AppContext &m_context;

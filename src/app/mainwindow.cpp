@@ -1,6 +1,7 @@
 #include "app/mainwindow.h"
 
 #include "app/backupscheduler.h"
+#include "app/language.h"
 #include "app/scanner.h"
 #include "app/screens/cashier.h"
 #include "app/screens/history.h"
@@ -73,7 +74,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             auto *settings = new SettingsScreen(m_context, m_stack);
             connect(settings, &SettingsScreen::shopChanged, this, &MainWindow::retranslate);
             connect(settings, &SettingsScreen::restored, this, [this] {
-                lock();
+                dataReplaced();
                 toast(this, tr("Data sudah dipulihkan. Masuk dengan PIN di cadangan itu."));
             });
             screen = settings;
@@ -131,7 +132,7 @@ void MainWindow::start()
         enter(owner);
         toast(this, tr("Toko siap. Tambah barang pertamamu lewat menu Barang."));
     });
-    connect(m_setup, &SetupScreen::restored, this, &MainWindow::lock);
+    connect(m_setup, &SetupScreen::restored, this, &MainWindow::dataReplaced);
 }
 
 void MainWindow::enter(const User &user)
@@ -218,6 +219,14 @@ void MainWindow::open(Page page)
 void MainWindow::updateBadge()
 {
     m_rail->setBadge(Page::Items, m_context.isOwner() ? m_context.catalog().lowCount() : 0);
+}
+
+void MainWindow::dataReplaced()
+{
+    static_cast<CashierScreen *>(screen(Page::Cashier))->forgetCart();
+    if (auto *language = LanguageManager::instance(); language && !m_context.settings().language().isEmpty())
+        language->set(m_context.settings().language());
+    lock();
 }
 
 void MainWindow::lock()

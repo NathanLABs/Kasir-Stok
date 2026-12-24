@@ -23,7 +23,16 @@ public:
     static QString initial(const QString &saved, const QLocale &system);
 
 private:
+    // Menu klik kanan di isian berasal dari Qt, yang tidak punya terjemahan Indonesia.
+    class QtTexts : public QTranslator
+    {
+    public:
+        bool isEmpty() const override { return false; }
+        QString translate(const char *context, const char *source, const char *comment, int n) const override;
+    };
+
     QTranslator m_english;
+    QtTexts m_indonesian;
 };
 
 QString uiLanguage();                   // "id" atau "en"

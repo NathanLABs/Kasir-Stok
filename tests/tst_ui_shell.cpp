@@ -11,6 +11,8 @@
 #include "uisupport.h"
 
 #include <QClipboard>
+#include <QMenu>
+#include <QPlainTextEdit>
 #include <QProcess>
 #include <QSignalSpy>
 
@@ -190,6 +192,10 @@ private slots:
         QCOMPARE(control.current(), 1);
         control.setCurrent(0); // dari program: tanpa sinyal
         QCOMPARE(spy.size(), 1);
+        clickOn(control.button(0)); // sudah aktif: tidak ada yang berubah
+        QCOMPARE(spy.size(), 1);
+        QVERIFY(control.button(0)->isChecked());
+        QCOMPARE(control.current(), 0);
     }
 
     void dialog_escDanFokus()
@@ -228,7 +234,7 @@ private slots:
             auto *action = dialog.addAction(u"Pulihkan"_s, kind);
             bool accepted = false;
             whenDialog([&](Dialog *d) {
-                QCOMPARE(QApplication::focusWidget(), kind == Button::Kind::Main ? action : d->back());
+                QTRY_COMPARE(QApplication::focusWidget(), kind == Button::Kind::Main ? action : d->back());
                 QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
             });
             accepted = dialog.exec() == QDialog::Accepted;
@@ -236,7 +242,7 @@ private slots:
         }
         // Peringatan "Tetap simpan?" tidak boleh terlewat karena Enter yang tertekan dua kali.
         whenDialog([&](Dialog *d) {
-            QCOMPARE(QApplication::focusWidget(), d->back());
+            QTRY_COMPARE(QApplication::focusWidget(), d->back());
             d->reject();
         });
         QVERIFY(!confirm(&window, u"Harga di bawah modal"_s, u"Tetap simpan?"_s, u"Tetap simpan"_s));
@@ -247,7 +253,7 @@ private slots:
         dialog.addAction(u"Simpan"_s);
         edit->setFocus();
         whenDialog([&](Dialog *d) {
-            QCOMPARE(QApplication::focusWidget(), edit);
+            QTRY_COMPARE(QApplication::focusWidget(), edit);
             d->reject();
         });
         dialog.exec();
@@ -306,6 +312,30 @@ private slots:
         QCoreApplication::processEvents();
         QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s}));
         QCOMPARE(uiDate(QDate(2026, 12, 23)), u"23 Desember 2026"_s);
+    }
+
+    // Menu klik kanan di isian berasal dari Qt, yang tidak punya terjemahan Indonesia.
+    void menuKlikKanan_ikutBahasa()
+    {
+        LanguageManager language;
+        const auto menuOf = [](auto &edit) {
+            const std::unique_ptr<QMenu> menu(edit.createStandardContextMenu());
+            QStringList texts;
+            for (const auto *action : menu->actions()) {
+                if (!action->isSeparator())
+                    texts << action->text().section(u'\t', 0, 0).remove(u'&');
+            }
+            return texts;
+        };
+        QLineEdit line;
+        QPlainTextEdit text;
+        const QStringList indonesian{u"Urungkan"_s, u"Ulangi"_s, u"Potong"_s, u"Salin"_s, u"Tempel"_s, u"Hapus"_s, u"Pilih semua"_s};
+        QCOMPARE(menuOf(line), indonesian);
+        QCOMPARE(menuOf(text), indonesian);
+        language.set(u"en"_s);
+        QCOMPARE(menuOf(line).first(), u"Undo"_s);
+        language.set(u"id"_s);
+        QCOMPARE(menuOf(line), indonesian);
     }
 
     void bahasaAwal_mengikutiWindows()
@@ -410,6 +440,27 @@ private slots:
         QVERIFY(context->auth().hasOwner());
         const auto all = texts.join(u' ');
         QVERIFY2(all.contains(u"24 barang"_s) && all.contains(u"tidak ditemukan"_s), qPrintable(all));
+    }
+
+    // Pemulihannya gagal, dan file data yang asli masih dipegang antivirus waktu aplikasi dibuka lagi.
+    void dataAsliMasihTerkunci_tidakMenjadiTokoKosong()
+    {
+        UiShop shop;
+        const auto folder = shop.dir.path(), data = folder + u"/KasirStok.db"_s, old = data + u".lama"_s;
+        shop.context.reset();
+        QVERIFY(QFile::rename(data, old));
+        const auto held = CreateFileW(reinterpret_cast<LPCWSTR>(old.utf16()), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+        const auto first = AppContext::open(folder, nullptr, 1000);
+        QVERIFY(!first.ok());
+        QCOMPARE(first.error().code, ErrorCode::DatabaseUnavailable); // ada tombol Coba lagi
+        QVERIFY(!QFile::exists(data));
+        CloseHandle(held);
+        auto second = AppContext::open(folder, nullptr, 1000);
+        QVERIFY(second.ok());
+        QVERIFY(second.value()->auth().hasOwner());
+        QCOMPARE(second.value()->catalog().search({}, {}).size(), 24);
+        QVERIFY(!QFile::exists(old));
     }
 
     void dataHilang_tokoBaru_cadanganLamaDisisihkan()

@@ -16,6 +16,25 @@ LanguageManager::LanguageManager(QObject *parent) : QObject(parent)
     g_instance = this;
     if (!m_english.load(u":/i18n/kasirstok_en.qm"_s))
         qWarning("Terjemahan Inggris tidak ditemukan");
+    if (g_code == "id"_L1)
+        QCoreApplication::installTranslator(&m_indonesian);
+}
+
+QString LanguageManager::QtTexts::translate(const char *context, const char *source, const char *, int) const
+{
+    const QLatin1StringView where(context), text(source);
+    if (where != "QLineEdit"_L1 && where != "QWidgetTextControl"_L1 && where != "QAbstractSpinBox"_L1)
+        return {};
+    static const std::pair<QLatin1StringView, QString> texts[] = {
+        {"&Undo"_L1, u"&Urungkan"_s},   {"&Redo"_L1, u"U&langi"_s},          {"Cu&t"_L1, u"&Potong"_s},
+        {"&Copy"_L1, u"&Salin"_s},      {"&Paste"_L1, u"&Tempel"_s},         {"Delete"_L1, u"Hapus"_s},
+        {"Select All"_L1, u"Pilih semua"_s}, {"&Select All"_L1, u"Pilih &semua"_s}, {"Copy &Link Location"_L1, u"Salin tautan"_s},
+        {"&Step up"_L1, u"&Naik"_s},    {"Step &down"_L1, u"&Turun"_s}};
+    for (const auto &[english, indonesian] : texts) {
+        if (text == english)
+            return indonesian;
+    }
+    return {};
 }
 
 LanguageManager::~LanguageManager()
@@ -40,10 +59,9 @@ void LanguageManager::set(const QString &code)
     if (wanted == g_code)
         return;
     g_code = wanted;
-    if (g_code == "en"_L1)
-        QCoreApplication::installTranslator(&m_english);
-    else
-        QCoreApplication::removeTranslator(&m_english);
+    const bool english = g_code == "en"_L1;
+    QCoreApplication::removeTranslator(english ? static_cast<QTranslator *>(&m_indonesian) : &m_english);
+    QCoreApplication::installTranslator(english ? &m_english : static_cast<QTranslator *>(&m_indonesian));
 }
 
 QString LanguageManager::initial(const QString &saved, const QLocale &system)

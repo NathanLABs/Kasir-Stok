@@ -342,6 +342,31 @@ private slots:
         QVERIFY(again.value()->auth().hasOwner());
     }
 
+    // Bahasa dan keranjang yang tampil mengikuti data yang dipulihkan, bukan data sebelumnya.
+    void pulihkan_layarnyaIkutBerganti()
+    {
+        LanguageManager language;
+        Office office(Backup);
+        QVERIFY(office.settings().setLanguage(u"en"_s).ok());
+        const auto backup = office.shop.context->backup().backupTo(office.shop.dir.filePath(u"m"_s)).value();
+        QVERIFY(office.settings().setLanguage(u"id"_s).ok());
+        // Keranjang ini gagal tersimpan, jadi hanya ada di layar.
+        QVERIFY(Query(office.shop.context->db(), u"CREATE TEMP TRIGGER penuh BEFORE INSERT ON main.drafts BEGIN SELECT RAISE(ABORT, 'penuh'); END"_s).ok());
+        office.add("mi");
+        QCOMPARE(office.lines().size(), 1);
+        office.window.findChild<BackupPage *>()->setFileChooser([&] { return backup; });
+        whenDialog([](Dialog *dialog) {
+            typeInto(find<PinEdit>(dialog, u"restore.pin"_s), u"1234"_s);
+            clickOn(find<Button>(dialog, u"dialog.action"_s));
+        });
+        office.click("backup.restore");
+        QVERIFY(office.window.findChild<LoginScreen *>()->isVisible());
+        QCOMPARE(uiLanguage(), u"en"_s);
+        QVERIFY(office.says(u"Who is on duty?"_s));
+        office.window.enter(office.shop.owner());
+        QVERIFY(office.lines().isEmpty());
+    }
+
     void pulihkan_fileRusakDitolak()
     {
         Office office(Backup);

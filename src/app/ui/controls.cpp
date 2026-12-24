@@ -603,6 +603,7 @@ void setScrollContent(QScrollArea *area, QWidget *content)
 {
     if (auto *old = area->takeWidget()) { // bisa dipanggil dari tombol di dalamnya
         old->hide();
+        old->setEnabled(false); // klik yang masih mengantre tidak berbuat apa-apa lagi
         old->setObjectName({});
         for (auto *child : old->findChildren<QWidget *>())
             child->setObjectName({});

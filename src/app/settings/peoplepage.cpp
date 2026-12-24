@@ -54,6 +54,7 @@ void PeoplePage::refresh()
 {
     if (m_people) {
         m_people->hide();
+        m_people->setEnabled(false);
         for (auto *child : m_people->findChildren<QWidget *>())
             child->setObjectName({});
         m_people->deleteLater(); // bisa dipanggil dari tombol di dalamnya

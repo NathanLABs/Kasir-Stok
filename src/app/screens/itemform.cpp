@@ -369,6 +369,7 @@ void ItemForm::rebuildPacks()
     for (const auto &row : std::exchange(m_packRows, {})) {
         for (auto *widget : row.widgets) {
             widget->hide();
+            widget->setEnabled(false);
             widget->setObjectName({});
             widget->deleteLater(); // bisa dipanggil dari tombol di barisnya sendiri
         }

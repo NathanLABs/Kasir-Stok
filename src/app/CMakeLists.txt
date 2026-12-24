@@ -10,6 +10,7 @@ add_library(ksapp STATIC
   reasons.h reasons.cpp
   scanner.h scanner.cpp
   singleinstance.h singleinstance.cpp
+  smoke.h smoke.cpp
   sound.h sound.cpp
   startup.h startup.cpp
   dialogs/category.h dialogs/category.cpp

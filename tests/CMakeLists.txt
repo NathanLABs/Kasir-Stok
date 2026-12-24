@@ -74,6 +74,7 @@ target_compile_definitions(tst_ui_shell PRIVATE KS_APP="$<TARGET_FILE:KasirStok>
 add_dependencies(tst_ui_shell KasirStok)
 ks_add_test(tst_ui_setup APP)
 ks_add_test(tst_ui_cashier APP)
+ks_add_test(tst_ui_payment APP)
 
 add_executable(screens screens.cpp)
 target_link_libraries(screens PRIVATE kstest_ui)

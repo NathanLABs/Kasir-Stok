@@ -10,6 +10,7 @@ namespace ks {
 class Button;
 class CartPanel;
 class FlowLayout;
+class PaymentPanel;
 class RackView;
 class SearchField;
 
@@ -39,9 +40,12 @@ private:
     void editDiscount();
     void hold();
     void openHeld();
+    void openPayment();
+    void showCart(); // tutup lembar pembayaran
 
     AppContext &m_context;
     Cart m_cart;
+    PricedCart m_priced;
     int m_highlight = -1;
     std::optional<qint64> m_category; // kosong: sering dibeli
     SearchField *m_search;
@@ -49,6 +53,7 @@ private:
     QList<std::pair<std::optional<qint64>, Button *>> m_categoryButtons;
     RackView *m_rack;
     CartPanel *m_panel;
+    PaymentPanel *m_payment;
     QStackedWidget *m_side;
 };
 

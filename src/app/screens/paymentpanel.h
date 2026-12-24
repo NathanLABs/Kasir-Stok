@@ -1,0 +1,83 @@
+#pragma once
+
+#include "app/appcontext.h"
+
+#include <QElapsedTimer>
+#include <QFrame>
+
+class QLabel;
+class QStackedWidget;
+
+namespace ks {
+
+class Button;
+class MoneyEdit;
+class Segmented;
+
+// Lembar kanan layar Kasir saat membayar: cara bayar dan uang diterima, lalu kembalian.
+class PaymentPanel : public QFrame
+{
+    Q_OBJECT
+public:
+    explicit PaymentPanel(AppContext &context, QWidget *parent = nullptr);
+
+    void start(const Cart &cart, Rupiah total); // selalu mulai dari Tunai dengan isian kosong
+    void retranslate();
+
+signals:
+    void paid(const ks::SaleResult &result); // sudah tersimpan
+    void refused(const ks::Error &error);    // ada yang harus dibereskan di keranjang
+    void back();
+    void next(); // transaksi baru
+
+private:
+    QWidget *buildPayPage();
+    QWidget *buildCash();
+    QWidget *buildQris();
+    QWidget *buildDonePage();
+    PayMethod method() const;
+    void methodChanged();
+    void sync(); // kembalian, tombol, dan bagian yang terlihat
+    void focusInput();
+    void finish();
+    void showDone(const SaleResult &result);
+
+    AppContext &m_context;
+    Cart m_cart;
+    Rupiah m_due = 0;
+    bool m_busy = false;
+    std::optional<SaleResult> m_result;
+    QElapsedTimer m_doneSince;
+
+    QStackedWidget *m_pages;
+    QLabel *m_title;
+    Button *m_back;
+    QLabel *m_totalLabel;
+    QLabel *m_total;
+    Segmented *m_method;
+    QWidget *m_cash;
+    QLabel *m_receivedLabel;
+    MoneyEdit *m_received;
+    QList<Button *> m_quick;
+    QFrame *m_changeBox;
+    QLabel *m_changeLabel;
+    QLabel *m_change;
+    QWidget *m_qrisBox;
+    class Picture *m_qris;
+    QWidget *m_qrisEmpty;
+    QLabel *m_qrisMissing;
+    QLabel *m_qrisHelp;
+    QFrame *m_check;
+    QLabel *m_checkTitle;
+    QLabel *m_checkText;
+    QLabel *m_error;
+    Button *m_finish;
+
+    QLabel *m_doneTitle;
+    QLabel *m_doneLabel;
+    QLabel *m_doneChange;
+    QLabel *m_doneText;
+    Button *m_new;
+};
+
+} // namespace ks

@@ -16,7 +16,8 @@ class DiscountDialog : public Dialog
     Q_DECLARE_TR_FUNCTIONS(DiscountDialog)
 public:
     DiscountDialog(QWidget *parent, AppContext &context, Rupiah subtotal, Rupiah current)
-        : Dialog(parent, tr("Diskon untuk transaksi ini")), m_context(context), m_subtotal(subtotal), m_value(new MoneyEdit)
+        : Dialog(parent, tr("Diskon untuk transaksi ini")), m_context(context), m_subtotal(subtotal),
+          m_limit(context.settings().cashier().discountLimit), m_value(new MoneyEdit)
     {
         m_value->setObjectName(u"disc.value"_s);
         m_value->setProperty("size", "large");
@@ -25,14 +26,13 @@ public:
             m_value->setValue(current);
         addWidget(new Field(tr("Potongan dalam rupiah"), m_value));
         if (!context.isOwner()) {
-            m_limit = context.settings().cashier().discountLimit;
             m_pin = new PinEdit;
             m_pin->setObjectName(u"disc.pin"_s);
             m_approval = new QWidget;
             auto *layout = new QVBoxLayout(m_approval);
             layout->setContentsMargins(0, 0, 0, 0);
             layout->setSpacing(10);
-            auto *why = makeLabel(tr("Batas diskon kasir %1. Untuk potongan lebih besar, minta PIN Pemilik.").arg(formatRupiah(*m_limit, true)));
+            auto *why = makeLabel(tr("Batas diskon kasir %1. Untuk potongan lebih besar, minta PIN Pemilik.").arg(formatRupiah(m_limit, true)));
             why->setWordWrap(true);
             layout->addWidget(why);
             layout->addWidget(new Field(tr("PIN Pemilik"), m_pin));
@@ -55,7 +55,9 @@ protected:
             setError(errorText({ErrorCode::DiscountTooLarge}));
             return;
         }
-        if (needsOwner()) {
+        if (needsOwner() && m_context.isOwner()) {
+            choice.approvedBy = m_context.user->id; // tetap berlaku walau kasir lain yang menyelesaikannya
+        } else if (needsOwner()) {
             const auto owner = m_context.auth().verifyOwner(m_pin->text());
             if (!owner.ok()) {
                 setError(errorText(owner.error()));
@@ -69,7 +71,7 @@ protected:
     }
 
 private:
-    bool needsOwner() const { return m_limit && m_value->value() > *m_limit; }
+    bool needsOwner() const { return m_value->value() > m_limit; }
 
     void update()
     {
@@ -80,7 +82,7 @@ private:
 
     AppContext &m_context;
     Rupiah m_subtotal;
-    std::optional<Rupiah> m_limit; // kosong untuk Pemilik
+    Rupiah m_limit; // potongan terbesar tanpa izin Pemilik
     MoneyEdit *m_value;
     PinEdit *m_pin = nullptr;
     QWidget *m_approval = nullptr;

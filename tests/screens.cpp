@@ -258,6 +258,60 @@ void cashier()
     save(window, u"kasir-tidakada"_s);
 }
 
+void payment()
+{
+    UiShop shop;
+    sellSome(shop);
+    MainWindow window(*shop.context);
+    window.enter(shop.cashier());
+    present(window, {1366, 688});
+    auto *screen = window.findChild<CashierScreen *>();
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    const auto method = [&](int index) { find<Segmented>(&window, u"pay.method"_s)->button(index)->click(); };
+    const auto received = [&](Rupiah value) { find<MoneyEdit>(&window, u"pay.received"_s)->setValue(value); };
+    screen->setCart(mockCart(shop));
+    press("cart.pay");
+    save(window, u"bayar-pas"_s);
+    received(150000);
+    save(window, u"bayar-tunai"_s);
+    received(100000);
+    save(window, u"bayar-kurang"_s);
+    method(1);
+    save(window, u"bayar-qris-kosong"_s);
+    method(2);
+    save(window, u"bayar-transfer"_s);
+    press("pay.back");
+
+    QImage picture(700, 990, QImage::Format_RGB32); // contoh gambar, bukan QRIS sungguhan
+    picture.fill(Qt::white);
+    QPainter p(&picture);
+    p.fillRect(0, 0, 700, 130, QColor(u"#1e6148"_s));
+    for (int y = 0; y < 29; ++y) {
+        for (int x = 0; x < 29; ++x) {
+            if ((x * 7 + y * 13 + x * y) % 3 == 0)
+                p.fillRect(60 + x * 20, 220 + y * 20, 20, 20, Qt::black);
+        }
+    }
+    p.end();
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    picture.save(&buffer, "PNG");
+    (void)shop.context->settings().setAsset(AssetKey::Qris, png);
+    press("cart.pay");
+    method(1);
+    save(window, u"bayar-qris"_s);
+    press("pay.finish");
+    save(window, u"selesai-qris"_s);
+    QTest::qWait(650);
+    press("done.new");
+    screen->setCart(mockCart(shop));
+    press("cart.pay");
+    received(150000);
+    press("pay.finish");
+    save(window, u"selesai-tunai"_s);
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -267,7 +321,7 @@ int main(int argc, char *argv[])
     const auto arguments = app.arguments();
     g_folder = arguments.value(1, u"."_s);
     QDir().mkpath(g_folder);
-    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}};
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}};
     for (const auto &[name, scene] : scenes) {
         if (arguments.size() < 3 || arguments.contains(name))
             scene();

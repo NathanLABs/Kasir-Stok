@@ -110,7 +110,7 @@ CartPanel::CartPanel(QWidget *parent)
       m_list(new QWidget), m_listLayout(new QVBoxLayout(m_list)), m_scroll(makeScroll(m_list, this)), m_empty(new QWidget(this)),
       m_emptyTitle(makeLabel({}, nullptr, m_empty)), m_emptyText(makeLabel({}, "soft", m_empty)), m_discountRow(new QWidget(this)),
       m_discount(new Button({}, m_discountRow)), m_discountValue(makeLabel({}, "strong", m_discountRow)),
-      m_totalLabel(makeLabel({}, "strong", this)), m_total(makeLabel({}, nullptr, this)), m_pay(new Button({}, this, Button::Kind::Go))
+      m_totalLabel(makeLabel({}, "strong", this)), m_total(new FitLabel(44, 800, this)), m_pay(new Button({}, this, Button::Kind::Go))
 {
     setProperty("panel", "sheet");
     m_hold->setObjectName(u"cart.hold"_s);
@@ -120,7 +120,7 @@ CartPanel::CartPanel(QWidget *parent)
     m_discount->setObjectName(u"cart.discount"_s);
     m_discount->setKeyHint(u"F4"_s);
     m_total->setObjectName(u"cart.total"_s);
-    m_total->setStyleSheet(u"font-size: 44px; font-weight: 800"_s);
+    m_total->setAlignment(Qt::AlignRight | Qt::AlignBottom);
     m_pay->setObjectName(u"cart.pay"_s);
     m_pay->setKeyHint(u"F12"_s);
 
@@ -153,8 +153,7 @@ CartPanel::CartPanel(QWidget *parent)
 
     auto *total = new QHBoxLayout;
     total->addWidget(m_totalLabel, 0, Qt::AlignBottom);
-    total->addStretch();
-    total->addWidget(m_total, 0, Qt::AlignBottom);
+    total->addWidget(m_total, 1);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(14, 18, 14, 20);

@@ -5,6 +5,7 @@
 #include "app/dialogs/quantity.h"
 #include "app/dialogs/zerostock.h"
 #include "app/screens/cartpanel.h"
+#include "app/screens/paymentpanel.h"
 #include "app/screens/rack.h"
 #include "app/ui/controls.h"
 #include "app/ui/flowlayout.h"
@@ -12,6 +13,7 @@
 #include "app/ui/toast.h"
 
 #include <QHBoxLayout>
+#include <QShortcut>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -21,13 +23,15 @@ namespace ks {
 
 CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     : Screen(parent), m_context(context), m_cart(Cart::fresh()), m_search(new SearchField(SearchField::Look::Scan, u"F2"_s, this)),
-      m_chips(new QWidget(this)), m_rack(new RackView(this)), m_panel(new CartPanel(this)), m_side(new QStackedWidget(this))
+      m_chips(new QWidget(this)), m_rack(new RackView(this)), m_panel(new CartPanel(this)),
+      m_payment(new PaymentPanel(context, this)), m_side(new QStackedWidget(this))
 {
     m_search->edit()->setObjectName(u"cashier.search"_s);
     m_rack->setObjectName(u"cashier.rack"_s);
     new FlowLayout(m_chips, 8);
     m_side->setFixedWidth(440);
     m_side->addWidget(m_panel);
+    m_side->addWidget(m_payment);
 
     auto *middle = new QVBoxLayout;
     middle->setContentsMargins(20, 18, 10, 14);
@@ -56,6 +60,20 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     connect(m_panel, &CartPanel::discountRequested, this, &CashierScreen::editDiscount);
     connect(m_panel, &CartPanel::holdRequested, this, &CashierScreen::hold);
     connect(m_panel, &CartPanel::heldRequested, this, &CashierScreen::openHeld);
+    connect(m_panel, &CartPanel::payRequested, this, &CashierScreen::openPayment);
+    connect(m_payment, &PaymentPanel::back, this, &CashierScreen::showCart);
+    connect(m_payment, &PaymentPanel::next, this, &CashierScreen::showCart);
+    connect(m_payment, &PaymentPanel::paid, this, [this] {
+        apply(Cart::fresh(), -1);
+        showRack(); // stok di rak ikut turun
+    });
+    connect(m_payment, &PaymentPanel::refused, this, [this](const Error &error) {
+        showCart();
+        apply(m_cart, m_highlight); // tampilkan harga dan stok terbaru
+        toast(this, errorText(error));
+    });
+    connect(new QShortcut(Qt::Key_F12, this), &QShortcut::activated, this, &CashierScreen::openPayment);
+    connect(new QShortcut(Qt::Key_Escape, this), &QShortcut::activated, this, &CashierScreen::showCart);
     live([this] {
         m_search->edit()->setPlaceholderText(tr("Scan barcode atau cari barang"));
         m_search->edit()->setAccessibleName(tr("Scan barcode atau cari barang"));
@@ -70,13 +88,14 @@ void CashierScreen::refresh()
     m_cart = saved.value_or(Cart::fresh());
     m_highlight = -1;
     apply(m_cart, m_highlight);
-    m_search->edit()->setFocus();
+    showCart();
 }
 
 void CashierScreen::retranslate()
 {
     Screen::retranslate();
     m_panel->retranslate();
+    m_payment->retranslate();
     if (!m_categoryButtons.isEmpty())
         rebuildCategories();
 }
@@ -145,6 +164,8 @@ void CashierScreen::addUnit(qint64 itemId, qint64 unitId)
     auto item = m_context.catalog().item(itemId);
     if (!item || !item->unit(unitId))
         return;
+    if (m_side->currentWidget() == m_payment)
+        showCart();
     if (item->stockQty <= 0) {
         if (!addMissingStock(this, m_context, *item))
             return;
@@ -199,21 +220,21 @@ void CashierScreen::setCart(const Cart &cart)
 void CashierScreen::apply(const Cart &cart, int highlight)
 {
     m_cart = cart;
-    auto priced = m_context.sales().price(m_cart);
-    if (m_cart.discount > priced.subtotal || (m_cart.lines.isEmpty() && m_cart.discount > 0)) {
+    m_priced = m_context.sales().price(m_cart);
+    if (m_cart.discount > m_priced.subtotal || (m_cart.lines.isEmpty() && m_cart.discount > 0)) {
         m_cart.discount = 0; // diskon lama tidak berlaku untuk keranjang yang lebih kecil
         m_cart.discountApprovedBy.reset();
-        priced = m_context.sales().price(m_cart);
+        m_priced = m_context.sales().price(m_cart);
     }
     m_highlight = highlight < m_cart.lines.size() ? highlight : int(m_cart.lines.size()) - 1;
     if (const auto saved = m_context.drafts().saveActive(m_cart); !saved.ok())
         toast(this, errorText(saved.error()));
 
     QHash<qint64, Milli> quantities;
-    for (const auto &line : priced.lines)
+    for (const auto &line : m_priced.lines)
         quantities[line.line.itemId] += line.baseQty;
     m_rack->setCartQty(quantities);
-    m_panel->show(priced, m_highlight, int(m_context.drafts().held().size()));
+    m_panel->show(m_priced, m_highlight, int(m_context.drafts().held().size()));
 }
 
 void CashierScreen::step(int line, int direction)
@@ -266,13 +287,32 @@ void CashierScreen::editDiscount()
 {
     if (m_cart.lines.isEmpty())
         return;
-    const auto choice = askDiscount(this, m_context, m_context.sales().price(m_cart).subtotal, m_cart.discount);
+    const auto choice = askDiscount(this, m_context, m_priced.subtotal, m_cart.discount);
     if (!choice)
         return;
     Cart next = m_cart;
     next.discount = choice->amount;
     next.discountApprovedBy = choice->approvedBy;
     apply(next, m_highlight);
+}
+
+void CashierScreen::openPayment()
+{
+    if (m_side->currentWidget() == m_payment || m_cart.lines.isEmpty())
+        return;
+    apply(m_cart, m_highlight); // harga dan stok terbaru
+    if (const auto ready = SaleService::check(m_priced); !ready.ok()) {
+        toast(this, errorText(ready.error()));
+        return;
+    }
+    m_side->setCurrentWidget(m_payment);
+    m_payment->start(m_cart, m_priced.total);
+}
+
+void CashierScreen::showCart()
+{
+    m_side->setCurrentWidget(m_panel);
+    m_search->edit()->setFocus();
 }
 
 void CashierScreen::hold()

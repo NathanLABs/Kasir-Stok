@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QScopeGuard>
 
 #include <algorithm>
 
@@ -191,6 +192,8 @@ Result<BackupInfo> BackupService::inspect(const QString &file) const
             error.code = ErrorCode::NotKasirStok;
         return error;
     }
+    if (!probed.value().hasOwner)
+        return ErrorCode::BackupEmpty; // setelah dipulihkan, tidak ada yang bisa masuk
     BackupInfo info;
     info.path = file;
     info.schemaVersion = probed.value().version;
@@ -302,22 +305,41 @@ Result<void> BackupService::restore(const QString &file)
         // Kalau ini pun gagal, recoverInterrupted() mengembalikannya waktu aplikasi dibuka lagi.
         return giveUp(replaceFile(old, current) ? u"database hasil pemulihan tidak bisa dibuka"_s : u"data semula masih di .lama"_s);
     }
-    if (damaged)
-        replaceFile(old, freshPath(u"rusak"_s));
-    QFile::remove(old);
+    // File rusaknya disimpan. Kalau sekarang belum bisa dipindahkan, recoverInterrupted() mencobanya lagi nanti.
+    if (!damaged || replaceFile(old, freshPath(u"rusak"_s)))
+        QFile::remove(old);
     return {};
 }
 
-void BackupService::recoverInterrupted(const QString &dataDir)
+bool BackupService::recoverInterrupted() const
 {
-    const auto current = QDir(dataDir).filePath(kName);
-    const auto old = current + u".lama"_s;
-    // Terputus sebelum file baru terpasang: kembalikan yang lama. Sesudahnya: file baru sudah diperiksa,
-    // dan data lama ada di sebelum-pulih_*.db.
-    if (!QFile::exists(current) && QFile::exists(old) && !replaceFile(old, current))
-        return; // satu-satunya salinan data toko: jangan dihapus
-    QFile::remove(old);
+    const auto current = databasePath(), old = current + u".lama"_s;
     QFile::remove(current + u".baru"_s);
+    if (!QFile::exists(old))
+        return true;
+    const auto tidy = qScopeGuard([&] { // jejak dari memeriksa file lama
+        for (const auto &suffix : {u"-wal"_s, u"-shm"_s})
+            QFile::remove(old + suffix);
+    });
+
+    // Terputus sebelum file baru terpasang, atau yang terpasang bukan toko yang bisa dipakai: kembalikan yang lama.
+    if (!QFile::exists(current))
+        return replaceFile(old, current);
+    const auto now = Database::probe(current);
+    if (now.ok() ? !now.value().hasOwner : Database::probe(old).ok()) {
+        if (!now.ok() && (!QDir().mkpath(folder()) || !replaceFile(current, freshPath(u"rusak"_s))))
+            return false;
+        for (const auto &suffix : {u"-wal"_s, u"-shm"_s}) // milik file yang diganti
+            QFile::remove(current + suffix);
+        return replaceFile(old, current);
+    }
+
+    // Sesudahnya: file baru sudah diperiksa, dan data lama ada di sebelum-pulih_*.db, kecuali kalau memang rusak.
+    if (Database::probe(old).ok())
+        QFile::remove(old);
+    else if (QDir().mkpath(folder()))
+        replaceFile(old, freshPath(u"rusak"_s));
+    return true;
 }
 
 } // namespace ks

@@ -207,7 +207,7 @@ Result<DatabaseInfo> Database::probe(const QString &path)
         const bool foreign = (raw.error().nativeErrorCode().toInt() & 0xff) == kNotADatabase;
         return {foreign ? ErrorCode::NotKasirStok : classify(raw.error()), {}, raw.error().text()};
     };
-    QVariant applicationId, version, health, items, lastSale, made;
+    QVariant applicationId, version, health, items, owners, lastSale, made;
     if (!raw.read(u"PRAGMA application_id"_s, applicationId) || !raw.read(u"PRAGMA user_version"_s, version))
         return failed();
     if (applicationId.toInt() != kApplicationId)
@@ -219,10 +219,11 @@ Result<DatabaseInfo> Database::probe(const QString &path)
     if (health.toString() != "ok"_L1)
         return {ErrorCode::DatabaseCorrupt, {}, health.toString()};
     if (!raw.read(u"SELECT count(*) FROM items WHERE archived = 0"_s, items)
+        || !raw.read(u"SELECT count(*) FROM users WHERE role = 1"_s, owners)
         || !raw.read(u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s, lastSale)
         || !raw.read(u"SELECT value FROM settings WHERE key = 'backup.made'"_s, made))
         return failed();
-    return DatabaseInfo{version.toInt(), items.toInt(), number(lastSale), number(made)};
+    return DatabaseInfo{version.toInt(), items.toInt(), owners.toInt() > 0, number(lastSale), number(made)};
 }
 
 Result<void> Database::snapshot(const QString &from, const QString &to, qint64 madeAt)
@@ -244,6 +245,8 @@ Result<void> Database::snapshot(const QString &from, const QString &to, qint64 m
 Query::Query(const Database &db, const QString &sql, const QVariantList &values)
     : m_query(QSqlDatabase::database(db.m_connection, false))
 {
+    if (db.m_refused > 0) // transaksinya tidak bisa dimulai
+        return;
     m_query.setForwardOnly(true);
     m_ok = m_query.prepare(sql);
     if (m_ok) {
@@ -277,17 +280,21 @@ QVariant orNull(const std::optional<qint64> &value)
 
 Transaction::Transaction(Database &db) : m_db(db)
 {
-    if (m_db.m_depth == 0) {
-        if (!m_db.run(u"BEGIN IMMEDIATE"_s))
-            return;
-        m_db.m_doomed = false;
+    if (m_db.m_refused > 0 || (m_db.m_depth == 0 && !m_db.run(u"BEGIN IMMEDIATE"_s))) {
+        ++m_db.m_refused;
+        m_refused = true;
+        return;
     }
+    if (m_db.m_depth == 0)
+        m_db.m_doomed = false;
     ++m_db.m_depth;
     m_active = true;
 }
 
 Transaction::~Transaction()
 {
+    if (m_refused)
+        --m_db.m_refused;
     if (!m_active)
         return;
     m_db.m_doomed = true;

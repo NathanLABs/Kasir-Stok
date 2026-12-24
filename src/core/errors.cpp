@@ -54,6 +54,8 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "Banyaknya belum benar."));
     case ErrorCode::CostRequired:
         return translated(QT_TRANSLATE_NOOP("Errors", "Isi harga modalnya dulu."));
+    case ErrorCode::CostTooHigh:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Harga modal paling besar 999.999.999 per satuan."));
     case ErrorCode::NothingToChange:
         return translated(QT_TRANSLATE_NOOP("Errors", "Jumlahnya sama dengan catatan. Tidak ada yang diubah."));
     case ErrorCode::NoteRequired:
@@ -80,6 +82,8 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "Cadangan gagal dibuat di %1."));
     case ErrorCode::BackupCorrupt:
         return translated(QT_TRANSLATE_NOOP("Errors", "File cadangan ini rusak."));
+    case ErrorCode::BackupEmpty:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Cadangan ini belum berisi toko."));
     case ErrorCode::BackupTargetMissing:
         return translated(QT_TRANSLATE_NOOP("Errors", "Flashdisk cadangan tidak terpasang. Cadangan di komputer tetap dibuat."));
     case ErrorCode::RestoreFailed:

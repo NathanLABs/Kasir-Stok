@@ -27,6 +27,7 @@ struct DatabaseInfo
 {
     int version = 0;
     int itemCount = 0;
+    bool hasOwner = false; // salah: toko kosong yang pengaturan awalnya belum selesai
     std::optional<qint64> lastSaleAt;
     std::optional<qint64> madeAt; // hanya ada di file cadangan
 };
@@ -65,6 +66,7 @@ private:
     mutable QString m_lastError;
     int m_depth = 0;       // transaksi bersarang
     bool m_doomed = false; // ada bagian yang tidak di-commit
+    int m_refused = 0;     // transaksi yang tidak bisa dimulai dan belum selesai cakupannya
 };
 
 // Menjalankan satu pernyataan SQL. Nilai selalu lewat parameter, tidak pernah dirangkai ke dalam SQL.
@@ -95,7 +97,8 @@ private:
 QVariant orNull(const std::optional<qint64> &value); // untuk kolom yang boleh kosong
 
 // Berhasil semua atau batal semua. Tanpa commit(), semuanya dibatalkan. Boleh bersarang:
-// kalau satu bagian di dalam tidak di-commit, seluruhnya batal.
+// kalau satu bagian di dalam tidak di-commit, seluruhnya batal. Kalau transaksinya tidak bisa dimulai, semua Query
+// di dalam cakupannya ditolak, supaya tidak ada yang tersimpan satu per satu.
 class [[nodiscard]] Transaction
 {
 public:
@@ -110,6 +113,7 @@ public:
 private:
     Database &m_db;
     bool m_active = false;
+    bool m_refused = false;
 };
 
 } // namespace ks

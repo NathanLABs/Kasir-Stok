@@ -30,7 +30,8 @@ Result<std::unique_ptr<AppContext>> AppContext::open(const QString &dataDir, std
     c->m_clock = clock ? std::move(clock) : std::make_unique<Clock>();
     c->m_backup = std::make_unique<BackupService>(dataDir, *c->m_clock, c->m_volumes);
     QDir().mkpath(dataDir);
-    BackupService::recoverInterrupted(dataDir);
+    if (!c->m_backup->recoverInterrupted())
+        return {ErrorCode::DatabaseUnavailable, {}, u"data aslinya di .lama masih dipegang program lain"_s};
 
     if (auto opened = c->openServices(); !opened.ok())
         return opened.error();

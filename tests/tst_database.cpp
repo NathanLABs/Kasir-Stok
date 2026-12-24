@@ -173,6 +173,27 @@ private slots:
         QCOMPARE(shop.number(u"SELECT count(*) FROM settings"_s), 3);
     }
 
+    // Kalau transaksinya tidak bisa dimulai, perintah di dalamnya tidak boleh tersimpan satu per satu.
+    void transaksiTidakBisaDimulai_semuanyaDitolak()
+    {
+        TestShop shop;
+        QVERIFY(shop.exec(u"PRAGMA busy_timeout = 50"_s));
+        auto other = Database::open(shop.path()); // program lain memegang kunci tulisnya
+        QVERIFY(other.ok());
+        auto blocker = std::make_unique<Transaction>(*other.value());
+        QVERIFY(blocker->active());
+        const auto insert = u"INSERT INTO settings(key, value) VALUES ('uji', '1')"_s;
+        {
+            Transaction transaction(*shop.db);
+            QVERIFY(!transaction.active());
+            blocker.reset(); // kuncinya lepas di tengah jalan
+            QVERIFY(!shop.exec(insert));
+            QVERIFY(!transaction.commit());
+        }
+        QCOMPARE(shop.number(u"SELECT count(*) FROM settings WHERE key = 'uji'"_s), 0);
+        QVERIFY(shop.exec(insert)); // sesudahnya biasa lagi
+    }
+
     void versiLebihBaru_ditolak()
     {
         TestShop shop;

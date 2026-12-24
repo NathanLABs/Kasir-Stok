@@ -61,6 +61,21 @@
         </message>
     </context>
     <context>
+        <name>CostCheck</name>
+        <message>
+            <source>Harga modal di atas harga jual</source>
+            <translation>The cost is higher than the price</translation>
+        </message>
+        <message>
+            <source>Modalnya %1 per %2, tapi dijual %3. Cek lagi angkanya.</source>
+            <translation>It costs %1 per %2, but sells for %3. Check the amount again.</translation>
+        </message>
+        <message>
+            <source>Tetap simpan</source>
+            <translation>Save anyway</translation>
+        </message>
+    </context>
+    <context>
         <name>Credits</name>
         <message>
             <source>Aplikasi ini gratis.</source>
@@ -204,6 +219,10 @@
             <translation>Enter the cost first.</translation>
         </message>
         <message>
+            <source>Harga modal paling besar 999.999.999 per satuan.</source>
+            <translation>The highest cost is 999.999.999 per unit.</translation>
+        </message>
+        <message>
             <source>Jumlahnya sama dengan catatan. Tidak ada yang diubah.</source>
             <translation>The amount matches the record. Nothing was changed.</translation>
         </message>
@@ -254,6 +273,10 @@
         <message>
             <source>File cadangan ini rusak.</source>
             <translation>This backup file is damaged.</translation>
+        </message>
+        <message>
+            <source>Cadangan ini belum berisi toko.</source>
+            <translation>This backup doesn't contain a shop yet.</translation>
         </message>
         <message>
             <source>Flashdisk cadangan tidak terpasang. Cadangan di komputer tetap dibuat.</source>
@@ -1339,6 +1362,10 @@
             <translation>Voided %1 by %2</translation>
         </message>
         <message>
+            <source>Dibatalkan %1 oleh %2, izin %3</source>
+            <translation>Voided %1 by %2, approved by %3</translation>
+        </message>
+        <message>
             <source>Alasan: %1. Stok sudah kembali.</source>
             <translation>Reason: %1. The stock is back.</translation>
         </message>
@@ -1757,6 +1784,10 @@
         <message>
             <source>Kedua PIN belum sama.</source>
             <translation>The two PINs do not match yet.</translation>
+        </message>
+        <message>
+            <source>Masukkan PIN dulu sebelum scan barang.</source>
+            <translation>Enter your PIN before you scan items.</translation>
         </message>
         <message>
             <source>Siapa yang bertugas?</source>

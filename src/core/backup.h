@@ -54,8 +54,9 @@ public:
     // Database harus sudah ditutup. Data sekarang dicadangkan dulu, dan kembali kalau pemulihan gagal.
     Result<void> restore(const QString &file);
 
-    // Bereskan pemulihan yang terputus, misalnya karena mati lampu. Dipanggil sebelum membuka database.
-    static void recoverInterrupted(const QString &dataDir);
+    // Bereskan pemulihan yang terputus, misalnya karena mati lampu. Dipanggil sebelum membuka database. Salah: data
+    // aslinya masih dipegang program lain, jadi database belum boleh dibuka, karena yang terbuka toko kosong.
+    bool recoverInterrupted() const;
 
 private:
     Result<void> write(const QString &source, const QString &destination) const;

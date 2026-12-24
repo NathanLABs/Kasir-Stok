@@ -439,15 +439,48 @@ private slots:
         shop.closeDb();
         const auto old = shop.path() + u".lama"_s;
         QVERIFY(QFile::rename(shop.path(), old)); // listrik mati setelah file lama disingkirkan
-        BackupService::recoverInterrupted(shop.dir.path());
+        QVERIFY(shop.backup.recoverInterrupted());
         shop.reopenDb();
         QCOMPARE(shop.dump(), before);
 
         shop.closeDb(); // listrik mati sesudah file baru terpasang
         QVERIFY(QFile::copy(shop.path(), old));
         QVERIFY(QFile::copy(shop.path(), shop.path() + u".baru"_s));
-        BackupService::recoverInterrupted(shop.dir.path());
+        QVERIFY(shop.backup.recoverInterrupted());
         QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+    }
+
+    // Aplikasi sempat membuat toko kosong selagi data aslinya belum bisa dikembalikan.
+    void terputus_tokoKosongTidakMenggantikanDataAsli()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto before = shop.dump();
+        shop.closeDb();
+        const auto old = shop.path() + u".lama"_s;
+        QVERIFY(QFile::rename(shop.path(), old));
+        QVERIFY(Database::open(shop.path()).ok()); // belum ada Pemiliknya
+        QVERIFY(shop.backup.recoverInterrupted());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+        QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+    }
+
+    // Data lama yang rusak sudah diganti cadangan, tetapi listriknya mati sebelum file rusaknya sempat disimpan.
+    void terputus_fileRusakTetapDisimpan()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto before = shop.dump();
+        shop.closeDb();
+        const auto old = shop.path() + u".lama"_s;
+        QVERIFY(QFile::copy(shop.path(), old));
+        spoil(old);
+        QVERIFY(shop.backup.recoverInterrupted());
+        QCOMPARE(shop.files(shop.folder(), u"rusak_*.db"_s).size(), 1);
+        QVERIFY(!QFile::exists(old));
         shop.reopenDb();
         QCOMPARE(shop.dump(), before);
     }

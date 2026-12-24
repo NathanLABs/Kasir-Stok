@@ -36,6 +36,7 @@ int main(int argc, char *argv[])
         window.raise();
         window.activateWindow();
     });
+    window.start();
     window.showMaximized();
     return QApplication::exec();
 }

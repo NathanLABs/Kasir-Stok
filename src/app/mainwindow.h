@@ -7,7 +7,9 @@ class QStackedWidget;
 
 namespace ks {
 
+class LoginScreen;
 class Screen;
+class SetupScreen;
 
 class MainWindow : public QWidget
 {
@@ -15,14 +17,12 @@ class MainWindow : public QWidget
 public:
     explicit MainWindow(AppContext &context, QWidget *parent = nullptr);
 
+    void start();                 // pengaturan awal kalau tokonya baru, selain itu layar PIN
     void enter(const User &user); // setelah PIN benar
     void go(Page page);           // diabaikan kalau pengguna tidak boleh membukanya
     void lock();                  // kembali ke layar PIN
     Page current() const { return m_page; }
     Screen *screen(Page page) const;
-
-signals:
-    void locked();
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -32,6 +32,10 @@ private:
     void retranslate();
 
     AppContext &m_context;
+    QStackedWidget *m_pages; // pengaturan awal, login, atau ruang kerja
+    SetupScreen *m_setup = nullptr;
+    LoginScreen *m_login;
+    QWidget *m_work;
     Rail *m_rail;
     QStackedWidget *m_stack;
     QList<std::pair<Page, Screen *>> m_screens;

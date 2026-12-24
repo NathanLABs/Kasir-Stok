@@ -11,9 +11,11 @@ namespace {
 constexpr int kFastRounds = 1000;
 }
 
-UiShop::UiShop(bool withItems)
+UiShop::UiShop(Fill fill)
 {
     reopen();
+    if (fill == Fill::Nothing)
+        return;
     if (!context->auth().createOwner(u"Bu Siti"_s, u"1234"_s).ok())
         qFatal("Pemilik contoh gagal dibuat");
     context->user = owner();
@@ -22,7 +24,7 @@ UiShop::UiShop(bool withItems)
     (void)context->settings().setShop({u"Toko Berkah"_s, u"Jl. Melati No. 8"_s, u"0812 0000 0000"_s,
                                        u"Terima kasih sudah berbelanja"_s});
     context->catalog().seedCategories(defaultCategories());
-    if (withItems)
+    if (fill == Fill::Items)
         ids = seedMockItems(context->catalog(), context->stock(), context->actor());
 }
 
@@ -84,6 +86,16 @@ void clickOn(QWidget *widget)
         qFatal("%s tidak bisa diklik (terlihat %d, aktif %d)", qPrintable(widget->objectName()), widget->isVisible(),
                widget->isEnabled());
     QTest::mouseClick(widget, Qt::LeftButton);
+}
+
+void typeInto(QWidget *edit, const QString &text)
+{
+    if (!edit->isVisible() || !edit->isEnabled())
+        qFatal("%s tidak bisa diisi", qPrintable(edit->objectName()));
+    edit->setFocus();
+    QTest::keyClick(edit, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(edit, Qt::Key_Delete);
+    QTest::keyClicks(edit, text);
 }
 
 QString toastText(const QWidget *anywhere)

@@ -14,7 +14,8 @@
 // Aplikasi yang terbuka di toko contoh: Bu Siti (1234), Rina (5678), dan 24 barang dari mockup.
 struct UiShop
 {
-    explicit UiShop(bool withItems = true);
+    enum class Fill { Nothing, People, Items }; // kosong, hanya pengguna, atau lengkap dengan barang
+    explicit UiShop(Fill fill = Fill::Items);
 
     void reopen(); // seperti menutup dan membuka lagi aplikasi
     qint64 id(const char *key) const { return ids.value(QString::fromLatin1(key)); }
@@ -42,6 +43,7 @@ T *find(const QWidget *root, const QString &name)
 }
 
 void clickOn(QWidget *widget);
+void typeInto(QWidget *edit, const QString &text); // mengganti isinya
 QString toastText(const QWidget *anywhere); // kosong kalau tidak ada pesan
 QStringList visibleTexts(const QWidget *root); // teks semua label dan tombol yang terlihat
 

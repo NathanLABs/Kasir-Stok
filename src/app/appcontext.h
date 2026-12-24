@@ -10,6 +10,22 @@
 
 namespace ks {
 
+// Isian pengaturan awal.
+struct NewShop
+{
+    ShopInfo info;
+    QByteArray logo;
+    QByteArray qris;
+    QString ownerName;
+    QString ownerPin;
+    QString recoveryCode;
+    QString cashierName; // kosong: belum ada kasir
+    QString cashierPin;
+    ReceiptSettings receipt;
+    QString language;
+    QStringList categories;
+};
+
 // Semua layanan untuk satu toko yang sedang terbuka.
 class AppContext
 {
@@ -18,6 +34,13 @@ public:
 
     static Result<std::unique_ptr<AppContext>> open(const QString &dataDir, std::unique_ptr<Clock> clock = nullptr,
                                                     int pinRounds = 600'000);
+
+    // Simpan semua isian pengaturan awal sekaligus, atau tidak sama sekali. Mengembalikan Pemiliknya.
+    Result<User> createShop(const NewShop &shop);
+
+    // Ganti seluruh data dengan isi cadangan. Kalau berhasil, semua orang harus masuk lagi memakai PIN
+    // di cadangan itu; kalau gagal, data semula tetap terbuka.
+    Result<void> restore(const QString &file);
 
     const QString &dataDir() const { return m_dataDir; }
     const Clock &clock() const { return *m_clock; }
@@ -36,8 +59,11 @@ public:
 
 private:
     AppContext() = default;
+    Result<void> openServices();
+    void closeServices();
 
     QString m_dataDir;
+    int m_pinRounds = 0;
     Volumes m_volumes;
     std::unique_ptr<Clock> m_clock;
     std::unique_ptr<BackupService> m_backup;

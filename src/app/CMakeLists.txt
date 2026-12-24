@@ -8,6 +8,7 @@ add_library(ksapp STATIC
   singleinstance.h singleinstance.cpp
   startup.h startup.cpp
   screens/login.h screens/login.cpp
+  screens/setup.h screens/setup.cpp
   ui/controls.h ui/controls.cpp
   ui/dialog.h ui/dialog.cpp
   ui/enamelpanel.h ui/enamelpanel.cpp

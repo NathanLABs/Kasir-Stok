@@ -19,25 +19,80 @@ Result<std::unique_ptr<AppContext>> AppContext::open(const QString &dataDir, std
 {
     std::unique_ptr<AppContext> c(new AppContext);
     c->m_dataDir = dataDir;
+    c->m_pinRounds = pinRounds;
     c->m_clock = clock ? std::move(clock) : std::make_unique<Clock>();
     c->m_backup = std::make_unique<BackupService>(dataDir, *c->m_clock, c->m_volumes);
     QDir().mkpath(dataDir);
     BackupService::recoverInterrupted(dataDir);
 
-    auto db = Database::open(c->m_backup->databasePath(), [&](const QString &path, int from) -> Result<void> {
-        const auto saved = c->m_backup->backupBeforeUpgrade(path, from);
+    if (auto opened = c->openServices(); !opened.ok())
+        return opened.error();
+    return c;
+}
+
+Result<void> AppContext::openServices()
+{
+    auto db = Database::open(m_backup->databasePath(), [this](const QString &path, int from) -> Result<void> {
+        const auto saved = m_backup->backupBeforeUpgrade(path, from);
         return saved.ok() ? Result<void>() : saved.error();
     });
     if (!db.ok())
         return db.error();
-    c->m_db = db.take();
-    c->m_settings = std::make_unique<Settings>(*c->m_db);
-    c->m_auth = std::make_unique<AuthService>(*c->m_db, *c->m_clock, pinRounds);
-    c->m_catalog = std::make_unique<CatalogService>(*c->m_db, *c->m_clock, *c->m_auth);
-    c->m_stock = std::make_unique<StockService>(*c->m_db, *c->m_clock, *c->m_auth);
-    c->m_sales = std::make_unique<SaleService>(*c->m_db, *c->m_clock, *c->m_auth, *c->m_settings);
-    c->m_drafts = std::make_unique<DraftService>(*c->m_db, *c->m_clock);
-    return c;
+    m_db = db.take();
+    m_settings = std::make_unique<Settings>(*m_db);
+    m_auth = std::make_unique<AuthService>(*m_db, *m_clock, m_pinRounds);
+    m_catalog = std::make_unique<CatalogService>(*m_db, *m_clock, *m_auth);
+    m_stock = std::make_unique<StockService>(*m_db, *m_clock, *m_auth);
+    m_sales = std::make_unique<SaleService>(*m_db, *m_clock, *m_auth, *m_settings);
+    m_drafts = std::make_unique<DraftService>(*m_db, *m_clock);
+    return {};
+}
+
+void AppContext::closeServices()
+{
+    m_drafts.reset();
+    m_sales.reset();
+    m_stock.reset();
+    m_catalog.reset();
+    m_auth.reset();
+    m_settings.reset();
+    m_db.reset();
+}
+
+Result<User> AppContext::createShop(const NewShop &shop)
+{
+    Transaction transaction(*m_db);
+    const auto code = m_auth->createOwner(shop.ownerName, shop.ownerPin, shop.recoveryCode);
+    if (!code.ok())
+        return code.error();
+    const auto owner = m_auth->users().last();
+    if (!shop.cashierName.simplified().isEmpty()) {
+        const auto cashier = m_auth->addCashier(shop.cashierName, shop.cashierPin, {owner.id});
+        if (!cashier.ok())
+            return cashier.error();
+    }
+    m_catalog->seedCategories(shop.categories);
+    for (const auto &saved : {m_settings->setShop(shop.info), m_settings->setReceipt(shop.receipt), m_settings->setLanguage(shop.language),
+                              m_settings->setAsset(AssetKey::Logo, shop.logo), m_settings->setAsset(AssetKey::Qris, shop.qris)}) {
+        if (!saved.ok())
+            return saved.error();
+    }
+    if (!transaction.commit())
+        return ErrorCode::SaveFailed;
+    return owner;
+}
+
+Result<void> AppContext::restore(const QString &file)
+{
+    if (const auto usable = m_backup->inspect(file); !usable.ok())
+        return usable.error();
+    closeServices();
+    auto restored = m_backup->restore(file);
+    if (auto opened = openServices(); !opened.ok())
+        return opened;
+    if (restored.ok())
+        user.reset();
+    return restored;
 }
 
 } // namespace ks

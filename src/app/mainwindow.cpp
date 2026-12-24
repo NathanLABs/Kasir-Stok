@@ -1,6 +1,9 @@
 #include "app/mainwindow.h"
 
+#include "app/screens/login.h"
+#include "app/screens/setup.h"
 #include "app/ui/screen.h"
+#include "app/ui/toast.h"
 
 #include <QEvent>
 #include <QHBoxLayout>
@@ -17,18 +20,23 @@ class EmptyScreen : public Screen
 {
 public:
     using Screen::Screen;
-    void refresh() override {}
-    void retranslate() override {}
 };
 
 } // namespace
 
 MainWindow::MainWindow(AppContext &context, QWidget *parent)
-    : QWidget(parent), m_context(context), m_rail(new Rail(this)), m_stack(new QStackedWidget(this))
+    : QWidget(parent), m_context(context), m_pages(new QStackedWidget(this)), m_login(new LoginScreen(context)),
+      m_work(new QWidget), m_rail(new Rail(m_work)), m_stack(new QStackedWidget(m_work))
 {
     setMinimumSize(1280, 680);
-    setAttribute(Qt::WA_StyledBackground);
-    auto *layout = new QHBoxLayout(this);
+    auto *outer = new QHBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->addWidget(m_pages);
+    m_pages->addWidget(m_login);
+    m_pages->addWidget(m_work);
+    connect(m_login, &LoginScreen::loggedIn, this, &MainWindow::enter);
+
+    auto *layout = new QHBoxLayout(m_work);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(m_rail);
@@ -59,9 +67,28 @@ Screen *MainWindow::screen(Page page) const
     return nullptr;
 }
 
+void MainWindow::start()
+{
+    if (m_context.auth().hasOwner()) {
+        lock();
+        return;
+    }
+    m_setup = new SetupScreen(m_context);
+    m_pages->addWidget(m_setup);
+    m_pages->setCurrentWidget(m_setup);
+    connect(m_setup, &SetupScreen::finished, this, [this](const User &owner) {
+        enter(owner);
+        toast(this, tr("Toko siap. Tambah barang pertamamu lewat menu Barang."));
+    });
+    connect(m_setup, &SetupScreen::restored, this, &MainWindow::lock);
+}
+
 void MainWindow::enter(const User &user)
 {
     m_context.user = user;
+    if (m_setup)
+        std::exchange(m_setup, nullptr)->deleteLater();
+    m_pages->setCurrentWidget(m_work);
     m_rail->setPages(allowedPages());
     retranslate();
     go(Page::Cashier);
@@ -81,7 +108,11 @@ void MainWindow::go(Page page)
 void MainWindow::lock()
 {
     m_context.user.reset();
-    emit locked();
+    if (m_setup)
+        std::exchange(m_setup, nullptr)->deleteLater();
+    m_login->refresh();
+    m_pages->setCurrentWidget(m_login);
+    retranslate();
 }
 
 void MainWindow::retranslate()
@@ -91,14 +122,18 @@ void MainWindow::retranslate()
     m_rail->retranslate();
     if (m_context.user)
         m_rail->setUser(m_context.user->name, m_context.isOwner() ? tr("Pemilik") : tr("Kasir", "peran"));
-    for (const auto &[page, screen] : m_screens)
-        screen->retranslate();
 }
 
 void MainWindow::changeEvent(QEvent *event)
 {
-    if (event->type() == QEvent::LanguageChange)
+    if (event->type() == QEvent::LanguageChange) {
         retranslate();
+        m_login->retranslate();
+        if (m_setup)
+            m_setup->retranslate();
+        for (const auto &[page, screen] : m_screens)
+            screen->retranslate();
+    }
     QWidget::changeEvent(event);
 }
 

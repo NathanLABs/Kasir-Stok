@@ -1,6 +1,9 @@
 // Memotret layar aplikasi ke berkas PNG, untuk dibandingkan dengan mockup. Bukan tes.
 //   screens <folder> [nama ...]
 #include "app/mainwindow.h"
+#include "app/screens/login.h"
+#include "app/screens/setup.h"
+#include "app/ui/imagepicker.h"
 #include "app/ui/controls.h"
 #include "app/ui/pinpad.h"
 #include "app/ui/rail.h"
@@ -123,6 +126,67 @@ void gallery()
     save(window, u"dialog"_s, {&dialog});
 }
 
+void setup()
+{
+    QTemporaryDir prepared;
+    QImage qr(600, 600, QImage::Format_RGB32);
+    qr.fill(Qt::white);
+    QPainter p(&qr);
+    for (int i = 0; i < 400; ++i)
+        p.fillRect((i * 37 % 20) * 30, (i * 53 % 20) * 30, 30, 30, i % 2 ? Qt::black : Qt::white);
+    p.end();
+    qr.save(prepared.filePath(u"qris.png"_s));
+    qputenv("KASIRSTOK_PREPARATION_DIR", prepared.path().toUtf8());
+    UiShop source;
+    source.clock->t = at("2026-12-23T14:10:00");
+    const auto backup = source.context->backup().backupTo(source.dir.filePath(u"m"_s)).value();
+
+    UiShop shop(UiShop::Fill::Nothing);
+    MainWindow window(*shop.context);
+    window.start();
+    present(window, {1366, 688});
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    const auto type = [&](const char *name, const QString &text) { find<QLineEdit>(&window, QString::fromLatin1(name))->setText(text); };
+    save(window, u"setup-1-bahasa"_s);
+    press("setup.language.id");
+    save(window, u"setup-2-mulai"_s);
+    press("setup.restore");
+    window.findChild<SetupScreen *>()->chooseBackup(backup);
+    save(window, u"setup-2-pulihkan"_s);
+    press("setup.back");
+    press("setup.new");
+    type("setup.shopName", u"Toko Berkah"_s);
+    save(window, u"setup-3-toko"_s);
+    press("setup.next");
+    type("setup.ownerName", u"Bu Siti"_s);
+    type("setup.pin", u"1234"_s);
+    type("setup.pinAgain", u"1235"_s);
+    press("setup.next");
+    save(window, u"setup-4-pin"_s);
+    type("setup.pinAgain", u"1234"_s);
+    press("setup.next");
+    save(window, u"setup-5-kode"_s);
+    find<QCheckBox>(&window, u"setup.codeNoted"_s)->setChecked(true);
+    press("setup.next");
+    save(window, u"setup-6-kasir"_s);
+    press("setup.skip");
+    save(window, u"setup-7-printer"_s);
+}
+
+void login()
+{
+    UiShop shop(UiShop::Fill::People);
+    (void)shop.context->auth().addCashier(u"Dewi"_s, u"1111"_s, shop.context->actor());
+    MainWindow window(*shop.context);
+    window.start();
+    present(window, {1366, 688});
+    auto *pad = window.findChild<LoginScreen *>()->findChild<PinPad *>();
+    QTest::keyClicks(pad, u"00000"_s);
+    QTest::keyClick(pad, Qt::Key_Return);
+    QTest::keyClicks(pad, u"12"_s);
+    save(window, u"login"_s);
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -132,7 +196,7 @@ int main(int argc, char *argv[])
     const auto arguments = app.arguments();
     g_folder = arguments.value(1, u"."_s);
     QDir().mkpath(g_folder);
-    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}};
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}};
     for (const auto &[name, scene] : scenes) {
         if (arguments.size() < 3 || arguments.contains(name))
             scene();

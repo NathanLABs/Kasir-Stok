@@ -53,14 +53,10 @@ en.DataStays=Kasir Stok was removed. Your shop's data was not deleted and is sti
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
-[InstallDelete]
-; Berkas dari versi lama yang mungkin tidak dipakai lagi. Data toko ada di folder lain.
-Type: filesandordirs; Name: "{app}\plugins"
-Type: files; Name: "{app}\*.dll"
-
 [Files]
 Source: "{#AppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\Preparation\*"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall recursesubdirs createallsubdirs
+; Hanya petunjuknya. Folder Preparation di komputer pembuat bisa berisi QRIS dan logonya sendiri.
+Source: "..\Preparation\BACA-DULU.txt"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]
 Name: "{autoprograms}\Kasir Stok"; Filename: "{app}\KasirStok.exe"

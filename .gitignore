@@ -11,6 +11,6 @@ CMakeUserPresets.json
 *.db
 *.db-wal
 *.db-shm
-Preparation/qris.*
-Preparation/logo.*
+Preparation/*
+!Preparation/BACA-DULU.txt
 google-client.json

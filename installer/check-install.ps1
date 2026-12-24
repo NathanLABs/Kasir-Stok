@@ -22,11 +22,14 @@ function Run([string]$file, [string[]]$arguments) {
 $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=""', "/DIR=`"$app`"", "/PREPDIR=`"$prep`""
 
 try {
+    # Folder yang sudah berisi file program lain: tidak boleh ada yang terhapus.
+    $strangers = (Join-Path $app 'program-lain.dll'), (Join-Path $app 'plugins\program-lain.txt')
+    foreach ($file in $strangers) { New-Item -ItemType File -Force -Value 'milik program lain' $file | Out-Null }
     Write-Host "Memasang $($setup.Name)"
     Check ((Run $setup.FullName $quiet) -eq 0) 'terpasang tanpa hak administrator'
     $exe = Join-Path $app 'KasirStok.exe'
     Check (Test-Path $exe) 'programnya ada'
-    Check (Test-Path (Join-Path $prep 'BACA-DULU.txt')) 'folder Preparation tersalin'
+    Check ((Get-ChildItem $prep -Recurse -File).Name -join ',' -eq 'BACA-DULU.txt') 'folder Preparation hanya berisi petunjuk'
     foreach ($license in 'MIT.txt', 'LGPL-3.0.txt', 'GPL-3.0.txt', 'OFL.txt') { Check (Test-Path (Join-Path $app "licenses\$license")) "lisensi $license ikut" }
 
     # Seperti komputer yang belum pernah dipasangi Qt atau Visual Studio.
@@ -74,6 +77,7 @@ try {
     Check (-not (Test-Path $exe)) 'programnya hilang'
     Check (Test-Path (Join-Path $data 'KasirStok.db')) 'data tokonya masih ada'
     Check (Test-Path (Join-Path $prep 'BACA-DULU.txt')) 'folder Preparation masih ada'
+    foreach ($file in $strangers) { Check (Test-Path $file) "$(Split-Path -Leaf $file) milik program lain tidak tersentuh" }
     Check (-not (Test-Path $key)) 'catatan pemasangannya bersih'
 }
 finally {

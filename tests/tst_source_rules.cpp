@@ -114,6 +114,20 @@ private slots:
         }
     }
 
+    // Folder Preparation di komputer pembuat bisa berisi QRIS dan logonya sendiri.
+    void installer_tidakMembawaFilePribadi()
+    {
+        const auto read = [](const QString &name) {
+            QFile f(QStringLiteral(KS_SOURCE_DIR) + name);
+            return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        };
+        const auto script = read(u"/installer/KasirStok.iss"_s), ignored = read(u"/.gitignore"_s);
+        QVERIFY(script.contains(u"Preparation\\BACA-DULU.txt"_s));
+        QVERIFY(!script.contains(u"Preparation\\*"_s));
+        QVERIFY(ignored.contains(u"\nPreparation/*\n!Preparation/BACA-DULU.txt\n"_s));
+        QVERIFY2(!script.contains(u"[InstallDelete]"_s), "Folder pemasangannya bisa berisi file program lain");
+    }
+
     // "Batal" sebagai tombol penutup tertukar dengan Batalkan transaksi.
     void tombolPenutup_bukanBatal()
     {

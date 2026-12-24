@@ -434,7 +434,19 @@ void PaymentPanel::finish()
 // pembayaran QRIS atau transfer yang uangnya belum masuk.
 bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
 {
-    if (object == m_finish && event->type() == QEvent::KeyPress) {
+    const bool pressed = event->type() == QEvent::KeyPress;
+    if ((object == m_finish || object == m_new) && (pressed || event->type() == QEvent::KeyRelease)
+        && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Space)
+        return true; // spasi di tengah nama barang yang sedang diketik tidak menekan tombolnya; Enter tetap bisa
+    if (object == m_new && pressed) {
+        const auto text = static_cast<QKeyEvent *>(event)->text();
+        if (text.size() == 1 && text[0].isLetterOrNumber()) { // kasir sudah mengetik barang pembeli berikutnya
+            if (m_doneSince.elapsed() >= kReadChangeMs)
+                emit typed(text);
+            return true;
+        }
+    }
+    if (object == m_finish && pressed) {
         const auto *key = static_cast<QKeyEvent *>(event);
         const bool enter = key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter;
         if (enter && m_typed.isValid() && !m_typed.hasExpired(kScannerPauseMs))

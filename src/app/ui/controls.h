@@ -17,7 +17,7 @@ class Button : public QPushButton
 {
     Q_OBJECT
 public:
-    enum class Kind { Plain, White, Main, Danger, DangerWhite, DangerFill, Go, Chip, Segment, QuietSegment, Quick, Step, Number, Link };
+    enum class Kind { Plain, White, Main, Danger, DangerWhite, DangerFill, Go, Chip, SmallChip, Segment, QuietSegment, Quick, Step, Number, Link };
 
     explicit Button(const QString &label = {}, QWidget *parent = nullptr, Kind kind = Kind::Plain);
 

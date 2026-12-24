@@ -31,6 +31,7 @@ Look lookOf(Button::Kind kind)
     switch (kind) {
     case Button::Kind::Go: return {62, 18, 20, 19, 700};
     case Button::Kind::Chip: return {42, 21, 16, 15, 600};
+    case Button::Kind::SmallChip: return {38, 19, 13, 15, 600};
     case Button::Kind::Segment: return {44, 12, 10, 15, 600};
     case Button::Kind::QuietSegment: return {36, 9, 13, 14, 600};
     case Button::Kind::Quick: return {46, 13, 10, 15, 700};
@@ -70,7 +71,7 @@ Button::Button(const QString &label, QWidget *parent, Kind kind) : QPushButton(p
     setAutoDefault(false);
     setCursor(Qt::PointingHandCursor);
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
-    if (kind == Kind::Chip || kind == Kind::Segment || kind == Kind::QuietSegment)
+    if (kind == Kind::Chip || kind == Kind::SmallChip || kind == Kind::Segment || kind == Kind::QuietSegment)
         setCheckable(true);
     setLabel(label);
 }
@@ -154,6 +155,7 @@ void Button::paintEvent(QPaintEvent *)
         front = theme::color(Token::White);
         break;
     case Kind::Chip:
+    case Kind::SmallChip:
         back = m_chip.isValid() ? m_chip : theme::color(Token::White);
         if (hot)
             back = back.darker(106);

@@ -25,6 +25,7 @@ public:
     void addLayout(QLayout *layout);
     // Tombol utama, dijalankan juga oleh Enter. Bawaannya menutup dialog dengan hasil "diterima".
     Button *addAction(const QString &label, Button::Kind kind = Button::Kind::Main);
+    Button *addChoice(const QString &label, Button::Kind kind); // pilihan lain di antara tombol utama dan Kembali
     Button *back() const { return m_back; }
     void setError(const QString &text);
     QString error() const;

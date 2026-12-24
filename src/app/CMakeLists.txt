@@ -9,13 +9,16 @@ add_library(ksapp STATIC
   singleinstance.h singleinstance.cpp
   sound.h sound.cpp
   startup.h startup.cpp
+  dialogs/category.h dialogs/category.cpp
   dialogs/confirm.h dialogs/confirm.cpp
   dialogs/discount.h dialogs/discount.cpp
   dialogs/held.h dialogs/held.cpp
   dialogs/ownerpin.h dialogs/ownerpin.cpp
+  dialogs/pack.h dialogs/pack.cpp
   dialogs/pickdate.h dialogs/pickdate.cpp
   dialogs/quantity.h dialogs/quantity.cpp
   dialogs/shortcuts.h dialogs/shortcuts.cpp
+  dialogs/unsaved.h dialogs/unsaved.cpp
   dialogs/voidsale.h dialogs/voidsale.cpp
   dialogs/zerostock.h dialogs/zerostock.cpp
   receipt/receiptpainter.h receipt/receiptpainter.cpp

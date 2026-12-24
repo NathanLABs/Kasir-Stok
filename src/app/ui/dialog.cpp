@@ -111,6 +111,15 @@ Button *Dialog::addAction(const QString &label, Button::Kind kind)
     return m_action;
 }
 
+Button *Dialog::addChoice(const QString &label, Button::Kind kind)
+{
+    auto *button = new Button(label, this, kind);
+    button->setFixedHeight(50);
+    m_actions->insertWidget(m_actions->count() - 1, button);
+    setTabOrder(button, m_back);
+    return button;
+}
+
 void Dialog::setError(const QString &text)
 {
     m_error->setText(text);

@@ -129,6 +129,22 @@ private slots:
         QVERIFY(shop.auth->login(shop.cashierId, u"5678"_s).ok());
     }
 
+    // Layar masuk mematikan papan PIN selama lockedSeconds() belum 0, jadi tidak ada percobaan baru yang membetulkannya.
+    void jamMundur_kunciHabisSendiri()
+    {
+        Shop shop;
+        for (int i = 0; i < 5; ++i)
+            QVERIFY(!shop.auth->login(shop.cashierId, u"0000"_s).ok());
+        shop.clock.t = shop.clock.t.addYears(-6);
+        QCOMPARE(shop.auth->lockedSeconds(shop.cashierId), 900);
+        shop.clock.t = shop.clock.t.addSecs(600);
+        QCOMPARE(shop.auth->lockedSeconds(shop.cashierId), 300);
+        shop.reopenDb();
+        shop.clock.t = shop.clock.t.addSecs(300);
+        QCOMPARE(shop.auth->lockedSeconds(shop.cashierId), 0);
+        QVERIFY(shop.auth->login(shop.cashierId, u"5678"_s).ok());
+    }
+
     void pinPemilikDiKasir_ikutTerkunci()
     {
         Shop shop;

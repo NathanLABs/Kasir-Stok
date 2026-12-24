@@ -41,7 +41,7 @@ public:
 
     Result<User> login(qint64 id, const QString &pin);
     Result<User> verifyOwner(const QString &pin); // memakai hitungan salah yang sama dengan login Pemilik
-    int lockedSeconds(qint64 id) const;           // 0 kalau tidak terkunci
+    int lockedSeconds(qint64 id);                 // 0 kalau tidak terkunci
 
     Result<QString> resetOwnerPin(const QString &code, const QString &newPin); // mengembalikan kode baru
     Result<QString> renewRecoveryCode(const Actor &actor);
@@ -67,6 +67,7 @@ private:
     Result<void> storePin(qint64 id, const QString &pin);
     Result<QString> storeRecoveryCode(const QString &code);
     int remaining(const Secret &secret) const;
+    bool capLock(Secret &secret) const; // benar kalau kuncinya baru saja diperpendek dan perlu disimpan
     template <class Save>
     Result<void> check(Secret secret, const QByteArray &input, bool isPin, Save save);
 

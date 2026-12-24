@@ -127,21 +127,31 @@ int AuthService::remaining(const Secret &secret) const
     return int(std::min<qint64>((left + 999) / 1000, kLongestLock)); // jam yang mundur tidak memperpanjang kunci
 }
 
-int AuthService::lockedSeconds(qint64 id) const
+// Jam yang mundur membuat kuncinya berakhir jauh di masa depan. Batas 15 menitnya disimpan, supaya hitungannya berjalan.
+bool AuthService::capLock(Secret &secret) const
 {
-    return remaining(loadUserSecret(id));
+    const qint64 until = toStored(m_clock.now()) + qint64(remaining(secret)) * 1000;
+    if (until >= secret.lockedUntil)
+        return false;
+    secret.lockedUntil = until;
+    return true;
+}
+
+int AuthService::lockedSeconds(qint64 id)
+{
+    auto secret = loadUserSecret(id);
+    const int wait = remaining(secret);
+    if (wait > 0 && capLock(secret))
+        saveUserCounters(id, secret);
+    return wait;
 }
 
 template <class Save>
 Result<void> AuthService::check(Secret secret, const QByteArray &input, bool isPin, Save save)
 {
     if (const int wait = remaining(secret); wait > 0) {
-        const qint64 until = toStored(m_clock.now()) + qint64(wait) * 1000;
-        if (until < secret.lockedUntil) {
-            secret.lockedUntil = until;
-            if (!save(secret))
-                return ErrorCode::SaveFailed;
-        }
+        if (capLock(secret) && !save(secret))
+            return ErrorCode::SaveFailed;
         return {ErrorCode::PinLocked, {waitText(wait)}};
     }
     if (!secret.hash.isEmpty() && sameSecret(pbkdf2Sha256(input, secret.salt, secret.rounds), secret.hash)) {

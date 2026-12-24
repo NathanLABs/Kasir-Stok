@@ -11,10 +11,12 @@
 #include "uisupport.h"
 
 #include <QClipboard>
+#include <QComboBox>
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QSignalSpy>
+#include <QThread>
 
 #include <windows.h>
 
@@ -257,6 +259,122 @@ private slots:
             d->reject();
         });
         dialog.exec();
+    }
+
+    // Membatalkan transaksi tidak bisa diurungkan. Enter hanya berlaku dari isian yang diketik, misalnya PIN.
+    void dialogBerbahaya_enterDiPilihan_tidakMenjalankan()
+    {
+        QWidget window;
+        window.resize(800, 600);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        for (const auto kind : {Button::Kind::Main, Button::Kind::DangerFill}) {
+            Dialog dialog(&window, u"Batalkan transaksi?"_s);
+            auto *reason = new QComboBox;
+            reason->addItems({u"Salah barang"_s, u"Pembeli tidak jadi"_s});
+            auto *pin = new PinEdit;
+            dialog.addWidget(reason);
+            dialog.addWidget(pin);
+            dialog.addAction(u"Batalkan transaksi"_s, kind);
+            reason->setFocus();
+            bool stayed = false;
+            whenDialog([&](Dialog *d) {
+                QTest::keyClick(reason, Qt::Key_Return);
+                stayed = d->isVisible();
+                if (stayed) {
+                    pin->setFocus();
+                    QTest::keyClick(pin, Qt::Key_Return);
+                }
+            });
+            QCOMPARE(dialog.exec(), int(QDialog::Accepted));
+            QCOMPARE(stayed, kind == Button::Kind::DangerFill);
+        }
+    }
+
+    // Banyak orang mengklik dua kali. Klik susulannya hanya berlaku untuk benda yang sama.
+    void klikSusulan_bendaLainDiabaikan()
+    {
+        const HumanClicks clicks;
+        QWidget window;
+        window.resize(800, 600);
+        Button first(u"Hapus"_s, &window), second(u"Hapus"_s, &window);
+        for (auto *button : {&first, &second})
+            button->setGeometry(100, 100, 140, 44);
+        second.hide();
+        int firsts = 0, seconds = 0;
+        connect(&first, &QPushButton::clicked, this, [&] {
+            ++firsts;
+            QThread::msleep(500); // pekerjaannya lama, misalnya memeriksa PIN
+            first.hide();
+            second.show();
+        });
+        connect(&second, &QPushButton::clicked, this, [&] { ++seconds; });
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        const auto where = middleOf(&first);
+        for (int i = 0; i < 3; ++i)
+            clickAt(where);
+        QCOMPARE(firsts, 1);
+        QCOMPARE(seconds, 0);
+        clicks.wait();
+        for (int i = 0; i < 3; ++i)
+            clickAt(where); // benda yang sama: tiap klik berlaku
+        QCOMPARE(seconds, 3);
+        second.hide();
+        first.show();
+        QTest::keyClick(&window, Qt::Key_Shift); // keyboard dipakai di antaranya
+        clickAt(where);
+        QCOMPARE(firsts, 2);
+    }
+
+    // Klik di luar daftar pilihan yang terbuka menutup daftarnya dan sekaligus menekan tombol di sana.
+    void klikDiLuarDaftarPilihan_tetapMenekanTombolnya()
+    {
+        const HumanClicks clicks;
+        QWidget window;
+        window.resize(800, 600);
+        QComboBox combo(&window);
+        combo.addItems({u"satu"_s, u"dua"_s});
+        combo.setGeometry(20, 20, 200, 40);
+        Button button(u"Simpan"_s, &window);
+        button.setGeometry(400, 400, 140, 44);
+        int count = 0;
+        connect(&button, &QPushButton::clicked, this, [&] { ++count; });
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        clickAt(middleOf(&combo));
+        QTRY_VERIFY(QApplication::activePopupWidget());
+        const auto where = middleOf(&button);
+        QTest::mouseClick(QApplication::activePopupWidget()->windowHandle(), Qt::LeftButton, {},
+                          QApplication::activePopupWidget()->mapFromGlobal(where), 10);
+        QTRY_VERIFY(!QApplication::activePopupWidget());
+        clickAt(where);
+        QVERIFY(count >= 1);
+    }
+
+    // Setelah tombol diklik, keyboard tetap di tempatnya semula: Enter berikutnya tidak menekan tombol itu lagi.
+    void klikTombol_keyboardTidakPindah()
+    {
+        QWidget window;
+        window.resize(800, 600);
+        QLineEdit edit(&window);
+        Button button(u"Tambah"_s, &window);
+        button.move(0, 100);
+        Segmented choice(&window);
+        choice.setOptions({u"satu"_s, u"dua"_s});
+        choice.setGeometry(0, 200, 300, 50);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        edit.setFocus();
+        clickAt(middleOf(&button));
+        QVERIFY(edit.hasFocus());
+        clickAt(middleOf(choice.button(1)));
+        QCOMPARE(choice.current(), 1);
+        QVERIFY(edit.hasFocus());
+        QTest::keyClick(&edit, Qt::Key_Tab); // lewat Tab tetap bisa dicapai
+        QVERIFY(button.hasFocus());
+        QTest::keyClick(&button, Qt::Key_Tab);
+        QVERIFY(choice.button(1)->hasFocus());
     }
 
     void toast_tampilDanTeksnyaApaAdanya()

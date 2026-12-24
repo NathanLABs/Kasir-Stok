@@ -54,6 +54,10 @@ T *find(const QWidget *root, const QString &name)
 }
 
 void clickOn(QWidget *widget);
+// Klik di satu titik layar, seperti mouse sungguhan: mengenai apa pun yang sedang ada di situ.
+void clickAt(const QPoint &global);
+QPoint middleOf(const QWidget *widget); // di layar
+int seenPercent(const QWidget *widget); // bagian dari lebarnya yang benar-benar terlihat
 
 // Jeda klik dua kali seperti di Windows, selama tes yang memeriksanya.
 struct HumanClicks

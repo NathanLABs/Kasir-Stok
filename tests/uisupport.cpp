@@ -124,6 +124,28 @@ void clickOn(QWidget *widget)
     QTest::mouseClick(widget, Qt::LeftButton);
 }
 
+void clickAt(const QPoint &global)
+{
+    QCoreApplication::processEvents();
+    auto *window = QApplication::activeModalWidget() ? QApplication::activeModalWidget() : QApplication::activeWindow();
+    if (!window)
+        qFatal("Tidak ada jendela yang aktif");
+    if (window->geometry().contains(global)) // di luar dialog, kliknya tertahan
+        QTest::mouseClick(window->windowHandle(), Qt::LeftButton, {}, window->mapFromGlobal(global), 10);
+}
+
+QPoint middleOf(const QWidget *widget)
+{
+    QCoreApplication::processEvents();
+    return widget->mapToGlobal(widget->rect().center());
+}
+
+int seenPercent(const QWidget *widget)
+{
+    QCoreApplication::processEvents();
+    return widget->width() > 0 ? 100 * widget->visibleRegion().boundingRect().width() / widget->width() : 0;
+}
+
 void typeInto(QWidget *edit, const QString &text)
 {
     if (!edit->isVisible() || !edit->isEnabled())

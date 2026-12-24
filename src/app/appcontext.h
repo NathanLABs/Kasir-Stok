@@ -46,6 +46,9 @@ public:
     // di cadangan itu; kalau gagal, data semula tetap terbuka.
     Result<void> restore(const QString &file);
 
+    // Salah kalau datanya tidak bisa dibuka lagi setelah pemulihan gagal. Aplikasinya harus ditutup.
+    bool isOpen() const { return m_db != nullptr; }
+
     const QString &dataDir() const { return m_dataDir; }
     const Clock &clock() const { return *m_clock; }
     Database &db() { return *m_db; }

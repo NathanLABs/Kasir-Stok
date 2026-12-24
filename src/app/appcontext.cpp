@@ -3,6 +3,7 @@
 #include "app/backupscheduler.h"
 
 #include <QDir>
+#include <QFile>
 #include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
@@ -96,8 +97,12 @@ Result<void> AppContext::restore(const QString &file)
     m_scheduler->waitIdle(); // file yang sedang dicadangkan tidak bisa diganti
     closeServices();
     auto restored = m_backup->restore(file);
-    if (auto opened = openServices(); !opened.ok())
+    // Tanpa filenya, membuka database berarti membuat toko kosong.
+    const bool present = QFile::exists(m_backup->databasePath());
+    if (const auto opened = present ? openServices() : Result<void>(ErrorCode::DatabaseUnavailable); !opened.ok()) {
+        user.reset();
         return opened;
+    }
     if (restored.ok())
         user.reset();
     return restored;

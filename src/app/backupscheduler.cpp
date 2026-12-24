@@ -40,7 +40,7 @@ void BackupScheduler::onStart()
 
 void BackupScheduler::checkDay()
 {
-    if (isRunning() || !m_context.auth().hasOwner())
+    if (isRunning() || !m_context.isOpen() || !m_context.auth().hasOwner())
         return;
     const auto now = m_context.clock().now();
     if (m_lastDay == dayKey(now) || (m_retryAt.isValid() && now < m_retryAt))
@@ -87,7 +87,7 @@ void BackupScheduler::onQuit()
 {
     m_minute.stop();
     waitIdle();
-    if (!m_context.auth().hasOwner() || m_context.db().changeCount() == m_lastChange)
+    if (!m_context.isOpen() || !m_context.auth().hasOwner() || m_context.db().changeCount() == m_lastChange)
         return;
     run();
     waitIdle();

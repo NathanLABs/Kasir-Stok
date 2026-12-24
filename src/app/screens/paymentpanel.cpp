@@ -262,7 +262,7 @@ QWidget *PaymentPanel::buildDonePage()
     layout->addStretch();
     connect(m_reprint, &QPushButton::clicked, this, &PaymentPanel::printReceipt);
     connect(&m_context.printer(), &ReceiptPrinter::finished, this, [this](qint64 id, const std::optional<Error> &error) {
-        if (id != saleId())
+        if (id != saleId() || !m_context.isOpen())
             return;
         m_printError = error;
         m_printState = !error ? PrintState::Printed : error->code == ErrorCode::PrinterNotSet ? PrintState::NoPrinter : PrintState::Failed;

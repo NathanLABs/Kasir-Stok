@@ -127,7 +127,7 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
                    [this] { return tr("Pilih file cadangan Kasir Stok, misalnya dari flashdisk."); });
     auto *browse = new Button({}, this);
     connect(browse, &QPushButton::clicked, this, [this] {
-        const auto file = QFileDialog::getOpenFileName(this, tr("Pilih file cadangan"), {}, u"Kasir Stok (*.db)"_s);
+        const auto file = QFileDialog::getOpenFileName(this, tr("Pilih file cadangan"), m_context.backup().folder(), u"Kasir Stok (*.db)"_s);
         if (!file.isEmpty())
             chooseBackup(file);
     });
@@ -406,6 +406,8 @@ void SetupScreen::restoreNow()
     QApplication::restoreOverrideCursor();
     if (done.ok())
         emit restored();
+    else if (!m_context.isOpen())
+        closeAfterLostData(this);
     else
         m_problem->setText(errorText(done.error()));
 }

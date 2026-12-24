@@ -58,8 +58,10 @@ protected:
         QApplication::restoreOverrideCursor();
         if (restored.ok())
             accept();
-        else
+        else if (m_context.isOpen())
             setError(errorText(restored.error()));
+        else
+            reject();
     }
 
 private:
@@ -77,7 +79,23 @@ QString backupSummary(const BackupInfo &info)
 
 bool restoreBackupDialog(QWidget *parent, AppContext &context, const BackupInfo &info)
 {
-    return RestoreDialog(parent, context, info).exec() == QDialog::Accepted;
+    if (RestoreDialog(parent, context, info).exec() == QDialog::Accepted)
+        return true;
+    if (!context.isOpen())
+        closeAfterLostData(parent);
+    return false;
+}
+
+void closeAfterLostData(QWidget *parent)
+{
+    {
+        Dialog dialog(parent, QCoreApplication::translate("RestoreDialog", "Data toko tidak bisa dibuka"));
+        dialog.addText(QCoreApplication::translate("RestoreDialog", "Pemulihannya gagal karena file datanya sedang dipakai program lain. "
+                                                                    "Data tokomu tetap ada di komputer ini. Buka lagi Kasir Stok untuk melanjutkan."));
+        dialog.back()->setLabel(QCoreApplication::translate("RestoreDialog", "Tutup aplikasi"));
+        dialog.exec();
+    }
+    parent->window()->close();
 }
 
 } // namespace ks

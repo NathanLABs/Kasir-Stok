@@ -55,7 +55,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
                     static_cast<ItemsScreen *>(this->screen(Page::Items))->startNew(barcode);
             });
             connect(&m_context.printer(), &ReceiptPrinter::finished, cashier, [this, cashier](qint64 id, const std::optional<Error> &error) {
-                if (id == 0 || !error || error->code == ErrorCode::PrinterNotSet || cashier->showsSale(id))
+                if (id == 0 || !error || !m_context.isOpen() || error->code == ErrorCode::PrinterNotSet || cashier->showsSale(id))
                     return;
                 if (m_page == Page::History)
                     toast(this, errorText(*error));

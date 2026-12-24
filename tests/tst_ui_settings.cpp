@@ -13,6 +13,11 @@
 #include <QComboBox>
 #include <QPlainTextEdit>
 
+#include <atomic>
+#include <thread>
+
+#include <windows.h>
+
 using namespace ks;
 using namespace Qt::StringLiterals;
 
@@ -296,6 +301,45 @@ private slots:
         Query log(office.shop.context->db(), u"SELECT count(*) FROM audit_log WHERE action = 'restore'"_s);
         QVERIFY(log.next());
         QCOMPARE(log.i32(0), 1);
+    }
+
+    // Antivirus memegang file datanya persis waktu pemulihan, jadi datanya tidak bisa diganti maupun dibuka lagi.
+    void pulihkanGagalTotal_ditutupDanDatanyaUtuh()
+    {
+        Office office(Backup);
+        auto &shop = office.shop;
+        const auto backup = shop.context->backup().backupTo(shop.dir.filePath(u"m"_s)).value();
+        const auto path = shop.dir.filePath(u"KasirStok.db"_s);
+        std::atomic<HANDLE> held = INVALID_HANDLE_VALUE;
+        std::thread antivirus([&] {
+            for (int i = 0; i < 20'000 && held == INVALID_HANDLE_VALUE; ++i) {
+                held = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+                Sleep(1);
+            }
+        });
+        office.window.findChild<BackupPage *>()->setFileChooser([&] { return backup; });
+        QStringList texts;
+        whenDialog([&](Dialog *dialog) {
+            typeInto(find<PinEdit>(dialog, u"restore.pin"_s), u"1234"_s);
+            whenDialog([&](Dialog *lost) {
+                texts = visibleTexts(lost);
+                clickOn(lost->back());
+            });
+            clickOn(find<Button>(dialog, u"dialog.action"_s));
+        });
+        office.click("backup.restore");
+        antivirus.join();
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+        QVERIFY(!shop.context->isOpen());
+        QTRY_VERIFY(texts.join(u' ').contains(u"Data tokomu tetap ada di komputer ini"_s));
+        QTRY_VERIFY(!office.window.isVisible());
+        shop.context->scheduler().checkDay(); // tidak ada yang menyentuh layanan yang sudah tertutup
+        shop.context->scheduler().onQuit();
+        CloseHandle(held);
+        auto again = AppContext::open(shop.dir.path(), nullptr, 1000);
+        QVERIFY(again.ok());
+        QCOMPARE(again.value()->catalog().search({}, {}).size(), 24);
+        QVERIFY(again.value()->auth().hasOwner());
     }
 
     void pulihkan_fileRusakDitolak()

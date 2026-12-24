@@ -113,7 +113,7 @@ private slots:
         MainWindow window(*shop.context);
         window.enter(shop.owner());
         QCOMPARE(window.windowTitle(), u"Kasir Stok, Toko Berkah"_s);
-        QVERIFY(window.minimumWidth() <= 1280 && window.minimumHeight() <= 680);
+        QVERIFY(window.minimumWidth() <= 1280 && window.minimumHeight() <= 640);
     }
 
     void moneyEdit_menulisTitikSendiri()

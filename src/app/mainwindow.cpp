@@ -10,6 +10,7 @@
 #include "app/screens/setup.h"
 #include "app/screens/stockscreen.h"
 #include "app/ui/screen.h"
+#include "app/ui/secondclick.h"
 #include "app/ui/toast.h"
 #include "app/ui/welcome.h"
 
@@ -31,7 +32,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     : QWidget(parent), m_context(context), m_pages(new QStackedWidget(this)), m_login(new LoginScreen(context)),
       m_work(new QWidget), m_rail(new Rail(m_work)), m_scanner(new ScannerFilter(this)), m_stack(new QStackedWidget(m_work))
 {
-    setMinimumSize(1280, 680);
+    setMinimumSize(1280, 640); // layar 1280x720 dikurangi taskbar dan judul jendela
     auto *outer = new QHBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
     outer->addWidget(m_pages);
@@ -91,7 +92,12 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     m_idle.setInterval(kIdleOwnerMs);
     connect(&m_idle, &QTimer::timeout, this, &MainWindow::lockIdleOwner);
     qApp->installEventFilter(this);
-    connect(m_scanner, &ScannerFilter::scanned, this, [this](const QString &code) { screen(m_page)->scan(code); });
+    connect(m_scanner, &ScannerFilter::scanned, this, [this](const QString &code) {
+        if (screen(m_page)->acceptsScan())
+            screen(m_page)->scan(code);
+        else
+            toast(this, tr("Scan barang hanya di layar Kasir, Barang, dan Stok."));
+    });
     retranslate();
 }
 
@@ -134,6 +140,7 @@ void MainWindow::enter(const User &user)
     if (m_setup)
         std::exchange(m_setup, nullptr)->deleteLater();
     m_pages->setCurrentWidget(m_work);
+    ignoreSecondClick();
     m_rail->setPages(allowedPages());
     retranslate();
     open(Page::Cashier);
@@ -203,7 +210,7 @@ void MainWindow::open(Page page)
     auto *target = screen(page);
     target->refresh();
     m_stack->setCurrentWidget(target);
-    m_scanner->setActive(target->acceptsScan());
+    m_scanner->setActive(true); // di semua layar, supaya Enter dari scanner tidak menekan tombol yang sedang aktif
     m_rail->setCurrent(page);
     updateBadge();
 }

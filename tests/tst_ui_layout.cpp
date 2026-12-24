@@ -206,7 +206,7 @@ private slots:
     {
         QTest::addColumn<QString>("scene");
         QTest::addColumn<QSize>("size");
-        for (const auto &size : {QSize(1280, 680), QSize(1366, 688), QSize(1536, 880)}) {
+        for (const auto &size : {QSize(1280, 640), QSize(1366, 688), QSize(1536, 880)}) {
             for (const auto &scene : sceneNames()) {
                 if (scene != u"galeri"_s) // kumpulan contoh kontrol, bukan layar aplikasi
                     QTest::addRow("%s-%d", qPrintable(scene), size.width()) << scene << size;
@@ -319,6 +319,7 @@ int main(int argc, char *argv[])
     qputenv("QT_SCALE_FACTOR", g_scale.toLatin1());
     QApplication app(argc, argv);
     theme::apply(app);
+    QApplication::setDoubleClickInterval(0);
     TstUiLayout test;
     QStringList rest{QString::fromLocal8Bit(argv[0])};
     for (int i = 2; i < argc; ++i)

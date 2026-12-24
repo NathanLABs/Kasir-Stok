@@ -14,7 +14,7 @@ public:
     using QWidget::QWidget;
 
     virtual void refresh() {} // baca ulang data, dipanggil setiap kali layar dibuka
-    virtual bool acceptsScan() const { return false; } // true: hasil scan dikirim ke scan(), bukan diketik ke isian
+    virtual bool acceptsScan() const { return false; } // salah: hasil scan diabaikan dengan pesan
     virtual void scan(const QString &) {}
     virtual bool canLeave() { return true; } // false: pengguna masih ingin membereskan isiannya
     virtual void retranslate() // pasang ulang teks setelah bahasa diganti

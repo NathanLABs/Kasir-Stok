@@ -1,7 +1,9 @@
 // Memotret layar aplikasi ke berkas PNG, untuk dibandingkan dengan mockup. Bukan tes.
 //   screens <folder> [nama ...]
 #include "app/mainwindow.h"
+#include "app/screens/cashier.h"
 #include "app/screens/login.h"
+#include "app/screens/rack.h"
 #include "app/screens/setup.h"
 #include "app/ui/imagepicker.h"
 #include "app/ui/controls.h"
@@ -187,6 +189,75 @@ void login()
     save(window, u"login"_s);
 }
 
+// Beberapa penjualan supaya "Sering dibeli" berurutan seperti di mockup.
+void sellSome(UiShop &shop)
+{
+    const char *order[] = {"beras", "telur", "gula", "minyak", "mi", "teh", "kopi", "air", "gas", "galon", "kerupuk", "wafer",
+                           "sabun", "deterjen", "korek", "susu"};
+    auto &c = *shop.context;
+    for (int i = 0; i < 16; ++i) {
+        for (int k = 0; k < (16 - i) / 5 + 1; ++k) {
+            Cart cart = Cart::fresh();
+            const auto item = shop.item(order[i]);
+            cart.lines << CartLine{item.id, item.base().id, 1000};
+            const auto total = c.sales().price(cart).total;
+            if (item.stockQty > 1000)
+                (void)c.sales().finalize(cart, {PayMethod::Cash, total}, {total}, c.actor());
+        }
+    }
+}
+
+Cart mockCart(const UiShop &shop)
+{
+    Cart cart = Cart::fresh();
+    for (const auto &[key, qty] : {std::pair{"mi", 5000}, std::pair{"telur", 500}, std::pair{"beras", 2000}, std::pair{"minyak", 1000},
+                                   std::pair{"gula", 1000}, std::pair{"kopi", 1000}, std::pair{"teh", 2000}})
+        cart.lines << CartLine{shop.id(key), shop.item(key).base().id, qty};
+    cart.discount = 2000;
+    return cart;
+}
+
+// Buka dialog, potret, lalu tutup.
+void shootDialog(QWidget &window, const QString &name, const std::function<void()> &open,
+                 const std::function<void(Dialog *)> &prepare = {})
+{
+    whenDialog([&, name](Dialog *d) {
+        if (prepare)
+            prepare(d);
+        save(window, name, {d});
+        d->reject();
+    });
+    open();
+}
+
+void cashier()
+{
+    UiShop shop;
+    sellSome(shop);
+    MainWindow window(*shop.context);
+    window.enter(shop.cashier());
+    present(window, {1366, 688});
+    auto *screen = window.findChild<CashierScreen *>();
+    save(window, u"kasir-kosong"_s);
+    auto cart = mockCart(shop);
+    const auto last = cart.lines.takeLast();
+    screen->setCart(cart);
+    screen->addUnit(last.itemId, last.unitId);
+    screen->addUnit(last.itemId, last.unitId);
+    save(window, u"kasir"_s);
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    shootDialog(window, u"kasir-berat"_s, [&] { press("cart.qty.1"); });
+    shootDialog(window, u"kasir-banyaknya"_s, [&] { press("cart.qty.0"); });
+    shootDialog(window, u"kasir-habis"_s, [&] { screen->addUnit(shop.id("es"), shop.item("es").base().id); });
+    shootDialog(window, u"kasir-diskon"_s, [&] { press("cart.discount"); },
+                [](Dialog *d) { find<MoneyEdit>(d, u"disc.value"_s)->setValue(10000); });
+    (void)shop.context->drafts().hold(mockCart(shop), u"Bu Ani"_s);
+    (void)shop.context->drafts().hold(mockCart(shop), {});
+    shootDialog(window, u"kasir-ditahan"_s, [&] { press("cart.held"); });
+    find<QLineEdit>(&window, u"cashier.search"_s)->setText(u"kecap"_s);
+    save(window, u"kasir-tidakada"_s);
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -196,7 +267,7 @@ int main(int argc, char *argv[])
     const auto arguments = app.arguments();
     g_folder = arguments.value(1, u"."_s);
     QDir().mkpath(g_folder);
-    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}};
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}};
     for (const auto &[name, scene] : scenes) {
         if (arguments.size() < 3 || arguments.contains(name))
             scene();

@@ -1,5 +1,6 @@
 #include "app/mainwindow.h"
 
+#include "app/screens/cashier.h"
 #include "app/screens/login.h"
 #include "app/screens/setup.h"
 #include "app/ui/screen.h"
@@ -42,7 +43,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     layout->addWidget(m_rail);
     layout->addWidget(m_stack, 1);
     for (const auto page : {Page::Cashier, Page::History, Page::Items, Page::Stock, Page::Settings}) {
-        auto *screen = new EmptyScreen(m_stack);
+        Screen *screen = page == Page::Cashier ? static_cast<Screen *>(new CashierScreen(m_context, m_stack)) : new EmptyScreen(m_stack);
         m_stack->addWidget(screen);
         m_screens << std::pair<Page, Screen *>(page, screen);
     }

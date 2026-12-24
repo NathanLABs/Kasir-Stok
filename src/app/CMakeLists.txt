@@ -14,6 +14,7 @@ add_library(ksapp STATIC
   dialogs/quantity.h dialogs/quantity.cpp
   dialogs/zerostock.h dialogs/zerostock.cpp
   screens/cartpanel.h screens/cartpanel.cpp
+  screens/cashier.h screens/cashier.cpp
   screens/login.h screens/login.cpp
   screens/rack.h screens/rack.cpp
   screens/setup.h screens/setup.cpp

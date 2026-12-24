@@ -3,6 +3,7 @@
 #include "app/dialogs/confirm.h"
 #include "app/dialogs/ownerpin.h"
 #include "app/ui/controls.h"
+#include "app/ui/secondclick.h"
 #include "app/ui/theme.h"
 #include "core/pricing.h"
 
@@ -261,7 +262,10 @@ QWidget *PaymentPanel::buildDonePage()
     m_reprint->setFixedHeight(50);
     layout->addWidget(m_reprint);
     layout->addStretch();
-    connect(m_reprint, &QPushButton::clicked, this, &PaymentPanel::printReceipt);
+    connect(m_reprint, &QPushButton::clicked, this, [this] {
+        printReceipt();
+        ignoreSecondClick(); // klik dua kali bukan dua struk
+    });
     connect(&m_context.printer(), &ReceiptPrinter::finished, this, [this](qint64 id, const std::optional<Error> &error) {
         if (id != saleId() || !m_context.isOpen())
             return;

@@ -31,6 +31,7 @@ void ReceiptPrinter::print(const Receipt &receipt, const ReceiptSettings &settin
         QMetaObject::invokeMethod(this, [this, receipt] { done(receipt, Error{ErrorCode::PrinterNotSet}); }, Qt::QueuedConnection);
         return;
     }
+    m_unprinted.remove(receipt.saleId); // sampai terbukti gagal, cetakan berikutnya adalah Salinan
     emit sending(receipt, settings);
     QMetaObject::invokeMethod(&m_worker, [this, receipt, sender = m_sender, name = settings.printerName,
                                           painter = ReceiptPainter(receipt, settings.paperMm)] {
@@ -43,9 +44,7 @@ void ReceiptPrinter::done(const Receipt &receipt, const std::optional<Error> &er
 {
     if (error)
         qWarning("Struk %lld belum tercetak: %s", receipt.saleId, qPrintable(error->detail));
-    if (!error)
-        m_unprinted.remove(receipt.saleId);
-    else if (!receipt.copy)
+    if (error && !receipt.copy)
         m_unprinted.insert(receipt.saleId);
     emit finished(receipt.saleId, error);
 }

@@ -6,6 +6,7 @@
 #include "app/reasons.h"
 #include "app/receipt/receiptview.h"
 #include "app/ui/controls.h"
+#include "app/ui/secondclick.h"
 #include "app/ui/table.h"
 #include "app/ui/theme.h"
 #include "app/ui/toast.h"
@@ -290,7 +291,9 @@ void HistoryScreen::reprint()
         return;
     }
     settings.paperMm = paperMm();
+    m_receipt->copy = !m_context.printer().isUnprinted(m_receipt->saleId); // bisa sudah dicetak sejak ditampilkan
     m_context.printer().print(*m_receipt, settings);
+    ignoreSecondClick(); // klik dua kali bukan dua struk
     toast(this, tr("Struk %1 dikirim ke printer.").arg(receiptNumber(m_receipt->number)));
 }
 

@@ -3,6 +3,7 @@
 #include "app/receipt/example.h"
 #include "app/receipt/receiptview.h"
 #include "app/ui/controls.h"
+#include "app/ui/secondclick.h"
 #include "app/ui/toast.h"
 
 #include <QCheckBox>
@@ -120,6 +121,7 @@ void ReceiptPage::sync()
 void ReceiptPage::printSample()
 {
     m_context.printer().print(exampleReceipt(m_context.settings(), m_context.clock().now(), m_context.user->name), chosen());
+    ignoreSecondClick(); // klik dua kali bukan dua struk
 }
 
 } // namespace ks

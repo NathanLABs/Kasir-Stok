@@ -255,6 +255,132 @@ private slots:
         QCOMPARE(till.screen.cart().lines[0].itemId, till.shop.id("minyak"));
     }
 
+    // Baris berikutnya naik ke bawah kursor begitu barisnya habis.
+    void kurangSampaiHabis_barisBerikutnyaTetap()
+    {
+        const HumanClicks clicks;
+        Till till;
+        QVERIFY(QTest::qWaitForWindowActive(&till.screen));
+        for (const char *key : {"mi", "mi", "minyak", "minyak"})
+            till.tile(key);
+        const auto where = middleOf(till.button("cart.minus.0"));
+        for (int i = 0; i < 4; ++i)
+            clickAt(where);
+        QCOMPARE(till.screen.cart().lines.size(), 1);
+        QCOMPARE(till.screen.cart().lines[0].itemId, till.shop.id("minyak"));
+        QCOMPARE(till.screen.cart().lines[0].qty, 2000);
+        clicks.wait();
+        clickAt(where); // yang ini disengaja
+        QCOMPARE(till.screen.cart().lines[0].qty, 1000);
+
+        till.tile("mi");
+        auto *minus = till.button("cart.minus.0"); // dengan keyboard pun Enter berikutnya tidak mengenai barang lain
+        minus->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(minus, Qt::Key_Return);
+        QCOMPARE(till.screen.cart().lines.size(), 1);
+        QVERIFY(find<QLineEdit>(&till.screen, u"cashier.search"_s)->hasFocus());
+    }
+
+    // Kotak yang diklik bukan kotak pertama, dan Enter sesudahnya tidak boleh menambah kotak pertama.
+    void klikRak_enterTidakMenambahBarangLain()
+    {
+        Till till;
+        QVERIFY(QTest::qWaitForWindowActive(&till.screen));
+        const auto press = [](bool repeated = false) {
+            QKeyEvent event(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, u"\r"_s, repeated);
+            QCoreApplication::sendEvent(QApplication::focusWidget(), &event);
+        };
+        const auto &items = till.rack->items();
+        const auto other = std::find_if(items.begin() + 1, items.end(), [](const Item &i) { return i.kind == SellKind::Count && i.stockQty > 1000; });
+        QVERIFY(other != items.end());
+        clickAt(till.rack->viewport()->mapToGlobal(till.rack->tileRect(other->id).center()));
+        QCOMPARE(till.screen.cart().lines.size(), 1);
+        QCOMPARE(till.screen.cart().lines[0].itemId, other->id);
+        press();
+        QCOMPARE(till.screen.cart().lines.size(), 1);
+        QCOMPARE(till.screen.cart().lines[0].qty, 1000);
+
+        till.search(u"mi goreng"_s);
+        till.rack->setFocus(Qt::TabFocusReason); // rak yang dicapai lewat Tab tetap bisa dipakai
+        press();
+        QCOMPARE(till.screen.cart().lines.size(), 2);
+        press(true); // Enter yang ditahan
+        QCOMPARE(till.screen.cart().lines.last().qty, 1000);
+        QVERIFY(till.rack->hasFocus());
+    }
+
+    // Barang diklik dari hasil pencarian. Ketikan berikutnya mencari barang lain, dan Enter tidak menambah apa pun.
+    void klikHasilPencarian_pencariannyaSelesai()
+    {
+        Till till;
+        QVERIFY(QTest::qWaitForWindowActive(&till.screen));
+        auto *search = find<QLineEdit>(&till.screen, u"cashier.search"_s);
+        till.search(u"minyak"_s);
+        till.tile("minyak");
+        QCOMPARE(till.screen.cart().lines.size(), 1);
+        till.tile("minyak"); // hasilnya masih tampil, jadi bisa diklik lagi
+        QCOMPARE(till.screen.cart().lines[0].qty, 2000);
+        QVERIFY(search->hasFocus());
+        QTest::keyClick(search, Qt::Key_Return);
+        QCOMPARE(till.screen.cart().lines[0].qty, 2000);
+        QCOMPARE(search->text(), QString());
+
+        till.search(u"minyak"_s);
+        till.tile("minyak");
+        QTest::keyClicks(search, u"teh"_s);
+        QCOMPARE(search->text(), u"teh"_s);
+        QTest::keyClick(search, Qt::Key_Return);
+        QCOMPARE(till.screen.cart().lines.last().itemId, till.shop.id("teh"));
+    }
+
+    // Keterangan yang panjang di satu baris tidak boleh menggeser harga semua baris keluar dari layar.
+    void keteranganPanjang_hargaTetapTerlihat()
+    {
+        for (const auto &code : {u"id"_s, u"en"_s}) {
+            LanguageManager language;
+            language.set(code);
+            Till till;
+            const Actor owner{till.shop.owner().id};
+            auto &catalog = till.shop.context->catalog();
+            const ItemDraft draft{{}, u"INDOMIE_GORENG_RENDANG_85GR_KEMASAN_BARU"_s, till.shop.item("mi").categoryId, SellKind::Count, 0,
+                                  {{0, u"dus isi 40 bungkus"_s, 1000, true, 128'000, {}}}};
+            const auto id = catalog.saveItem(draft, owner).value();
+            QVERIFY(till.shop.context->stock().receive(id, catalog.item(id)->base().id, 10'000, 500'000, owner).ok());
+            for (const char *key : {"minyak", "mi", "sabun", "kopi", "teh", "kerupuk", "susu", "deterjen", "korek"})
+                QVERIFY(till.screen.addUnit(till.shop.id(key), till.shop.item(key).base().id));
+            QVERIFY(till.screen.addUnit(id, catalog.item(id)->base().id));
+            const auto *row = find<QLabel>(&till.screen, u"cart.amount.9"_s)->parentWidget();
+            QCOMPARE(seenPercent(row), 100);
+            QCOMPARE(row->visibleRegion().boundingRect().height(), row->height()); // baris terakhir digulir sampai terlihat utuh
+            QVERIFY(catalog.setArchived(till.shop.id("minyak"), true, owner).ok());
+            till.screen.refresh();
+            find<QScrollArea>(&till.screen, u"cart.rows"_s)->verticalScrollBar()->setValue(0);
+            for (int i = 0; i < 4; ++i) {
+                const auto *amount = find<QLabel>(&till.screen, u"cart.amount.%1"_s.arg(i));
+                QCOMPARE(seenPercent(amount), 100);
+                QCOMPARE(seenPercent(find<Button>(&till.screen, u"cart.plus.%1"_s.arg(i))), 100);
+            }
+            language.set(u"id"_s);
+        }
+    }
+
+    void ditahan_namaPanjang_tombolnyaTetapAda()
+    {
+        Till till;
+        till.tile("mi");
+        for (const auto &label : {u"Bapak Haji Muhammad Syamsuddin RT 04 RW2"_s, u"BuAniYangRumahnyaDiDepanMasjidBesarSekal"_s}) {
+            auto cart = till.screen.cart();
+            cart.token = Cart::fresh().token;
+            QVERIFY(till.shop.context->drafts().hold(cart, label).ok());
+        }
+        whenDialog([](Dialog *dialog) {
+            for (const auto &name : {u"held.open.0"_s, u"held.discard.0"_s, u"held.open.1"_s, u"held.discard.1"_s})
+                QCOMPARE(seenPercent(find<Button>(dialog, name)), 100);
+            dialog->reject();
+        });
+        clickOn(till.button("cart.held"));
+    }
+
     void pilihDus_diDialogBanyaknya()
     {
         Till till;

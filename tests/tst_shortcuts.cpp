@@ -1,4 +1,7 @@
+#include "app/dialogs/discount.h"
 #include "till.h"
+
+#include <QTimer>
 
 using namespace ks;
 using namespace Qt::StringLiterals;
@@ -107,6 +110,25 @@ private slots:
         QCOMPARE(till.lines().size(), 1);
     }
 
+    // Yang lebih penting didahulukan: pembeli akan membayar lebih dari yang dijanjikan.
+    void hapusBaris_diskonGugurDiberitahukan()
+    {
+        Till till;
+        for (const char *key : {"minyak", "minyak", "kerupuk"})
+            till.add(key);
+        whenDialog([](Dialog *d) {
+            typeInto(find<MoneyEdit>(d, u"disc.value"_s), u"20000"_s);
+            typeInto(find<QLineEdit>(d, u"disc.pin"_s), u"1234"_s);
+            clickOn(find<Button>(d, u"dialog.action"_s));
+        });
+        till.shortcut(Qt::Key_F4);
+        QCOMPARE(till.screen->cart().discount, 20'000);
+        till.shortcut(Qt::Key_Delete);
+        QCOMPARE(till.lines().size(), 1);
+        QCOMPARE(till.screen->cart().discount, 0);
+        QCOMPARE(toastText(&till.window), u"Diskonnya dihapus karena belanjanya berkurang. Minta izin Pemilik lagi."_s);
+    }
+
     void kembali()
     {
         Till till;
@@ -120,6 +142,92 @@ private slots:
         till.shortcut(Qt::Key_Escape); // dari hasil pencarian kembali ke rak
         QVERIFY(till.search->text().isEmpty());
         QCOMPARE(till.lines().size(), 1);
+    }
+
+    // Kata yang dicari untuk pembeli sebelumnya tidak ikut ke pembeli berikutnya.
+    void pembeliBerikutnya_mulaiDariPencarianKosong()
+    {
+        Till till;
+        const auto enter = [&](int gap) { till.press(Qt::Key_Return, u"\r"_s, gap); };
+        const auto pickMinyak = [&] {
+            till.human(u"minyak"_s);
+            auto *rack = till.get<RackView>("cashier.rack");
+            clickAt(rack->viewport()->mapToGlobal(rack->tileRect(till.shop.id("minyak")).center()));
+            QCOMPARE(till.lines().size(), 1);
+        };
+        pickMinyak();
+        till.shortcut(Qt::Key_F12);
+        enter(300);
+        QCOMPARE(till.sales(), 1);
+        QTest::qWait(700);
+        enter(800); // Transaksi baru
+        QCOMPARE(till.search->text(), QString());
+        enter(150); // tertekan sekali lagi
+        QCOMPARE(till.lines().size(), 0);
+
+        pickMinyak();
+        whenDialog([&](Dialog *d) {
+            till.target = d->windowHandle();
+            enter(150);
+            till.target = nullptr;
+        });
+        till.shortcut(Qt::Key_F6);
+        QCOMPARE(till.search->text(), QString());
+        enter(150);
+        QCOMPARE(till.lines().size(), 0);
+        QCOMPARE(till.shop.context->drafts().held().size(), 1);
+    }
+
+    // Disknya sempat penuh, jadi keranjang ini hanya ada di layar. Membuka yang ditahan tidak boleh menghilangkannya.
+    void belumTersimpan_laluBukaYangDitahan()
+    {
+        Till till;
+        till.add("sabun");
+        QVERIFY(till.shop.context->drafts().hold(till.screen->cart(), u"Pembeli B"_s).ok());
+        till.screen->setCart(Cart::fresh());
+        QVERIFY(Query(till.shop.context->db(), u"CREATE TEMP TRIGGER penuh BEFORE INSERT ON main.drafts BEGIN SELECT RAISE(ABORT, 'penuh'); END"_s).ok());
+        for (const char *key : {"mi", "minyak", "teh"})
+            till.add(key);
+        bool opened = false;
+        QTimer::singleShot(100, qApp, [&] {
+            if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                opened = true;
+                dialog->reject();
+            }
+        });
+        till.shortcut(Qt::Key_F7); // masih penuh: tidak ada yang dibuka
+        QTest::qWait(150);
+        QVERIFY(!opened);
+        QCOMPARE(till.lines().size(), 3);
+        QVERIFY(Query(till.shop.context->db(), u"DROP TRIGGER penuh"_s).ok());
+        whenDialog([](Dialog *d) { clickOn(find<Button>(d, u"held.open.0"_s)); });
+        till.shortcut(Qt::Key_F7);
+        QCOMPARE(till.lines().size(), 1); // punya pembeli B
+        const auto held = till.shop.context->drafts().held();
+        QCOMPARE(held.size(), 1);
+        QCOMPARE(held.first().cart.lines.size(), 3);
+    }
+
+    // Ditahan untuk kedua kalinya: nama yang dulu sudah terisi.
+    void tahanLagi_namanyaMasihAda()
+    {
+        Till till;
+        till.add("mi");
+        whenDialog([](Dialog *d) {
+            typeInto(find<QLineEdit>(d, u"hold.label"_s), u"Bu Ani"_s);
+            clickOn(find<Button>(d, u"dialog.action"_s));
+        });
+        till.shortcut(Qt::Key_F6);
+        whenDialog([](Dialog *d) { clickOn(find<Button>(d, u"held.open.0"_s)); });
+        till.shortcut(Qt::Key_F7);
+        QString offered;
+        whenDialog([&](Dialog *d) {
+            offered = find<QLineEdit>(d, u"hold.label"_s)->text();
+            clickOn(find<Button>(d, u"dialog.action"_s));
+        });
+        till.shortcut(Qt::Key_F6);
+        QCOMPARE(offered, u"Bu Ani"_s);
+        QCOMPARE(till.shop.context->drafts().held().first().cart.label, u"Bu Ani"_s);
     }
 
     void keranjangTerkunciSaatMembayar()

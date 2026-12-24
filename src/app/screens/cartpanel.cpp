@@ -25,11 +25,15 @@ public:
     {
         m_name->setFont(theme::font(15, 600));
         m_name->setStyleSheet(u"font-weight: 600"_s);
-        m_name->setWordWrap(true);
+        for (auto *label : {m_name, m_note}) { // yang panjang mengalah, supaya jumlah harganya selalu terlihat
+            label->setWordWrap(true);
+            label->setMinimumWidth(1);
+        }
         m_amount->setFont(theme::numberFont(15, 700));
         m_amount->setStyleSheet(u"font-weight: 700"_s);
         m_amount->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         m_amount->setMinimumWidth(82);
+        m_amount->setObjectName(u"cart.amount.%1"_s.arg(index));
         m_minus->setObjectName(u"cart.minus.%1"_s.arg(index));
         m_qty->setObjectName(u"cart.qty.%1"_s.arg(index));
         m_plus->setObjectName(u"cart.plus.%1"_s.arg(index));
@@ -50,7 +54,7 @@ public:
         layout->setContentsMargins(8, 5, 8, 5);
         layout->setSpacing(12);
         layout->addLayout(texts, 1);
-        layout->addWidget(m_box);
+        layout->addWidget(m_box, 0, Qt::AlignVCenter); // tidak ikut meninggi kalau namanya beberapa baris
         layout->addWidget(m_amount);
 
         connect(m_minus, &QPushButton::clicked, panel, [=] { emit panel->stepped(index, -1); });

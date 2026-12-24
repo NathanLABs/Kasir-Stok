@@ -175,6 +175,7 @@ QWidget *ItemForm::buildUnits()
     }
     m_baseUnit = makeLabel({}, "strong");
     m_baseNote = makeLabel({}, "soft");
+    m_baseNote->setWordWrap(true); // dua baris kalau nama kemasan dan untungnya panjang
     m_baseProfit = makeLabel({}, "soft");
     m_baseProfit->setObjectName(u"form.profit.0"_s);
     m_baseProfit->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -364,6 +365,8 @@ void ItemForm::rebuildPacks()
     for (int i = 0; i < m_packs.size(); ++i) {
         auto *name = new Button(m_packs[i].name, nullptr, Button::Kind::Link);
         name->setObjectName(u"form.pack.%1"_s.arg(i + 1));
+        name->setMinimumWidth(60); // nama yang panjang disingkat, supaya isian harganya tetap utuh
+        name->setToolTip(m_packs[i].name.toHtmlEscaped());
         connect(name, &QPushButton::clicked, this, [this, i] { editPack(i); });
         auto *size = makeLabel({}, "soft");
         size->setObjectName(u"form.packSize.%1"_s.arg(i + 1));

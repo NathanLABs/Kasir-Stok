@@ -49,7 +49,10 @@ private:
             layout->setSpacing(8);
             auto *texts = new QVBoxLayout;
             texts->setSpacing(0);
-            texts->addWidget(makeLabel(name, "strong"));
+            auto *title = makeLabel(name, "strong");
+            title->setWordWrap(true);
+            title->setMinimumWidth(1); // tombolnya tetap di tempatnya
+            texts->addWidget(title);
             texts->addWidget(makeLabel(tr("%1, %2 barang, %3").arg(uiTime(held[i].at), QString::number(cart.lines.size()),
                                                                  formatRupiah(m_context.sales().price(cart).total, true)),
                                        "note"));

@@ -3,6 +3,8 @@
 #include "app/appcontext.h"
 #include "app/ui/rail.h"
 
+#include <QTimer>
+
 class QStackedWidget;
 
 namespace ks {
@@ -25,15 +27,22 @@ public:
     Page current() const { return m_page; }
     Screen *screen(Page page) const;
 
+    // Pemilik yang diam selama ini kembali ke layar PIN. Kasir tidak pernah terkunci sendiri.
+    int idleLimit() const { return m_idle.interval(); }
+    void setIdleLimit(int ms);
+
 protected:
     void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
+    bool eventFilter(QObject *object, QEvent *event) override;
 
 private:
     QList<Page> allowedPages() const;
     bool canLeave() const; // layar yang sedang tampil boleh ditinggalkan
     void open(Page page);
     void updateBadge();
+    void lockIdleOwner();
+    void tellBackupProblem();
     void retranslate();
 
     AppContext &m_context;
@@ -46,6 +55,7 @@ private:
     QStackedWidget *m_stack;
     QList<std::pair<Page, Screen *>> m_screens;
     Page m_page = Page::Cashier;
+    QTimer m_idle;
 };
 
 } // namespace ks

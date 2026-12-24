@@ -89,6 +89,8 @@ ks_add_test(tst_ui_history APP)
 ks_add_test(tst_ui_items APP)
 ks_add_test(tst_ui_stock APP)
 ks_add_test(tst_scheduler APP)
+ks_add_test(tst_ui_settings APP)
+ks_add_test(tst_welcome APP)
 
 add_executable(screens screens.cpp)
 target_link_libraries(screens PRIVATE kstest_ui)

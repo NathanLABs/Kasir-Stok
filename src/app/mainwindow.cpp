@@ -1,16 +1,21 @@
 #include "app/mainwindow.h"
 
+#include "app/backupscheduler.h"
 #include "app/scanner.h"
 #include "app/screens/cashier.h"
 #include "app/screens/history.h"
 #include "app/screens/items.h"
 #include "app/screens/login.h"
+#include "app/screens/settingsscreen.h"
 #include "app/screens/setup.h"
 #include "app/screens/stockscreen.h"
 #include "app/ui/screen.h"
 #include "app/ui/toast.h"
+#include "app/ui/welcome.h"
 
+#include <QApplication>
 #include <QCloseEvent>
+#include <QDialog>
 #include <QHBoxLayout>
 #include <QStackedWidget>
 
@@ -19,15 +24,8 @@ using namespace Qt::StringLiterals;
 namespace ks {
 
 namespace {
-
-// Diganti layar sungguhan satu per satu.
-class EmptyScreen : public Screen
-{
-public:
-    using Screen::Screen;
-};
-
-} // namespace
+constexpr int kIdleOwnerMs = 10 * 60 * 1000;
+}
 
 MainWindow::MainWindow(AppContext &context, QWidget *parent)
     : QWidget(parent), m_context(context), m_pages(new QStackedWidget(this)), m_login(new LoginScreen(context)),
@@ -56,7 +54,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
                     static_cast<ItemsScreen *>(this->screen(Page::Items))->startNew(barcode);
             });
             connect(&m_context.printer(), &ReceiptPrinter::finished, cashier, [this, cashier](qint64 id, const std::optional<Error> &error) {
-                if (!error || error->code == ErrorCode::PrinterNotSet || cashier->showsSale(id))
+                if (id == 0 || !error || error->code == ErrorCode::PrinterNotSet || cashier->showsSale(id))
                     return;
                 if (m_page == Page::History)
                     toast(this, errorText(*error));
@@ -71,7 +69,13 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
         } else if (page == Page::Stock) {
             screen = new StockScreen(m_context, m_stack);
         } else {
-            screen = new EmptyScreen(m_stack);
+            auto *settings = new SettingsScreen(m_context, m_stack);
+            connect(settings, &SettingsScreen::shopChanged, this, &MainWindow::retranslate);
+            connect(settings, &SettingsScreen::restored, this, [this] {
+                lock();
+                toast(this, tr("Data sudah dipulihkan. Masuk dengan PIN di cadangan itu."));
+            });
+            screen = settings;
         }
         connect(screen, &Screen::stockChanged, this, &MainWindow::updateBadge);
         m_stack->addWidget(screen);
@@ -82,6 +86,11 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
         if (canLeave())
             lock();
     });
+    connect(&m_context.scheduler(), &BackupScheduler::notice, this, &MainWindow::tellBackupProblem);
+    m_idle.setSingleShot(true);
+    m_idle.setInterval(kIdleOwnerMs);
+    connect(&m_idle, &QTimer::timeout, this, &MainWindow::lockIdleOwner);
+    qApp->installEventFilter(this);
     connect(m_scanner, &ScannerFilter::scanned, this, [this](const QString &code) { screen(m_page)->scan(code); });
     retranslate();
 }
@@ -104,6 +113,7 @@ Screen *MainWindow::screen(Page page) const
 
 void MainWindow::start()
 {
+    new Welcome(this);
     if (m_context.auth().hasOwner()) {
         lock();
         return;
@@ -127,6 +137,52 @@ void MainWindow::enter(const User &user)
     m_rail->setPages(allowedPages());
     retranslate();
     open(Page::Cashier);
+    m_idle.start();
+    tellBackupProblem();
+}
+
+void MainWindow::tellBackupProblem()
+{
+    const auto &problem = m_context.scheduler().problem();
+    if (problem && m_context.isOwner()) // kasir tidak bisa membereskannya
+        toast(this, errorText(*problem));
+}
+
+void MainWindow::setIdleLimit(int ms)
+{
+    m_idle.setInterval(ms);
+}
+
+bool MainWindow::eventFilter(QObject *object, QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::KeyPress:
+    case QEvent::MouseButtonPress:
+    case QEvent::MouseMove:
+    case QEvent::Wheel:
+    case QEvent::TouchBegin:
+        if (m_context.isOwner())
+            m_idle.start();
+        break;
+    default:
+        break;
+    }
+    return QWidget::eventFilter(object, event);
+}
+
+void MainWindow::lockIdleOwner()
+{
+    if (!m_context.isOwner())
+        return;
+    // Dialog yang ditinggal terbuka ditutup dulu. Kode pemulihan yang belum dicatat tidak bisa ditutup, jadi ditunggu.
+    while (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+        dialog->reject();
+        if (QApplication::activeModalWidget() == dialog) {
+            m_idle.start();
+            return;
+        }
+    }
+    QMetaObject::invokeMethod(this, &MainWindow::lock, Qt::QueuedConnection);
 }
 
 bool MainWindow::canLeave() const

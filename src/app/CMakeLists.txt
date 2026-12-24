@@ -39,8 +39,17 @@ add_library(ksapp STATIC
   screens/login.h screens/login.cpp
   screens/paymentpanel.h screens/paymentpanel.cpp
   screens/rack.h screens/rack.cpp
+  screens/settingsscreen.h screens/settingsscreen.cpp
   screens/setup.h screens/setup.cpp
   screens/stockscreen.h screens/stockscreen.cpp
+  settings/aboutpage.h settings/aboutpage.cpp
+  settings/backuppage.h settings/backuppage.cpp
+  settings/cashierpage.h settings/cashierpage.cpp
+  settings/languagepage.h settings/languagepage.cpp
+  settings/page.h settings/page.cpp
+  settings/peoplepage.h settings/peoplepage.cpp
+  settings/receiptpage.h settings/receiptpage.cpp
+  settings/shoppage.h settings/shoppage.cpp
   ui/controls.h ui/controls.cpp
   ui/dialog.h ui/dialog.cpp
   ui/emptystate.h ui/emptystate.cpp

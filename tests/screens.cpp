@@ -4,6 +4,8 @@
 #include "app/mainwindow.h"
 #include "app/receipt/receiptpainter.h"
 #include "app/receipt/windowsprinting.h"
+#include "app/settings/receiptpage.h"
+#include "app/backupscheduler.h"
 #include "app/screens/cashier.h"
 #include "app/screens/history.h"
 #include "app/screens/itemform.h"
@@ -18,6 +20,7 @@
 #include "app/ui/rail.h"
 #include "app/ui/table.h"
 #include "app/ui/toast.h"
+#include "app/ui/welcome.h"
 #include "uisupport.h"
 
 #include <QHBoxLayout>
@@ -457,6 +460,29 @@ void stock()
     save(window, u"stok-peringatan"_s);
 }
 
+void settingsPages()
+{
+    UiShop shop;
+    MainWindow window(*shop.context);
+    shop.context->user.reset();
+    window.start();
+    present(window, {1366, 688});
+    save(window, u"pembuka"_s);
+    window.findChild<Welcome *>()->hide();
+    save(window, u"masuk"_s);
+    window.enter(shop.owner());
+    window.findChild<ReceiptPage *>()->setPrinterList([] { return QStringList{u"POS-58"_s}; });
+    (void)shop.context->settings().setReceipt({u"POS-58"_s, 58, true});
+    shop.context->scheduler().run();
+    shop.context->scheduler().waitIdle();
+    window.go(Page::Settings);
+    const char *names[] = {"toko", "struk", "kasir", "pengguna", "cadangan", "bahasa", "tentang"};
+    for (int i = 0; i < 7; ++i) {
+        find<Button>(&window, u"settings.nav.%1"_s.arg(i))->click();
+        save(window, u"atur-"_s + QString::fromLatin1(names[i]));
+    }
+}
+
 Receipt longReceipt()
 {
     auto r = sampleReceipt();
@@ -524,7 +550,7 @@ int main(int argc, char *argv[])
     const auto arguments = app.arguments();
     g_folder = arguments.value(1, u"."_s);
     QDir().mkpath(g_folder);
-    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
     for (const auto &[name, scene] : scenes) {
         if (arguments.contains(name) || (arguments.size() < 3 && name != u"cetak"_s))
             scene();

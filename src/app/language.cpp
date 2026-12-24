@@ -8,10 +8,12 @@ namespace ks {
 
 namespace {
 QString g_code = u"id"_s;
+LanguageManager *g_instance = nullptr;
 }
 
 LanguageManager::LanguageManager(QObject *parent) : QObject(parent)
 {
+    g_instance = this;
     if (!m_english.load(u":/i18n/kasirstok_en.qm"_s))
         qWarning("Terjemahan Inggris tidak ditemukan");
 }
@@ -19,6 +21,12 @@ LanguageManager::LanguageManager(QObject *parent) : QObject(parent)
 LanguageManager::~LanguageManager()
 {
     set(u"id"_s);
+    g_instance = nullptr;
+}
+
+LanguageManager *LanguageManager::instance()
+{
+    return g_instance;
 }
 
 QString LanguageManager::code() const
@@ -43,6 +51,11 @@ QString LanguageManager::initial(const QString &saved, const QLocale &system)
     if (saved == "id"_L1 || saved == "en"_L1)
         return saved;
     return system.language() == QLocale::English ? u"en"_s : u"id"_s;
+}
+
+QString uiLanguage()
+{
+    return g_code;
 }
 
 QString uiDate(const QDate &date)

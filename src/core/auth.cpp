@@ -19,18 +19,6 @@ constexpr int kFirstLock = 30;
 constexpr int kLongestLock = 900;
 constexpr auto kCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"_L1; // 32 huruf, tanpa I, O, 0, dan 1 yang mirip
 
-QString makeCode()
-{
-    QString code;
-    const auto random = randomBytes(12);
-    for (int i = 0; i < random.size(); ++i) {
-        if (i > 0 && i % 4 == 0)
-            code += u'-';
-        code += QChar(kCodeLetters[static_cast<unsigned char>(random[i]) % 32]);
-    }
-    return code;
-}
-
 QByteArray normalizedCode(const QString &code)
 {
     QByteArray plain;
@@ -54,6 +42,18 @@ bool isValidPin(const QString &pin)
 {
     return pin.size() >= 4 && pin.size() <= 6
         && std::all_of(pin.begin(), pin.end(), [](QChar c) { return c >= u'0' && c <= u'9'; });
+}
+
+QString AuthService::newRecoveryCode()
+{
+    QString code;
+    const auto random = randomBytes(12);
+    for (int i = 0; i < random.size(); ++i) {
+        if (i > 0 && i % 4 == 0)
+            code += u'-';
+        code += QChar(kCodeLetters[static_cast<unsigned char>(random[i]) % 32]);
+    }
+    return code;
 }
 
 AuthService::AuthService(Database &db, const Clock &clock, int rounds) : m_db(db), m_clock(clock), m_rounds(rounds) {}
@@ -191,7 +191,7 @@ Result<User> AuthService::verifyOwner(const QString &pin)
     return login(*owner, pin);
 }
 
-Result<QString> AuthService::createOwner(const QString &name, const QString &pin)
+Result<QString> AuthService::createOwner(const QString &name, const QString &pin, const QString &code)
 {
     if (hasOwner())
         return ErrorCode::OwnerExists;
@@ -206,12 +206,12 @@ Result<QString> AuthService::createOwner(const QString &name, const QString &pin
             {cleaned, secret.hash, secret.salt, secret.rounds});
     if (!q.ok())
         return {ErrorCode::SaveFailed, {}, q.error()};
-    auto code = storeRecoveryCode();
-    if (!code.ok())
-        return code;
+    auto stored = storeRecoveryCode(code);
+    if (!stored.ok())
+        return stored;
     if (!transaction.commit())
         return ErrorCode::SaveFailed;
-    return code;
+    return stored;
 }
 
 Result<qint64> AuthService::addCashier(const QString &name, const QString &pin, const Actor &actor)
@@ -272,9 +272,8 @@ Result<void> AuthService::changePin(qint64 id, const QString &pin, const Actor &
     return {};
 }
 
-Result<QString> AuthService::storeRecoveryCode()
+Result<QString> AuthService::storeRecoveryCode(const QString &code)
 {
-    const auto code = makeCode();
     const auto secret = makeSecret(normalizedCode(code));
     const auto stored = Settings(m_db).setRaw({{u"recovery.hash"_s, QString::fromLatin1(secret.hash.toHex())},
                                                {u"recovery.salt"_s, QString::fromLatin1(secret.salt.toHex())},
@@ -290,7 +289,7 @@ Result<QString> AuthService::renewRecoveryCode(const Actor &actor)
 {
     if (!allowed(actor))
         return ErrorCode::NeedsOwner;
-    return storeRecoveryCode();
+    return storeRecoveryCode(newRecoveryCode());
 }
 
 Result<QString> AuthService::resetOwnerPin(const QString &code, const QString &newPin)
@@ -320,7 +319,7 @@ Result<QString> AuthService::resetOwnerPin(const QString &code, const QString &n
     Transaction transaction(m_db);
     if (const auto stored = storePin(*owner, newPin); !stored.ok())
         return stored.error();
-    auto renewed = storeRecoveryCode();
+    auto renewed = storeRecoveryCode(newRecoveryCode());
     if (!renewed.ok())
         return renewed;
     if (!audit(m_db, m_clock, {*owner}, u"pin"_s, {{u"user"_s, user(*owner)->name}, {u"recovery"_s, true}})

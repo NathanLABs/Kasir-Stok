@@ -15,6 +15,7 @@ public:
     explicit LanguageManager(QObject *parent = nullptr);
     ~LanguageManager() override;
 
+    static LanguageManager *instance(); // kosong kalau belum dibuat
     void set(const QString &code); // "id" atau "en", langsung berlaku di semua layar yang terbuka
     QString code() const;
 
@@ -25,6 +26,7 @@ private:
     QTranslator m_english;
 };
 
+QString uiLanguage();                   // "id" atau "en"
 QString uiDate(const QDate &date);      // "23 Desember 2026"
 QString uiShortDate(const QDate &date); // "23/12/2026"
 QString uiTime(const QDateTime &time);  // "14.07" atau "14:07"

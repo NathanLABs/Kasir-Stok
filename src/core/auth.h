@@ -31,7 +31,9 @@ public:
     AuthService(Database &db, const Clock &clock, int rounds = 600'000);
 
     bool hasOwner() const;
-    Result<QString> createOwner(const QString &name, const QString &pin); // mengembalikan kode pemulihan
+    static QString newRecoveryCode(); // "XXXX-XXXX-XXXX"
+    // Mengembalikan kode pemulihan. Kodenya boleh disiapkan lebih dulu, supaya bisa dicatat sebelum disimpan.
+    Result<QString> createOwner(const QString &name, const QString &pin, const QString &code = newRecoveryCode());
     Result<qint64> addCashier(const QString &name, const QString &pin, const Actor &actor);
     Result<void> setActive(qint64 id, bool active, const Actor &actor);
     Result<void> changePin(qint64 id, const QString &pin, const Actor &actor);
@@ -63,7 +65,7 @@ private:
     Secret loadUserSecret(qint64 id) const;
     bool saveUserCounters(qint64 id, const Secret &secret);
     Result<void> storePin(qint64 id, const QString &pin);
-    Result<QString> storeRecoveryCode();
+    Result<QString> storeRecoveryCode(const QString &code);
     int remaining(const Secret &secret) const;
     template <class Save>
     Result<void> check(Secret secret, const QByteArray &input, bool isPin, Save save);

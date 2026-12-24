@@ -188,6 +188,15 @@ private slots:
         QVERIFY(shop.auth->resetOwnerPin(code.value(), u"4321"_s).ok());
     }
 
+    void kodeDisiapkanDulu_dipakaiSaatPemilikDibuat()
+    {
+        TestShop empty;
+        AuthService auth(*empty.db, empty.clock, 1000);
+        const auto code = AuthService::newRecoveryCode();
+        QCOMPARE(auth.createOwner(u"Bu Siti"_s, u"1234"_s, code).value(), code);
+        QVERIFY(auth.resetOwnerPin(code, u"4321"_s).ok());
+    }
+
     void satuPemilik()
     {
         Shop shop;

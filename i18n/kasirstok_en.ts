@@ -748,6 +748,10 @@
             <source>Coba lagi</source>
             <translation>Try again</translation>
         </message>
+        <message>
+            <source>Sedang mencadangkan data toko</source>
+            <translation>Backing up the shop data</translation>
+        </message>
     </context>
     <context>
         <name>StockMove</name>

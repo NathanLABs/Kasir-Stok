@@ -65,8 +65,6 @@ int main(int argc, char *argv[])
     window.showMaximized();
     QTimer::singleShot(0, &window, [] { qInfo("Siap dalam %lld ms", millisecondsSinceLaunch()); }); // layarnya sudah tergambar
     context->scheduler().onStart();
-    const int code = QApplication::exec();
-    instance.release(); // aplikasinya sudah boleh dibuka lagi selagi cadangan terakhir ditulis
-    context->scheduler().onQuit();
-    return code;
+    backupWhenQuitting(*context, instance, window);
+    return QApplication::exec();
 }

@@ -1,4 +1,6 @@
 #include "app/backupscheduler.h"
+#include "app/singleinstance.h"
+#include "app/startup.h"
 #include "uisupport.h"
 
 #include <QElapsedTimer>
@@ -63,6 +65,44 @@ private slots:
         const auto latest = night.shop.context->backup().daily();
         QCOMPARE(latest.size(), 1); // hari yang sama: filenya diganti
         QVERIFY(night.shop.context->backup().inspect(latest.first().path).value().lastSale.has_value());
+    }
+
+    // Waktu Windows dimatikan, Qt memanggil aboutToQuit selagi menangani WM_ENDSESSION, lalu prosesnya dihentikan.
+    // Kode setelah exec() tidak pernah berjalan.
+    void windowsDimatikan_cadanganTerakhirTetapDibuat()
+    {
+        Night night;
+        SingleInstance instance(night.shop.dir.path());
+        QVERIFY(instance.isFirst());
+        QWidget window;
+        backupWhenQuitting(*night.shop.context, instance, window);
+        night.scheduler().onStart();
+        QTRY_COMPARE(night.finished.size(), 1);
+        night.sell();
+        QVERIFY(QMetaObject::invokeMethod(qApp, "aboutToQuit", Qt::DirectConnection));
+        auto &backup = night.shop.context->backup();
+        QVERIFY(backup.inspect(backup.daily().first().path).value().lastSale);
+        QVERIFY(SingleInstance(night.shop.dir.path()).isFirst()); // aplikasinya sudah boleh dibuka lagi
+        QVERIFY(QMetaObject::invokeMethod(qApp, "aboutToQuit", Qt::DirectConnection)); // ditutup biasa sesudahnya
+        QCOMPARE(night.finished.size(), 2);
+    }
+
+    // Cadangan hari ini dibuat sebelum pemulihan, jadi isinya masih data yang sudah diganti.
+    void setelahPemulihan_cadanganHariIniDiperbarui()
+    {
+        Night night;
+        auto &shop = night.shop;
+        const auto older = shop.context->backup().backupTo(shop.dir.filePath(u"m"_s)).value();
+        night.sell();
+        shop.reopen();
+        const auto today = [&] { return shop.context->backup().inspect(shop.context->backup().daily().first().path).value(); };
+        shop.context->scheduler().onStart();
+        shop.context->scheduler().waitIdle();
+        QVERIFY(today().lastSale);
+        QVERIFY(shop.context->restore(older).ok());
+        shop.context->scheduler().onQuit();
+        QCOMPARE(shop.context->backup().daily().size(), 1);
+        QVERIFY(!today().lastSale);
     }
 
     void lewatTengahMalam_cadanganBaru()

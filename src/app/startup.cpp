@@ -1,10 +1,14 @@
 #include "app/startup.h"
 
+#include "app/backupscheduler.h"
 #include "app/language.h"
+#include "app/singleinstance.h"
 #include "app/ui/dialog.h"
 
 #include <QCoreApplication>
 #include <QFileDialog>
+
+#include <windows.h>
 
 using namespace Qt::StringLiterals;
 
@@ -108,6 +112,20 @@ std::unique_ptr<AppContext> openWithRecovery(const QString &dataDir, QWidget *pa
         const auto restored = backup.restore(file);
         problem = restored.ok() ? QString() : errorText(restored.error());
     }
+}
+
+void backupWhenQuitting(AppContext &context, SingleInstance &instance, QWidget &window)
+{
+    // Bukan setelah exec(): waktu Windows dimatikan, prosesnya dihentikan begitu aboutToQuit selesai ditangani.
+    QObject::connect(qApp, &QCoreApplication::aboutToQuit, &window, [&] {
+        instance.release(); // aplikasinya sudah boleh dibuka lagi selagi cadangan terakhir ditulis
+        // Kalau lama, misalnya karena flashdisknya lambat, Windows menunggu dan menampilkan alasan ini.
+        const auto handle = reinterpret_cast<HWND>(window.internalWinId());
+        const auto reason = Startup::tr("Sedang mencadangkan data toko");
+        ShutdownBlockReasonCreate(handle, reinterpret_cast<const wchar_t *>(reason.utf16()));
+        context.scheduler().onQuit();
+        ShutdownBlockReasonDestroy(handle);
+    });
 }
 
 } // namespace ks

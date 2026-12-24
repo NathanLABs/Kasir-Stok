@@ -37,7 +37,7 @@ public:
     QString itemName() const;
     bool save(); // false: ada isian yang harus dibetulkan dulu
 
-    bool wantsBarcode() const; // barang baru, atau kursornya di kolom barcode
+    bool wantsBarcode(const QString &code) const; // salah: barang lain, jadi yang ini disimpan atau dibuang dulu
     void setBarcode(const QString &code);
     void toggleArchive();
     void refreshCategories();
@@ -60,6 +60,7 @@ private:
     void rebuildPacks();
     void sync(); // teks yang mengikuti satuan, untung, dan keadaan terkunci
     void clearErrors();
+    void afterPrice(); // Enter di isian harga
     bool refuse(Field *field, QWidget *editor, const Error &error);
     bool refusePrice(QLineEdit *editor, const Error &error);
     bool confirmBelowCost(const ItemDraft &draft);

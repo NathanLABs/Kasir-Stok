@@ -139,9 +139,10 @@ QWidget *ItemForm::buildForm()
     });
     connect(m_addPack, &QPushButton::clicked, this, [this] { editPack(-1); });
     // Enter pindah ke isian berikutnya, supaya scan barcode atau Enter yang tertekan tidak menyimpan.
-    const QList<QWidget *> order{m_name, m_price, m_barcode, m_low, m_save};
-    for (int i = 0; i + 1 < order.size(); ++i)
-        connect(static_cast<QLineEdit *>(order[i]), &QLineEdit::returnPressed, order[i + 1], qOverload<>(&QWidget::setFocus));
+    connect(m_name, &QLineEdit::returnPressed, m_price, qOverload<>(&QWidget::setFocus));
+    connect(m_price, &QLineEdit::returnPressed, this, &ItemForm::afterPrice);
+    connect(m_barcode, &QLineEdit::returnPressed, m_low, qOverload<>(&QWidget::setFocus));
+    connect(m_low, &QLineEdit::returnPressed, m_save, qOverload<>(&QWidget::setFocus));
     return page;
 }
 
@@ -379,7 +380,7 @@ void ItemForm::rebuildPacks()
             m_priceError->hide();
             sync();
         });
-        connect(price, &QLineEdit::returnPressed, m_barcode, qOverload<>(&QWidget::setFocus));
+        connect(price, &QLineEdit::returnPressed, this, &ItemForm::afterPrice);
         const PackRow row{{name, size, profit, price}, profit, price};
         for (int column = 0; column < row.widgets.size(); ++column)
             m_grid->addWidget(row.widgets[column], i + 2, column);
@@ -571,9 +572,20 @@ bool ItemForm::save()
     return false;
 }
 
-bool ItemForm::wantsBarcode() const
+bool ItemForm::wantsBarcode(const QString &code) const
 {
-    return isNew() || (isOpen() && m_barcode->hasFocus());
+    if (!isOpen())
+        return false;
+    if (m_barcode->hasFocus())
+        return true;
+    const auto filled = m_barcode->text().simplified();
+    return isNew() && (filled.isEmpty() || filled == code.simplified() || (m_name->text().isEmpty() && m_price->isBlank()));
+}
+
+void ItemForm::afterPrice()
+{
+    // Barcode yang sudah terisi dilewati, supaya scan barang berikutnya tidak menggantikannya.
+    (m_barcode->text().isEmpty() ? static_cast<QLineEdit *>(m_barcode) : m_low)->setFocus();
 }
 
 void ItemForm::setBarcode(const QString &code)

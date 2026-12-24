@@ -81,9 +81,11 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
         else
             m_form->clear();
         m_list->table()->select(before);
+        m_search->edit()->setFocus();
     });
     connect(m_form, &ItemForm::saved, this, [this](qint64 id, bool isNew) {
         open(id);
+        m_search->edit()->setFocus(); // scan berikutnya tidak masuk ke barcode barang ini
         toast(this, isNew ? tr("Barang disimpan. Isi stok awalnya lewat menu Stok.")
                           : tr("Barang disimpan. Harga di transaksi lama tidak ikut berubah."));
         emit stockChanged();
@@ -222,7 +224,7 @@ void ItemsScreen::scan(const QString &code)
             barcode->setText(code);
         return;
     }
-    if (m_form->wantsBarcode()) {
+    if (m_form->wantsBarcode(code)) {
         m_form->setBarcode(code);
         return;
     }

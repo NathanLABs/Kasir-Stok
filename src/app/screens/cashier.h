@@ -30,6 +30,7 @@ public:
     // false: keranjangnya tidak berubah.
     bool addUnit(qint64 itemId, qint64 unitId);
     void setCart(const Cart &cart);
+    void forgetCart(); // seluruh datanya baru saja diganti; keranjang berikutnya dibaca dari data yang baru
     const Cart &cart() const { return m_cart; }
     bool showsSale(qint64 saleId) const; // hasil transaksi ini sedang tampil, termasuk keadaan struknya
 
@@ -62,6 +63,7 @@ private:
     Cart m_cart;
     PricedCart m_priced;
     int m_highlight = -1;
+    bool m_unsaved = false; // simpanan terakhir gagal, misalnya karena disk penuh
     std::optional<qint64> m_category; // kosong: sering dibeli
     QList<qint64> m_frequent;         // dihitung waktu layarnya dibuka, supaya kotaknya tidak berpindah selama jualan
     QString m_unknownBarcode; // scan terakhir yang tidak dikenal

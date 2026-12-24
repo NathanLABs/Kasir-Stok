@@ -71,8 +71,12 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     connect(m_panel, &CartPanel::holdRequested, this, &CashierScreen::hold);
     connect(m_panel, &CartPanel::heldRequested, this, &CashierScreen::openHeld);
     connect(m_panel, &CartPanel::payRequested, this, &CashierScreen::openPayment);
-    connect(m_payment, &PaymentPanel::back, this, &CashierScreen::showCart);
-    connect(m_payment, &PaymentPanel::next, this, &CashierScreen::showCart);
+    const auto closePayment = [this] {
+        showCart();
+        ignoreSecondClick(); // tombol Ditahan ada di tempat yang sama dengan tombol Kembali
+    };
+    connect(m_payment, &PaymentPanel::back, this, closePayment);
+    connect(m_payment, &PaymentPanel::next, this, closePayment);
     connect(m_payment, &PaymentPanel::paid, this, [this] {
         apply(Cart::fresh(), -1);
         showRack(); // stok di rak ikut turun
@@ -80,6 +84,7 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     });
     connect(m_payment, &PaymentPanel::refused, this, [this](const Error &error) {
         showCart();
+        ignoreSecondClick();
         apply(m_cart, m_highlight); // tampilkan harga dan stok terbaru
         toast(this, errorText(error));
     });
@@ -160,8 +165,8 @@ void CashierScreen::refresh()
     for (const auto &item : m_context.catalog().frequent())
         m_frequent << item.id;
     showRack();
-    const auto saved = m_context.drafts().loadActive();
-    m_cart = saved.value_or(Cart::fresh());
+    if (!m_unsaved) // kalau simpanannya gagal, yang benar hanya ada di layar
+        m_cart = m_context.drafts().loadActive().value_or(Cart::fresh());
     m_highlight = -1;
     apply(m_cart, m_highlight);
     showCart();
@@ -359,6 +364,12 @@ bool CashierScreen::change(const Cart &candidate, qint64 itemId, int highlight)
     return true;
 }
 
+void CashierScreen::forgetCart()
+{
+    m_cart = Cart::fresh();
+    m_unsaved = false;
+}
+
 void CashierScreen::setCart(const Cart &cart)
 {
     apply(cart, -1);
@@ -381,7 +392,9 @@ void CashierScreen::apply(const Cart &cart, int highlight)
             toast(this, tr("Diskonnya dihapus karena belanjanya berkurang. Minta izin Pemilik lagi."));
     }
     m_highlight = highlight < m_cart.lines.size() ? highlight : int(m_cart.lines.size()) - 1;
-    if (const auto saved = m_context.drafts().saveActive(m_cart); !saved.ok())
+    const auto saved = m_context.drafts().saveActive(m_cart);
+    m_unsaved = !saved.ok();
+    if (m_unsaved)
         toast(this, errorText(saved.error()));
 
     QHash<qint64, Milli> quantities;
@@ -479,7 +492,6 @@ void CashierScreen::openPayment()
 void CashierScreen::showCart()
 {
     m_side->setCurrentWidget(m_panel);
-    ignoreSecondClick();
     m_search->edit()->setFocus();
 }
 

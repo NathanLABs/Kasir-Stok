@@ -1,5 +1,6 @@
 #include "scenes.h"
 
+#include "app/dialogs/restorebackup.h"
 #include "app/dialogs/shortcuts.h"
 #include "app/mainwindow.h"
 #include "app/receipt/receiptpainter.h"
@@ -14,6 +15,7 @@
 #include "app/screens/rack.h"
 #include "app/screens/setup.h"
 #include "app/screens/stockscreen.h"
+#include "app/startup.h"
 #include "app/ui/imagepicker.h"
 #include "app/ui/controls.h"
 #include "app/ui/pinpad.h"
@@ -302,6 +304,8 @@ void payment()
     save(window, u"bayar-tunai"_s);
     received(100000);
     save(window, u"bayar-kurang"_s);
+    received(1500000);
+    save(window, u"bayar-janggal"_s);
     method(1);
     save(window, u"bayar-qris-kosong"_s);
     method(2);
@@ -553,11 +557,38 @@ void print()
     }
 }
 
+// Pertanyaan sebelum jendela utamanya ada: datanya hilang, rusak, atau tidak bisa dibuka.
+void startup()
+{
+    const UiShop open;
+    g_shop = &open;
+    UiShop shop; // toko yang datanya akan dirusak
+    (void)shop.context->backup().runDaily({});
+    QWidget window;
+    present(window, g_options.size);
+    const auto data = shop.dir.filePath(u"KasirStok.db"_s);
+    shop.context.reset();
+
+    QFile::rename(data, data + u".simpan"_s);
+    shootDialog(window, u"buka-hilang"_s, [&] { (void)openWithRecovery(shop.dir.path(), &window); });
+    QFile::remove(data);
+    QFile::rename(data + u".simpan"_s, data);
+
+    QFile file(data);
+    if (file.open(QIODevice::ReadWrite)) {
+        file.seek(file.size() / 3);
+        file.write(QByteArray(int(file.size() / 3), '\x55'));
+        file.close();
+    }
+    shootDialog(window, u"buka-rusak"_s, [&] { (void)openWithRecovery(shop.dir.path(), &window); });
+    shootDialog(window, u"buka-gagal-pulih"_s, [&] { closeAfterLostData(&window); });
+}
+
 } // namespace
 
 QList<std::pair<QString, std::function<void()>>> scenes()
 {
-    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
 }
 
 QStringList sceneNames()

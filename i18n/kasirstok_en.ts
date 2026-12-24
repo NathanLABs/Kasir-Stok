@@ -714,6 +714,10 @@
             <translation>Start a new shop</translation>
         </message>
         <message>
+            <source>Pulihkan</source>
+            <translation>Restore</translation>
+        </message>
+        <message>
             <source>Kasir Stok tidak bisa dibuka</source>
             <translation>Kasir Stok can't open</translation>
         </message>

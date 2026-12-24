@@ -56,7 +56,7 @@ Missing askMissing(const BackupInfo &healthy, QWidget *parent, const QString &pr
         answer = Missing::StartNew;
         dialog.reject();
     });
-    dialog.addAction(Startup::tr("Pulihkan cadangan ini"));
+    dialog.addAction(Startup::tr("Pulihkan"));
     return dialog.exec() == QDialog::Accepted ? Missing::Restore : answer;
 }
 

@@ -361,12 +361,18 @@ Result<void> BackupService::restore(const QString &file)
     if (QFile::exists(current)) {
         const auto safety = write(current, freshPath(u"sebelum-pulih"_s));
         damaged = !safety.ok();
-        if (damaged && Database::probe(current).ok())
-            return giveUp(safety.error().detail); // sehat tapi tidak bisa dicadangkan, misalnya disk penuh
+        if (damaged) {
+            const auto state = Database::probe(current);
+            if (state.ok() || state.error().code == ErrorCode::DatabaseUnavailable)
+                return giveUp(safety.error().detail); // tidak rusak, hanya belum bisa dicadangkan: disk penuh, atau sedang dipegang
+        }
     }
 
     // 3. Tukar file. -wal lama harus hilang, karena isinya milik database yang lama.
-    QFile::remove(old);
+    for (const auto &leftover : {old, leftoverMark(old)}) { // tandanya tidak boleh berlaku untuk .lama yang baru
+        if (QFile::exists(leftover) && !QFile::remove(leftover))
+            return giveUp(u"sisa pemulihan sebelumnya masih dipegang program lain"_s);
+    }
     if (QFile::exists(current) && !replaceFile(current, old))
         return giveUp(u"database masih dipakai program lain"_s);
     for (const auto &suffix : {u"-wal"_s, u"-shm"_s})
@@ -394,8 +400,10 @@ Result<void> BackupService::restore(const QString &file)
         return giveUp(replaceFile(old, current) ? u"database hasil pemulihan tidak bisa dibuka"_s : u"data semula masih di .lama"_s);
     }
     // File rusaknya disimpan. Kalau sekarang belum bisa dipindahkan, recoverInterrupted() mencobanya lagi nanti.
-    if (!damaged || replaceFile(old, freshPath(u"rusak"_s)))
-        QFile::remove(old);
+    if ((!damaged || replaceFile(old, freshPath(u"rusak"_s))) && QFile::exists(old) && !QFile::remove(old)) {
+        QFile mark(leftoverMark(old));
+        (void)mark.open(QIODevice::WriteOnly);
+    }
     return {};
 }
 
@@ -403,6 +411,11 @@ bool BackupService::recoverInterrupted() const
 {
     const auto current = databasePath(), old = current + u".lama"_s;
     QFile::remove(current + u".baru"_s);
+    if (QFile::exists(leftoverMark(old))) {
+        if (!QFile::exists(old) || QFile::remove(old))
+            QFile::remove(leftoverMark(old));
+        return true;
+    }
     if (!QFile::exists(old))
         return true;
     const auto tidy = qScopeGuard([&] { // jejak dari memeriksa file lama

@@ -7,6 +7,12 @@ add_library(ksapp STATIC
   mainwindow.h mainwindow.cpp
   singleinstance.h singleinstance.cpp
   startup.h startup.cpp
+  dialogs/confirm.h dialogs/confirm.cpp
+  dialogs/discount.h dialogs/discount.cpp
+  dialogs/held.h dialogs/held.cpp
+  dialogs/ownerpin.h dialogs/ownerpin.cpp
+  dialogs/quantity.h dialogs/quantity.cpp
+  dialogs/zerostock.h dialogs/zerostock.cpp
   screens/cartpanel.h screens/cartpanel.cpp
   screens/login.h screens/login.cpp
   screens/rack.h screens/rack.cpp

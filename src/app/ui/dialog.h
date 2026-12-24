@@ -31,12 +31,15 @@ public:
 
 protected:
     virtual void submit() { accept(); }
+    bool event(QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
 
 private:
+    void fit(); // tinggi menurut isi, dan tetap di tengah jendela
+
     QVBoxLayout *m_content;
     QHBoxLayout *m_actions;
     QLabel *m_error;

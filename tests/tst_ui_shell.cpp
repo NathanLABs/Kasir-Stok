@@ -46,6 +46,36 @@ private slots:
             QVERIFY(contrast(theme::color(theme::Token::Ink), theme::categoryColor(i)) >= 4.5);
     }
 
+    void contohIsian_cukupKontras()
+    {
+        for (const bool bare : {false, true}) {
+            QLineEdit edit;
+            edit.setProperty("bare", bare);
+            edit.setPlaceholderText(u"Contoh"_s);
+            edit.show();
+            const auto shown = edit.palette().color(QPalette::PlaceholderText);
+            QCOMPARE(shown.alpha(), 255); // bukan setengah transparan
+            QVERIFY(contrast(shown, theme::color(theme::Token::White)) >= 4.5);
+        }
+    }
+
+    void dialog_tinggiMenurutIsinya()
+    {
+        QWidget window;
+        window.resize(900, 700);
+        window.show();
+        Dialog dialog(&window, u"Judul"_s);
+        dialog.addText(u"Satu kalimat pendek."_s);
+        dialog.addAction(u"Simpan"_s);
+        dialog.show();
+        const int before = dialog.height();
+        QVERIFY2(before <= dialog.layout()->totalHeightForWidth(dialog.width()), qPrintable(QString::number(before)));
+        dialog.setError(u"Kesalahan yang cukup panjang supaya memakan dua baris di dalam dialog ini, jadi dialognya bertambah tinggi."_s);
+        QTRY_VERIFY(dialog.height() > before + 20);
+        dialog.setError({});
+        QTRY_COMPARE(dialog.height(), before);
+    }
+
     void huruf_terpasang()
     {
         QCOMPARE(QApplication::font().family(), u"Plus Jakarta Sans"_s);

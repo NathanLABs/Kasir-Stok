@@ -72,3 +72,4 @@ ks_add_test(tst_performance SLOW)
 ks_add_test(tst_ui_shell APP)
 target_compile_definitions(tst_ui_shell PRIVATE KS_APP="$<TARGET_FILE:KasirStok>")
 add_dependencies(tst_ui_shell KasirStok)
+

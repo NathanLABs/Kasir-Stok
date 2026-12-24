@@ -149,10 +149,25 @@ void Dialog::showEvent(QShowEvent *event)
     if (auto *window = parentWidget() ? parentWidget()->window() : nullptr) {
         if (!m_scrim)
             m_scrim = new Scrim(window);
-        adjustSize();
-        move(window->mapToGlobal(window->rect().center()) - rect().center());
     }
+    fit();
     QDialog::showEvent(event);
+}
+
+void Dialog::fit()
+{
+    layout()->activate();
+    resize(width(), layout()->totalHeightForWidth(width()));
+    if (const auto *window = parentWidget() ? parentWidget()->window() : nullptr)
+        move(window->mapToGlobal(window->rect().center()) - rect().center());
+}
+
+bool Dialog::event(QEvent *event)
+{
+    const bool handled = QDialog::event(event);
+    if (event->type() == QEvent::LayoutRequest && isVisible())
+        fit();
+    return handled;
 }
 
 void Dialog::hideEvent(QHideEvent *event)

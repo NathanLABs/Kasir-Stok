@@ -32,6 +32,7 @@ QString styleSheet()
             background: @white; border: 2px solid @border; border-radius: 12px;
             padding: 0 11px; min-height: 38px; font-weight: 600;
             selection-background-color: @green; selection-color: @white;
+            placeholder-text-color: @placeholder;
         }
         QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus { border-color: @green; }
         QLineEdit:disabled, QComboBox:disabled { background: @disabledBack; color: @disabledText; }
@@ -75,6 +76,7 @@ QString styleSheet()
     )"_s;
     const std::pair<QLatin1StringView, Token> names[] = {
         {"@background"_L1, Token::Background},
+        {"@placeholder"_L1, Token::Placeholder},
         {"@disabledBack"_L1, Token::DisabledBack},
         {"@disabledText"_L1, Token::DisabledText},
         {"@selected"_L1, Token::Selected},

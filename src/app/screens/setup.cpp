@@ -266,7 +266,7 @@ void SetupScreen::updateSteps()
 {
     static constexpr int position[] = {0, 1, 1, 2, 3, 3, 4, 5};
     m_panel->setTitle(u"Kasir Stok"_s);
-    m_panel->setCredit(freeText() + u' ' + copyrightText());
+    m_panel->setCredit(freeText() + u'\n' + copyrightText());
     m_panel->setSteps({tr("Bahasa"), tr("Mulai"), tr("Info toko"), tr("PIN Pemilik"), tr("Kasir pertama"), tr("Printer dan QRIS")},
                       position[m_step]);
     m_next->setLabel(m_step == Printer ? tr("Selesai") : m_step == Restore ? tr("Pulihkan data ini") : tr("Lanjut"));

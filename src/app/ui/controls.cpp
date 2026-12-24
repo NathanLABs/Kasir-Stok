@@ -126,6 +126,18 @@ QSize Button::sizeHint() const
     return {width, look.height};
 }
 
+int Button::textRoom() const
+{
+    const int cap = m_keyHint.isEmpty() ? 0 : (m_kind == Kind::Go ? 12 : 8) + capSize(m_keyHint).width();
+    return qMax(0, width() - 2 * qMin(lookOf(m_kind).padding, 8) - cap - (m_locked ? 24 : 0));
+}
+
+bool Button::isElided() const
+{
+    const auto look = lookOf(m_kind);
+    return QFontMetrics(theme::font(look.pixels, look.weight)).horizontalAdvance(m_label) > textRoom();
+}
+
 void Button::paintEvent(QPaintEvent *)
 {
     const auto look = lookOf(m_kind);
@@ -200,8 +212,7 @@ void Button::paintEvent(QPaintEvent *)
     const QSize cap = m_keyHint.isEmpty() ? QSize() : capSize(m_keyHint);
     const int gap = m_kind == Kind::Go ? 12 : 8;
     const int extra = (cap.isEmpty() ? 0 : gap + cap.width()) + (m_locked ? 24 : 0);
-    const int room = width() - 2 * qMin(look.padding, 8) - extra;
-    const QString shown = metrics.elidedText(m_label, Qt::ElideRight, qMax(0, room));
+    const QString shown = metrics.elidedText(m_label, Qt::ElideRight, textRoom());
     const int textWidth = metrics.horizontalAdvance(shown);
     int x = m_kind == Kind::Link ? 0 : m_kind == Kind::Nav ? look.padding : (width() - textWidth - extra) / 2;
     if (m_locked) {

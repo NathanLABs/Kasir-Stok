@@ -28,6 +28,7 @@ public:
     void setKind(Kind kind);
     void setChipColor(const QColor &color);
     void setLocked(bool locked); // tanda gembok: perlu PIN Pemilik
+    bool isElided() const;       // tulisannya tidak muat
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override { return sizeHint(); }
@@ -37,6 +38,8 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
 
 private:
+    int textRoom() const;
+
     Kind m_kind;
     QString m_label;
     QString m_keyHint;

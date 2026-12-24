@@ -1,0 +1,580 @@
+#include "scenes.h"
+
+#include "app/dialogs/shortcuts.h"
+#include "app/mainwindow.h"
+#include "app/receipt/receiptpainter.h"
+#include "app/receipt/windowsprinting.h"
+#include "app/settings/receiptpage.h"
+#include "app/backupscheduler.h"
+#include "app/screens/cashier.h"
+#include "app/screens/history.h"
+#include "app/screens/itemform.h"
+#include "app/screens/items.h"
+#include "app/screens/login.h"
+#include "app/screens/rack.h"
+#include "app/screens/setup.h"
+#include "app/screens/stockscreen.h"
+#include "app/ui/imagepicker.h"
+#include "app/ui/controls.h"
+#include "app/ui/pinpad.h"
+#include "app/ui/rail.h"
+#include "app/ui/table.h"
+#include "app/ui/toast.h"
+#include "app/ui/welcome.h"
+#include "uisupport.h"
+
+#include <QHBoxLayout>
+#include <QPainter>
+#include <QVBoxLayout>
+
+
+using namespace ks;
+using namespace Qt::StringLiterals;
+
+namespace {
+
+SceneOptions g_options;
+const UiShop *g_shop = nullptr; // toko yang sedang dipakai adegannya
+
+void settle()
+{
+    for (int i = 0; i < 5; ++i) {
+        QCoreApplication::sendPostedEvents();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+}
+
+// Tampilkan di luar layar, lalu potret bersama dialog yang terbuka di atasnya.
+void present(QWidget &window, const QSize &size)
+{
+    window.setAttribute(Qt::WA_DontShowOnScreen);
+    window.resize(size);
+    window.show();
+    settle();
+}
+
+void save(QWidget &window, const QString &name, const QList<QWidget *> &above = {})
+{
+    settle();
+    if (g_options.look)
+        g_options.look(name, window, above, *g_shop);
+    if (g_options.folder.isEmpty())
+        return;
+    QPixmap picture = window.grab();
+    QPainter p(&picture);
+    for (auto *dialog : above)
+        p.drawPixmap(dialog->mapToGlobal(QPoint(0, 0)) - window.mapToGlobal(QPoint(0, 0)), dialog->grab());
+    p.end();
+    picture.save(g_options.folder + u'/' + name + u".png"_s);
+}
+
+void gallery()
+{
+    UiShop shop;
+    g_shop = &shop;
+    MainWindow window(*shop.context);
+    window.enter(shop.owner());
+    window.findChild<Rail *>()->setBadge(Page::Items, 6);
+    present(window, g_options.size);
+
+    auto *board = new QWidget(&window);
+    board->setGeometry(130, 20, 780, 640);
+    auto *rows = new QVBoxLayout(board);
+    const auto row = [&](std::initializer_list<QWidget *> widgets) {
+        auto *line = new QHBoxLayout;
+        for (auto *w : widgets)
+            line->addWidget(w);
+        line->addStretch();
+        rows->addLayout(line);
+    };
+    auto *go = new Button(u"Bayar"_s, nullptr, Button::Kind::Go);
+    go->setKeyHint(u"F12"_s);
+    go->setMinimumWidth(396);
+    auto *off = new Button(u"Bayar"_s, nullptr, Button::Kind::Go);
+    off->setEnabled(false);
+    off->setMinimumWidth(200);
+    row({go, off});
+    auto *hold = new Button(u"Tahan"_s);
+    hold->setKeyHint(u"F6"_s);
+    auto *locked = new Button(u"Batalkan transaksi"_s, nullptr, Button::Kind::Danger);
+    locked->setLocked(true);
+    row({hold, new Button(u"Impor"_s, nullptr, Button::Kind::White), new Button(u"Tambah barang"_s, nullptr, Button::Kind::Main), locked,
+         new Button(u"Batalkan transaksi"_s, nullptr, Button::Kind::DangerFill)});
+    auto *chosen = new Button(u"Sering dibeli"_s, nullptr, Button::Kind::Chip);
+    chosen->setChecked(true);
+    auto *sembako = new Button(u"Sembako"_s, nullptr, Button::Kind::Chip);
+    sembako->setChipColor(theme::categoryColor(0));
+    auto *minuman = new Button(u"Minuman"_s, nullptr, Button::Kind::Chip);
+    minuman->setChipColor(theme::categoryColor(1));
+    row({chosen, sembako, minuman, new Button(u"Uang pas"_s, nullptr, Button::Kind::Quick)});
+    auto *ways = new Segmented;
+    ways->setOptions({u"Tunai"_s, u"QRIS"_s, u"Transfer"_s});
+    ways->setFixedWidth(396);
+    row({ways});
+    auto *search = new SearchField(SearchField::Look::Scan, u"F2"_s);
+    search->edit()->setPlaceholderText(u"Scan barcode atau cari barang"_s);
+    search->setFixedWidth(700);
+    row({search});
+    auto *money = new MoneyEdit;
+    money->setValue(125000);
+    auto *field = new Field(u"Harga jual"_s, money);
+    auto *wrong = new Field(u"Nama barang"_s, new QLineEdit);
+    wrong->setError(u"Nama belum diisi."_s);
+    auto *combo = new QComboBox;
+    combo->addItems({u"Sembako"_s, u"Minuman"_s});
+    row({field, wrong, new Field(u"Kategori"_s, combo)});
+    auto *check = new QCheckBox(u"Kode ini sudah saya catat"_s);
+    check->setChecked(true);
+    row({check, new QCheckBox(u"Belum dicentang"_s)});
+    rows->addWidget(new PinPad);
+    board->show();
+    toast(&window, u"Stok Air mineral 600 ml tinggal 4 botol."_s);
+    save(window, u"galeri"_s);
+
+    Dialog dialog(&window, u"Batalkan transaksi 0047?"_s);
+    dialog.setAttribute(Qt::WA_DontShowOnScreen);
+    dialog.addText(u"Stok 3 barang kembali dan Rp105.000 tidak dihitung di laporan. Catatan transaksinya tetap ada."_s);
+    auto *pin = new QLineEdit;
+    pin->setProperty("size", "large");
+    dialog.addWidget(new Field(u"PIN Pemilik"_s, pin));
+    dialog.addAction(u"Batalkan transaksi"_s, Button::Kind::DangerFill);
+    dialog.show();
+    save(window, u"dialog"_s, {&dialog});
+}
+
+void setup()
+{
+    QTemporaryDir prepared;
+    QImage qr(600, 600, QImage::Format_RGB32);
+    qr.fill(Qt::white);
+    QPainter p(&qr);
+    for (int i = 0; i < 400; ++i)
+        p.fillRect((i * 37 % 20) * 30, (i * 53 % 20) * 30, 30, 30, i % 2 ? Qt::black : Qt::white);
+    p.end();
+    qr.save(prepared.filePath(u"qris.png"_s));
+    qputenv("KASIRSTOK_PREPARATION_DIR", prepared.path().toUtf8());
+    UiShop source;
+    source.clock->t = at("2026-12-23T14:10:00");
+    const auto backup = source.context->backup().backupTo(source.dir.filePath(u"m"_s)).value();
+
+    UiShop shop(UiShop::Fill::Nothing);
+    g_shop = &shop;
+    MainWindow window(*shop.context);
+    window.start();
+    present(window, g_options.size);
+    window.findChild<Welcome *>()->hide();
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    const auto type = [&](const char *name, const QString &text) { find<QLineEdit>(&window, QString::fromLatin1(name))->setText(text); };
+    save(window, u"setup-1-bahasa"_s);
+    press(uiLanguage() == u"en"_s ? "setup.language.en" : "setup.language.id");
+    save(window, u"setup-2-mulai"_s);
+    press("setup.restore");
+    window.findChild<SetupScreen *>()->chooseBackup(backup);
+    save(window, u"setup-2-pulihkan"_s);
+    press("setup.back");
+    press("setup.new");
+    type("setup.shopName", u"Toko Berkah"_s);
+    save(window, u"setup-3-toko"_s);
+    press("setup.next");
+    type("setup.ownerName", u"Bu Siti"_s);
+    type("setup.pin", u"1234"_s);
+    type("setup.pinAgain", u"1235"_s);
+    press("setup.next");
+    save(window, u"setup-4-pin"_s);
+    type("setup.pinAgain", u"1234"_s);
+    press("setup.next");
+    save(window, u"setup-5-kode"_s);
+    find<QCheckBox>(&window, u"setup.codeNoted"_s)->setChecked(true);
+    press("setup.next");
+    save(window, u"setup-6-kasir"_s);
+    press("setup.skip");
+    save(window, u"setup-7-printer"_s);
+}
+
+void login()
+{
+    UiShop shop(UiShop::Fill::People);
+    g_shop = &shop;
+    (void)shop.context->auth().addCashier(u"Dewi"_s, u"1111"_s, shop.context->actor());
+    MainWindow window(*shop.context);
+    window.start();
+    present(window, g_options.size);
+    window.findChild<Welcome *>()->hide();
+    auto *pad = window.findChild<LoginScreen *>()->findChild<PinPad *>();
+    QTest::keyClicks(pad, u"00000"_s);
+    QTest::keyClick(pad, Qt::Key_Return);
+    QTest::keyClicks(pad, u"12"_s);
+    save(window, u"login"_s);
+}
+
+// Beberapa penjualan supaya "Sering dibeli" berurutan seperti di mockup.
+void sellSome(UiShop &shop)
+{
+    const char *order[] = {"beras", "telur", "gula", "minyak", "mi", "teh", "kopi", "air", "gas", "galon", "kerupuk", "wafer",
+                           "sabun", "deterjen", "korek", "susu"};
+    auto &c = *shop.context;
+    for (int i = 0; i < 16; ++i) {
+        for (int k = 0; k < (16 - i) / 5 + 1; ++k) {
+            Cart cart = Cart::fresh();
+            const auto item = shop.item(order[i]);
+            cart.lines << CartLine{item.id, item.base().id, 1000};
+            const auto total = c.sales().price(cart).total;
+            if (item.stockQty > 1000)
+                (void)c.sales().finalize(cart, {PayMethod::Cash, total}, {total}, c.actor());
+        }
+    }
+}
+
+Cart mockCart(const UiShop &shop)
+{
+    Cart cart = Cart::fresh();
+    for (const auto &[key, qty] : {std::pair{"mi", 5000}, std::pair{"telur", 500}, std::pair{"beras", 2000}, std::pair{"minyak", 1000},
+                                   std::pair{"gula", 1000}, std::pair{"kopi", 1000}, std::pair{"teh", 2000}})
+        cart.lines << CartLine{shop.id(key), shop.item(key).base().id, qty};
+    cart.discount = 2000;
+    return cart;
+}
+
+// Buka dialog, potret, lalu tutup.
+void shootDialog(QWidget &window, const QString &name, const std::function<void()> &open,
+                 const std::function<void(Dialog *)> &prepare = {})
+{
+    whenDialog([&, name](Dialog *d) {
+        if (prepare)
+            prepare(d);
+        save(window, name, {d});
+        d->reject();
+    });
+    open();
+}
+
+void cashier()
+{
+    UiShop shop;
+    g_shop = &shop;
+    sellSome(shop);
+    MainWindow window(*shop.context);
+    window.enter(shop.cashier());
+    present(window, g_options.size);
+    auto *screen = window.findChild<CashierScreen *>();
+    save(window, u"kasir-kosong"_s);
+    auto cart = mockCart(shop);
+    const auto last = cart.lines.takeLast();
+    screen->setCart(cart);
+    screen->addUnit(last.itemId, last.unitId);
+    screen->addUnit(last.itemId, last.unitId);
+    save(window, u"kasir"_s);
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    shootDialog(window, u"kasir-berat"_s, [&] { press("cart.qty.1"); });
+    shootDialog(window, u"kasir-banyaknya"_s, [&] { press("cart.qty.0"); });
+    shootDialog(window, u"kasir-habis"_s, [&] { screen->addUnit(shop.id("es"), shop.item("es").base().id); });
+    shootDialog(window, u"kasir-diskon"_s, [&] { press("cart.discount"); },
+                [](Dialog *d) { find<MoneyEdit>(d, u"disc.value"_s)->setValue(10000); });
+    (void)shop.context->drafts().hold(mockCart(shop), u"Bu Ani"_s);
+    (void)shop.context->drafts().hold(mockCart(shop), {});
+    shootDialog(window, u"kasir-ditahan"_s, [&] { press("cart.held"); });
+    find<QLineEdit>(&window, u"cashier.search"_s)->setText(u"kecap"_s);
+    save(window, u"kasir-tidakada"_s);
+    screen->scan(u"8991234567890"_s);
+    save(window, u"kasir-tidakdikenal"_s);
+    shootDialog(window, u"kasir-pintasan"_s, [&] { showShortcuts(screen); });
+    window.enter(shop.owner());
+    screen->scan(u"8991234567890"_s);
+    save(window, u"kasir-tidakdikenal-pemilik"_s);
+}
+
+void payment()
+{
+    UiShop shop;
+    g_shop = &shop;
+    sellSome(shop);
+    MainWindow window(*shop.context);
+    window.enter(shop.cashier());
+    present(window, g_options.size);
+    auto *screen = window.findChild<CashierScreen *>();
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    const auto method = [&](int index) { find<Segmented>(&window, u"pay.method"_s)->button(index)->click(); };
+    const auto received = [&](Rupiah value) { find<MoneyEdit>(&window, u"pay.received"_s)->setValue(value); };
+    screen->setCart(mockCart(shop));
+    press("cart.pay");
+    save(window, u"bayar-pas"_s);
+    received(150000);
+    save(window, u"bayar-tunai"_s);
+    received(100000);
+    save(window, u"bayar-kurang"_s);
+    method(1);
+    save(window, u"bayar-qris-kosong"_s);
+    method(2);
+    save(window, u"bayar-transfer"_s);
+    press("pay.back");
+
+    QImage picture(700, 990, QImage::Format_RGB32); // contoh gambar, bukan QRIS sungguhan
+    picture.fill(Qt::white);
+    QPainter p(&picture);
+    p.fillRect(0, 0, 700, 130, QColor(u"#1e6148"_s));
+    for (int y = 0; y < 29; ++y) {
+        for (int x = 0; x < 29; ++x) {
+            if ((x * 7 + y * 13 + x * y) % 3 == 0)
+                p.fillRect(60 + x * 20, 220 + y * 20, 20, 20, Qt::black);
+        }
+    }
+    p.end();
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    picture.save(&buffer, "PNG");
+    (void)shop.context->settings().setAsset(AssetKey::Qris, png);
+    press("cart.pay");
+    method(1);
+    save(window, u"bayar-qris"_s);
+    press("pay.finish");
+    save(window, u"selesai-qris"_s);
+    QTest::qWait(650);
+    press("done.new");
+    screen->setCart(mockCart(shop));
+    press("cart.pay");
+    received(150000);
+    press("pay.finish");
+    save(window, u"selesai-tunai"_s);
+
+    (void)shop.context->settings().setReceipt({u"POS-58"_s, 58, true});
+    for (const bool broken : {false, true}) {
+        QTest::qWait(650);
+        press("done.new");
+        shop.printError = broken ? std::optional(Error{ErrorCode::PrintFailed}) : std::nullopt;
+        screen->setCart(mockCart(shop));
+        press("cart.pay");
+        received(150000);
+        if (!broken)
+            save(window, u"bayar-cetak"_s);
+        press("pay.finish");
+        QTest::qWait(100);
+        save(window, broken ? u"selesai-gagalcetak"_s : u"selesai-tercetak"_s);
+    }
+}
+
+// Hari yang sama dengan mockup: transaksi 0037 sampai 0047, dan 0044 dibatalkan.
+void history()
+{
+    UiShop shop;
+    g_shop = &shop;
+    const auto sell = [&](const QTime &time, std::initializer_list<std::pair<const char *, Milli>> items, PayMethod method, Rupiah discount = 0) {
+        shop.clock->t = QDateTime({2026, 12, 23}, time);
+        Cart cart = Cart::fresh();
+        for (const auto &[key, qty] : items)
+            cart.lines << CartLine{shop.id(key), shop.item(key).base().id, qty};
+        cart.discount = discount;
+        const auto total = shop.context->sales().price(cart).total;
+        const auto sold = shop.context->sales().finalize(cart, {method, method == PayMethod::Cash ? (total + 49'999) / 50'000 * 50'000 : 0}, {total},
+                                                         {shop.cashier().id});
+        return sold.ok() ? sold.value().saleId : 0;
+    };
+    for (int i = 0; i < 36; ++i)
+        sell({8, i}, {{"mi", 1000}}, PayMethod::Cash);
+    sell({10, 48}, {{"kerupuk", 2000}, {"susu", 2000}}, PayMethod::Cash);
+    sell({11, 2}, {{"gula", 1000}, {"tepung", 1000}}, PayMethod::Cash);
+    sell({11, 30}, {{"susu", 6000}, {"biskuit", 1000}}, PayMethod::Qris);
+    sell({11, 47}, {{"sabun", 1000}, {"kopi", 1000}}, PayMethod::Cash);
+    sell({12, 12}, {{"teh", 3000}, {"kerupuk", 5000}, {"wafer", 2000}}, PayMethod::Cash);
+    sell({12, 31}, {{"beras", 10000}, {"minyak", 2000}}, PayMethod::Transfer);
+    sell({12, 55}, {{"mi", 10000}, {"kopi", 1000}}, PayMethod::Cash);
+    const auto wrong = sell({13, 20}, {{"deterjen", 1000}, {"sabun", 3000}}, PayMethod::Cash);
+    shop.clock->t = QDateTime({2026, 12, 23}, {13, 26});
+    (void)shop.context->sales().voidSale(wrong, VoidReason::WrongItem, {}, PayMethod::Cash, {shop.cashier().id, shop.owner().id});
+    sell({13, 41}, {{"beras", 5000}, {"gula", 2000}}, PayMethod::Cash);
+    sell({13, 58}, {{"gas", 1000}, {"galon", 2000}}, PayMethod::Qris);
+    sell({14, 7}, {{"beras", 3000}, {"minyak", 2000}, {"mi", 5000}}, PayMethod::Cash, 1500);
+
+    MainWindow window(*shop.context);
+    window.enter(shop.cashier());
+    present(window, g_options.size);
+    window.go(Page::History);
+    save(window, u"riwayat"_s);
+    find<Segmented>(&window, u"history.paper"_s)->button(1)->click();
+    save(window, u"riwayat-80"_s);
+    find<DataTable>(&window, u"history.table"_s)->select(wrong);
+    find<QLineEdit>(&window, u"history.search"_s)->setText(u"00"_s);
+    save(window, u"riwayat-batal"_s);
+    find<DataTable>(&window, u"history.table"_s)->select(wrong + 3);
+    find<QLineEdit>(&window, u"history.search"_s)->clear();
+    shootDialog(window, u"riwayat-batalkan"_s, [&] { find<Button>(&window, u"history.void"_s)->click(); });
+    shootDialog(window, u"riwayat-tanggal"_s, [&] { find<Button>(&window, u"history.pick"_s)->click(); });
+    window.enter(shop.owner());
+    window.go(Page::History);
+    find<QLineEdit>(&window, u"history.search"_s)->setText(u"kecap"_s);
+    save(window, u"riwayat-tidakada"_s);
+}
+
+void items()
+{
+    UiShop shop;
+    g_shop = &shop;
+    MainWindow window(*shop.context);
+    window.enter(shop.owner());
+    present(window, g_options.size);
+    window.go(Page::Items);
+    auto *form = window.findChild<ItemForm *>();
+    save(window, u"barang-awal"_s);
+    form->edit(shop.id("mi"));
+    find<DataTable>(&window, u"items.table"_s)->select(shop.id("mi"));
+    save(window, u"barang"_s);
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    shootDialog(window, u"barang-kemasan"_s, [&] { press("form.pack.1"); });
+    find<QLineEdit>(&window, u"form.name"_s)->setText(u"Mi goreng jumbo"_s);
+    shootDialog(window, u"barang-belumsimpan"_s, [&] { window.go(Page::Cashier); });
+    form->edit(shop.id("telur"));
+    find<QLineEdit>(&window, u"form.price"_s)->clear();
+    press("form.save");
+    save(window, u"barang-timbangan"_s);
+    form->clear();
+    press("items.new");
+    save(window, u"barang-baru"_s);
+    shootDialog(window, u"barang-kategori"_s, [&] { press("items.categories"); });
+    form->clear();
+    form->edit(shop.id("minyak"));
+    press("items.filter.1");
+    save(window, u"barang-menipis"_s);
+}
+
+void stock()
+{
+    UiShop shop;
+    g_shop = &shop;
+    sellSome(shop);
+    MainWindow window(*shop.context);
+    window.enter(shop.owner());
+    present(window, g_options.size);
+    window.go(Page::Stock);
+    auto *screen = window.findChild<StockScreen *>();
+    save(window, u"stok-awal"_s);
+    const auto edit = [&](const char *name, const QString &text) { find<QLineEdit>(&window, QString::fromLatin1(name))->setText(text); };
+    edit("stock.search", u"mi"_s);
+    save(window, u"stok-cari"_s);
+    screen->scan(shop.item("mi").units[1].barcode);
+    edit("stock.qty", u"2"_s);
+    edit("stock.cost", u"248.000"_s);
+    save(window, u"stok-masuk"_s);
+    edit("stock.cost", u"500.000"_s);
+    find<Button>(&window, u"stock.save"_s)->click();
+    find<Segmented>(&window, u"stock.mode"_s)->button(1)->click();
+    screen->scan(shop.item("sabun").base().barcode);
+    edit("stock.actual", u"15"_s);
+    save(window, u"stok-koreksi"_s);
+    find<Button>(&window, u"stock.save"_s)->click();
+    find<Segmented>(&window, u"stock.mode"_s)->button(2)->click();
+    settle();
+    save(window, u"stok-riwayat"_s);
+    find<Segmented>(&window, u"stock.mode"_s)->button(0)->click();
+    screen->scan(shop.item("wafer").base().barcode);
+    edit("stock.qty", u"10"_s);
+    edit("stock.cost", u"30.000"_s);
+    save(window, u"stok-peringatan"_s);
+}
+
+void settingsPages()
+{
+    UiShop shop;
+    g_shop = &shop;
+    MainWindow window(*shop.context);
+    shop.context->user.reset();
+    window.start();
+    present(window, g_options.size);
+    save(window, u"pembuka"_s);
+    window.findChild<Welcome *>()->hide();
+    save(window, u"masuk"_s);
+    window.enter(shop.owner());
+    window.findChild<ReceiptPage *>()->setPrinterList([] { return QStringList{u"POS-58"_s}; });
+    (void)shop.context->settings().setReceipt({u"POS-58"_s, 58, true});
+    shop.context->scheduler().run();
+    shop.context->scheduler().waitIdle();
+    window.go(Page::Settings);
+    const char *names[] = {"toko", "struk", "kasir", "pengguna", "cadangan", "bahasa", "tentang"};
+    for (int i = 0; i < 7; ++i) {
+        find<Button>(&window, u"settings.nav.%1"_s.arg(i))->click();
+        save(window, u"atur-"_s + QString::fromLatin1(names[i]));
+    }
+}
+
+Receipt longReceipt()
+{
+    auto r = sampleReceipt();
+    r.lines << ReceiptLine{u"Minuman serbuk rasa jeruk isi 10 sachet"_s, u"renceng"_s, 2000, 11500, 23000}
+            << ReceiptLine{u"Telur ayam"_s, u"kg"_s, 250, 30000, 7500};
+    r.copy = true;
+    r.voidedAt = r.at.addSecs(1200);
+    return r;
+}
+
+void save(const Receipt &receipt, int paper, qreal dots, bool smooth, const QString &name)
+{
+    const ReceiptPainter painter(receipt, paper);
+    QImage image((painter.sizeMm() * dots).toSize(), QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QPainter p(&image);
+    p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing | QPainter::SmoothPixmapTransform, smooth);
+    painter.paint(p, dots);
+    p.end();
+    image.save(g_options.folder + u'/' + name + u".png"_s);
+}
+
+void receipts()
+{
+    auto withLogo = sampleReceipt();
+    QImage logo(260, 160, QImage::Format_ARGB32);
+    logo.fill(Qt::transparent);
+    QPainter p(&logo);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setBrush(QColor(u"#1e6148"_s));
+    p.drawRoundedRect(20, 20, 220, 120, 30, 30);
+    p.setPen(QColor(u"#fae3a0"_s));
+    p.setFont(theme::font(64, 800));
+    p.drawText(logo.rect(), Qt::AlignCenter, u"TB"_s);
+    p.end();
+    QBuffer buffer(&withLogo.logo);
+    buffer.open(QIODevice::WriteOnly);
+    logo.save(&buffer, "PNG");
+    buffer.close();
+    for (const int paper : {58, 80}) {
+        save(withLogo, paper, 203 / 25.4, false, u"struk-%1"_s.arg(paper));
+        save(longReceipt(), paper, 203 / 25.4, false, u"struk-batal-%1"_s.arg(paper));
+        save(withLogo, paper, 4.7, true, u"struk-layar-%1"_s.arg(paper));
+        (void)saveReceiptPdf(withLogo, paper, g_options.folder + u"/struk-%1.pdf"_s.arg(paper));
+    }
+}
+
+// Lewat driver Windows sungguhan, ke berkas. Hanya kalau diminta.
+void print()
+{
+    for (const int paper : {58, 80}) {
+        const auto path = QDir::toNativeSeparators(QFileInfo(g_options.folder).absoluteFilePath() + u"/cetak-%1.pdf"_s.arg(paper));
+        const auto error = printOnWindows(ReceiptPainter(longReceipt(), paper), u"Microsoft Print to PDF"_s, path);
+        if (error)
+            qWarning("%s: %s", qPrintable(path), qPrintable(errorText(*error) + u' ' + error->detail));
+    }
+}
+
+} // namespace
+
+QList<std::pair<QString, std::function<void()>>> scenes()
+{
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+}
+
+QStringList sceneNames()
+{
+    QStringList names;
+    for (const auto &[name, scene] : scenes()) {
+        if (name != u"cetak"_s)
+            names << name;
+    }
+    return names;
+}
+
+void runScene(const QString &name, const SceneOptions &options)
+{
+    g_options = options;
+    for (const auto &[other, scene] : scenes()) {
+        if (other == name)
+            scene();
+    }
+}

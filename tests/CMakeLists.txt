@@ -72,6 +72,8 @@ add_dependencies(tst_crash crash_writer)
 
 ks_add_test(tst_performance SLOW)
 
+# Semua layar dan dialog, untuk dipotret (screens) dan diperiksa tata letaknya (tst_ui_layout).
+add_library(ksscenes STATIC scenes.h scenes.cpp)
 target_link_libraries(ksscenes PUBLIC kstest_ui)
 target_precompile_headers(ksscenes REUSE_FROM kstest_ui)
 add_executable(screens screens.cpp)
@@ -100,4 +102,7 @@ ks_add_test(tst_welcome APP)
 ks_add_test(tst_i18n)
 target_compile_definitions(tst_i18n PRIVATE KS_LUPDATE="${KS_QT_BIN}/lupdate.exe")
 # Tiap bagian memakai satu perbesaran layar dan satu bahasa, dan berjalan bersamaan.
+ks_add_test(tst_ui_layout APP PARTS id:1 id:1.5 id:2 en:1 en:1.5 en:2)
+target_link_libraries(tst_ui_layout PRIVATE ksscenes)
+target_compile_definitions(tst_ui_layout PRIVATE KS_SCREENS="${CMAKE_BINARY_DIR}/screens")
 

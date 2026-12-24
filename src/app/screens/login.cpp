@@ -130,7 +130,7 @@ void LoginScreen::refresh()
         m_buttons << std::pair(user, button);
     }
     m_panel->setTitle(m_context.settings().shop().name, uiDate(m_context.clock().now().date()));
-    m_panel->setCredit(freeText() + u' ' + copyrightText());
+    m_panel->setCredit(freeText() + u'\n' + copyrightText());
     const bool stillThere = std::any_of(m_buttons.begin(), m_buttons.end(), [&](const auto &b) { return b.first.id == old; });
     if (!m_buttons.isEmpty())
         select(stillThere ? old : m_buttons.first().first.id);

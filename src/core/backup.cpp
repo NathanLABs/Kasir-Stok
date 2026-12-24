@@ -200,6 +200,7 @@ Result<BackupInfo> BackupService::inspect(const QString &file) const
     info.itemCount = probed.value().itemCount;
     if (probed.value().lastSaleAt)
         info.lastSale = fromStored(*probed.value().lastSaleAt);
+    info.history = probed.value().history;
     info.madeAt = probed.value().madeAt ? fromStored(*probed.value().madeAt) : QFileInfo(file).lastModified();
     return info;
 }
@@ -218,11 +219,17 @@ QList<BackupInfo> BackupService::daily() const
 
 std::optional<BackupInfo> BackupService::latestHealthy() const
 {
+    // Tanggal yang belum terjadi berarti jam komputernya pernah salah, atau sedang salah sekarang, misalnya karena
+    // baterainya habis. Yang seperti itu dibandingkan menurut isinya.
+    const auto limit = dailyName(dayKey(m_clock.now()));
+    std::optional<BackupInfo> best;
     for (const auto &candidate : daily()) {
-        if (const auto info = inspect(candidate.path); info.ok())
-            return info.value();
+        if (best && QFileInfo(candidate.path).fileName() <= limit)
+            continue;
+        if (const auto info = inspect(candidate.path); info.ok() && (!best || info.value().history > best->history))
+            best = info.value();
     }
-    return {};
+    return best;
 }
 
 Result<void> BackupService::setAsideDaily()

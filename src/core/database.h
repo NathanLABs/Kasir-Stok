@@ -30,6 +30,7 @@ struct DatabaseInfo
     bool hasOwner = false; // salah: toko kosong yang pengaturan awalnya belum selesai
     std::optional<qint64> lastSaleAt;
     std::optional<qint64> madeAt; // hanya ada di file cadangan
+    qint64 history = 0;           // bertambah setiap kali datanya berubah; untuk membandingkan dua cadangan
 };
 
 // Satu sambungan ke database toko. Dipakai dari satu utas saja.

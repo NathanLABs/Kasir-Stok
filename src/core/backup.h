@@ -14,6 +14,7 @@ struct BackupInfo
     int schemaVersion = 0;
     int itemCount = 0;
     std::optional<QDateTime> lastSale;
+    qint64 history = 0; // lihat DatabaseInfo
 };
 
 struct BackupOutcome
@@ -47,6 +48,7 @@ public:
 
     Result<BackupInfo> inspect(const QString &file) const; // memeriksa seluruh isi file tanpa mengubahnya
     QList<BackupInfo> daily() const;                       // terbaru dulu; hanya path dan madeAt
+    // Cadangan harian terbaru yang utuh. Kalau tanggalnya tidak bisa dipercaya, yang isinya paling lengkap.
     std::optional<BackupInfo> latestHealthy() const;
     // Beri nama lain untuk semua cadangan harian, supaya toko baru di komputer yang sama tidak menimpanya.
     Result<void> setAsideDaily();

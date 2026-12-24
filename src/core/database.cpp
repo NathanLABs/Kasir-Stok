@@ -207,7 +207,7 @@ Result<DatabaseInfo> Database::probe(const QString &path)
         const bool foreign = (raw.error().nativeErrorCode().toInt() & 0xff) == kNotADatabase;
         return {foreign ? ErrorCode::NotKasirStok : classify(raw.error()), {}, raw.error().text()};
     };
-    QVariant applicationId, version, health, items, owners, lastSale, made;
+    QVariant applicationId, version, health, items, owners, lastSale, made, history;
     if (!raw.read(u"PRAGMA application_id"_s, applicationId) || !raw.read(u"PRAGMA user_version"_s, version))
         return failed();
     if (applicationId.toInt() != kApplicationId)
@@ -221,9 +221,12 @@ Result<DatabaseInfo> Database::probe(const QString &path)
     if (!raw.read(u"SELECT count(*) FROM items WHERE archived = 0"_s, items)
         || !raw.read(u"SELECT count(*) FROM users WHERE role = 1"_s, owners)
         || !raw.read(u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s, lastSale)
-        || !raw.read(u"SELECT value FROM settings WHERE key = 'backup.made'"_s, made))
+        || !raw.read(u"SELECT value FROM settings WHERE key = 'backup.made'"_s, made)
+        || !raw.read(u"SELECT (SELECT ifnull(max(id), 0) FROM stock_moves) + (SELECT ifnull(max(id), 0) FROM audit_log)"
+                     " + (SELECT ifnull(max(id), 0) FROM items)"_s,
+                     history))
         return failed();
-    return DatabaseInfo{version.toInt(), items.toInt(), owners.toInt() > 0, number(lastSale), number(made)};
+    return DatabaseInfo{version.toInt(), items.toInt(), owners.toInt() > 0, number(lastSale), number(made), history.toLongLong()};
 }
 
 Result<void> Database::snapshot(const QString &from, const QString &to, qint64 madeAt, bool keepSource)

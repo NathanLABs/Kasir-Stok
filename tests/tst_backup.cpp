@@ -616,6 +616,28 @@ private slots:
         QCOMPARE(shop.backup.latestHealthy()->path, shop.folder() + u"/KasirStok_2026-12-23.db"_s);
     }
 
+    // Baterai jamnya habis: tiap pagi komputernya kembali ke tanggal yang sama, jadi cadangan tanggal itu sudah lama basi.
+    void jamKembaliKeTanggalLama_cadanganBasiTidakDitawarkan()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const QDateTime reset({2015, 1, 1}, {0, 1});
+        shop.clock.t = reset;
+        QVERIFY(shop.backup.runDaily({}).ok());
+        shop.clock.t = QDateTime({2031, 1, 1}, {8, 0}); // jamnya juga pernah terlalu maju
+        QVERIFY(shop.backup.runDaily({}).ok());
+        QStringList real;
+        for (int day = 23; day <= 25; ++day) {
+            shop.clock.t = QDateTime({2026, 12, day}, {20, 0});
+            shop.sell(shop.cart({{"mi", 1000}}));
+            real << shop.backup.runDaily({}).value().path;
+        }
+        shop.clock.t = reset.addSecs(60);
+        QCOMPARE(shop.backup.latestHealthy()->path, real.last());
+        spoil(real.last());
+        QCOMPARE(shop.backup.latestHealthy()->path, real[1]);
+    }
+
     void cadangkan_selagiAplikasiMenulis()
     {
         BackupShop shop;

@@ -31,6 +31,7 @@ struct DatabaseInfo
     std::optional<qint64> lastSaleAt;
     std::optional<qint64> madeAt; // hanya ada di file cadangan
     qint64 history = 0;           // bertambah setiap kali datanya berubah; untuk membandingkan dua cadangan
+    QString shopName;
 };
 
 // Satu sambungan ke database toko. Dipakai dari satu utas saja.
@@ -45,6 +46,11 @@ public:
 
     // Periksa seluruh isi file tanpa mengubahnya.
     static Result<DatabaseInfo> probe(const QString &path);
+    // Seperti DatabaseInfo::history, tanpa memeriksa isi filenya, jadi cepat. Kosong kalau tidak bisa dibaca.
+    static std::optional<qint64> history(const QString &path);
+    // Benar kalau newer adalah lanjutan dari older: barang dan perubahan stok terakhir di older ada juga di sana.
+    static bool continues(const QString &older, const QString &newer);
+
     // Salinan utuh ke file baru, walau database sedang dipakai sambungan lain atau belum sempat ditutup. Tanpa keepSource,
     // -wal yang tertinggal sekalian digabung ke sumbernya; dengan keepSource, sumbernya hanya dibaca.
     static Result<void> snapshot(const QString &from, const QString &to, qint64 madeAt, bool keepSource = false);

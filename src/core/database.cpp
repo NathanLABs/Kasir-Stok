@@ -37,6 +37,10 @@ QStringList statements(const QString &sql)
 
 constexpr int kNotADatabase = 26;
 
+const auto kReadOnly = u"QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=5000"_s;
+const auto kHistory = u"SELECT (SELECT ifnull(max(id), 0) FROM stock_moves) + (SELECT ifnull(max(id), 0) FROM audit_log)"
+                       " + (SELECT ifnull(max(id), 0) FROM items)"_s;
+
 ErrorCode classify(const QSqlError &error)
 {
     constexpr int kCorrupt = 11;
@@ -199,7 +203,7 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
 
 Result<DatabaseInfo> Database::probe(const QString &path)
 {
-    RawConnection raw(path, u"QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=5000"_s);
+    RawConnection raw(path, kReadOnly);
     if (!raw.isOpen())
         return {ErrorCode::DatabaseUnavailable, {}, raw.error().text()};
     const auto failed = [&]() -> Error {
@@ -207,7 +211,7 @@ Result<DatabaseInfo> Database::probe(const QString &path)
         const bool foreign = (raw.error().nativeErrorCode().toInt() & 0xff) == kNotADatabase;
         return {foreign ? ErrorCode::NotKasirStok : classify(raw.error()), {}, raw.error().text()};
     };
-    QVariant applicationId, version, health, items, owners, lastSale, made, history;
+    QVariant applicationId, version, health, items, owners, lastSale, made, history, shop;
     if (!raw.read(u"PRAGMA application_id"_s, applicationId) || !raw.read(u"PRAGMA user_version"_s, version))
         return failed();
     if (applicationId.toInt() != kApplicationId)
@@ -222,17 +226,47 @@ Result<DatabaseInfo> Database::probe(const QString &path)
         || !raw.read(u"SELECT count(*) FROM users WHERE role = 1"_s, owners)
         || !raw.read(u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s, lastSale)
         || !raw.read(u"SELECT value FROM settings WHERE key = 'backup.made'"_s, made)
-        || !raw.read(u"SELECT (SELECT ifnull(max(id), 0) FROM stock_moves) + (SELECT ifnull(max(id), 0) FROM audit_log)"
-                     " + (SELECT ifnull(max(id), 0) FROM items)"_s,
-                     history))
+        || !raw.read(kHistory, history) || !raw.read(u"SELECT value FROM settings WHERE key = 'shop.name'"_s, shop))
         return failed();
-    return DatabaseInfo{version.toInt(), items.toInt(), owners.toInt() > 0, number(lastSale), number(made), history.toLongLong()};
+    return DatabaseInfo{version.toInt(), items.toInt(), owners.toInt() > 0, number(lastSale), number(made), history.toLongLong(), shop.toString()};
+}
+
+std::optional<qint64> Database::history(const QString &path)
+{
+    RawConnection raw(path, kReadOnly);
+    QVariant value;
+    return raw.isOpen() && raw.read(kHistory, value) ? number(value) : std::nullopt;
+}
+
+bool Database::continues(const QString &older, const QString &newer)
+{
+    RawConnection a(older, kReadOnly), b(newer, kReadOnly);
+    if (!a.isOpen() || !b.isOpen())
+        return false;
+    // Barisnya tidak pernah dihapus, dan nomor beserta waktunya tidak pernah diubah. Keduanya hanya cocok kalau memang
+    // baris yang sama.
+    struct Row
+    {
+        QString last, time, find;
+    };
+    for (const auto &[last, time, find] :
+         {Row{u"SELECT max(id) FROM stock_moves"_s, u"SELECT at FROM stock_moves WHERE id = ?"_s, u"SELECT 1 FROM stock_moves WHERE id = ? AND at = ?"_s},
+          Row{u"SELECT max(id) FROM items"_s, u"SELECT created_at FROM items WHERE id = ?"_s, u"SELECT 1 FROM items WHERE id = ? AND created_at = ?"_s}}) {
+        QVariant id, when, found;
+        if (!a.read(last, id))
+            return false;
+        if (id.isNull())
+            continue; // belum ada isinya
+        if (!a.read(time, when, {id}) || !b.read(find, found, {id, when}) || found.isNull())
+            return false;
+    }
+    return true;
 }
 
 Result<void> Database::snapshot(const QString &from, const QString &to, qint64 madeAt, bool keepSource)
 {
     {
-        RawConnection source(from, (keepSource ? u"QSQLITE_OPEN_READONLY;"_s : QString()) + u"QSQLITE_BUSY_TIMEOUT=5000"_s);
+        RawConnection source(from, keepSource ? kReadOnly : u"QSQLITE_BUSY_TIMEOUT=5000"_s);
         if (!source.isOpen() || !source.run(u"VACUUM INTO ?"_s, {to}))
             return {classify(source.error()), {}, source.error().text()};
     }

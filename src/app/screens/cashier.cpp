@@ -86,7 +86,6 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     });
     connect(m_payment, &PaymentPanel::refused, this, [this](const Error &error) {
         showCart();
-        ignoreSecondClick();
         apply(m_cart, m_highlight); // tampilkan harga dan stok terbaru
         toast(this, errorText(error));
     });
@@ -504,7 +503,6 @@ void CashierScreen::openPayment()
         return;
     }
     m_side->setCurrentWidget(m_payment);
-    ignoreSecondClick(); // tombol Terima uang ada di tempat yang sama dengan tombol Bayar
     m_payment->start(m_cart, m_priced.total);
 }
 
@@ -518,7 +516,7 @@ void CashierScreen::hold()
 {
     if (m_cart.lines.isEmpty())
         return;
-    const auto label = askHoldLabel(this);
+    const auto label = askHoldLabel(this, m_cart.label); // yang pernah ditahan sudah punya nama
     if (!label)
         return;
     if (const auto held = m_context.drafts().hold(m_cart, *label); !held.ok()) {
@@ -526,6 +524,7 @@ void CashierScreen::hold()
         return;
     }
     apply(Cart::fresh(), -1);
+    m_search->edit()->clear();
     toast(this, tr("Transaksi ditahan. Buka lagi lewat tombol Ditahan."));
     m_search->edit()->setFocus();
 }

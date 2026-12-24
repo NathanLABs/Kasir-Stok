@@ -89,12 +89,14 @@ private:
 
 } // namespace
 
-std::optional<QString> askHoldLabel(QWidget *parent)
+std::optional<QString> askHoldLabel(QWidget *parent, const QString &previous)
 {
     Dialog dialog(parent, HeldDialog::labelPrompt());
     auto *label = new QLineEdit;
     label->setObjectName(u"hold.label"_s);
     label->setMaxLength(40);
+    label->setText(previous);
+    label->selectAll();
     dialog.addWidget(new Field(HeldDialog::labelField(), label));
     dialog.addAction(HeldDialog::labelAction())->setKeyHint(u"Enter"_s);
     label->setFocus();

@@ -150,6 +150,24 @@ private slots:
         QCOMPARE(store.history->textAt(0, 4), u"Koreksi: Rusak"_s);
     }
 
+    void koreksi_menjadiNol()
+    {
+        Store store;
+        store.mode(1);
+        store.choose(u"telur"_s);
+        store.type("stock.actual", u"0"_s);
+        QCOMPARE(store.effect(), u"Berkurang 12,5 kg"_s);
+        store.save(); // semuanya pecah
+        QCOMPARE(store.shop.item("telur").stockQty, 0);
+        QCOMPARE(toastText(&store.window), u"Stok Telur ayam sekarang 0 kg."_s);
+        store.mode(0); // barang masuk sebanyak nol tetap tidak masuk akal
+        store.choose(u"telur"_s);
+        store.type("stock.qty", u"0"_s);
+        store.type("stock.cost", u"1000"_s);
+        store.save();
+        QCOMPARE(store.error(), u"Banyaknya belum benar."_s);
+    }
+
     void koreksi_lainnyaWajibCatatan()
     {
         Store store;

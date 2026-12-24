@@ -192,6 +192,10 @@
             <translation>This category is still used by %1 items.</translation>
         </message>
         <message>
+            <source>Sisakan paling sedikit satu kategori.</source>
+            <translation>Keep at least one category.</translation>
+        </message>
+        <message>
             <source>Banyaknya belum benar.</source>
             <translation>The quantity isn't valid.</translation>
         </message>
@@ -1143,6 +1147,10 @@
             <translation>Finish the payment before scanning another item.</translation>
         </message>
         <message>
+            <source>Diskonnya dihapus karena belanjanya berkurang. Minta izin Pemilik lagi.</source>
+            <translation>The discount was removed because the sale got smaller. Ask the owner to approve it again.</translation>
+        </message>
+        <message>
             <source>%1 dihapus dari keranjang.</source>
             <translation>%1 was removed from the cart.</translation>
         </message>
@@ -1746,6 +1754,10 @@
             <translation>Your data is restored. Log in with the PIN from that backup.</translation>
         </message>
         <message>
+            <source>Scan barang hanya di layar Kasir, Barang, dan Stok.</source>
+            <translation>Scanning only works on the Sell, Items, and Stock screens.</translation>
+        </message>
+        <message>
             <source>Toko siap. Tambah barang pertamamu lewat menu Barang.</source>
             <translation>Your shop is ready. Add your first item from the Items menu.</translation>
         </message>
@@ -1828,6 +1840,10 @@
         <message>
             <source>Kembalian</source>
             <translation>Change</translation>
+        </message>
+        <message>
+            <source>Cek lagi angkanya</source>
+            <translation>Check the amount</translation>
         </message>
         <message>
             <source>Uang sudah masuk</source>

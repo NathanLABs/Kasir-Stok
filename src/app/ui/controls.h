@@ -70,11 +70,13 @@ public:
     explicit QtyEdit(QWidget *parent = nullptr);
 
     void setKind(SellKind kind) { m_kind = kind; }
-    std::optional<Milli> value() const { return parseQty(text(), m_kind); }
+    void setZeroAllowed(bool allowed) { m_zeroAllowed = allowed; }
+    std::optional<Milli> value() const { return parseQty(text(), m_kind, m_zeroAllowed); }
     void setValue(Milli value);
 
 private:
     SellKind m_kind = SellKind::Count;
+    bool m_zeroAllowed = false;
 };
 
 // Isian PIN: hanya angka, paling banyak enam, dan tidak pernah terlihat.

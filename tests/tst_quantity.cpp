@@ -32,6 +32,16 @@ private slots:
             QVERIFY2(!parseQty(text, SellKind::Count), qPrintable(text));
     }
 
+    void parseQty_nolHanyaKalauBoleh()
+    {
+        for (const auto kind : {SellKind::Count, SellKind::Weight}) {
+            QCOMPARE(parseQty(u"0"_s, kind, true), std::optional<Milli>(0));
+            QVERIFY(!parseQty(u""_s, kind, true));
+            QVERIFY(!parseQty(u"-1"_s, kind, true));
+        }
+        QCOMPARE(parseQty(u"0,0"_s, SellKind::Weight, true), std::optional<Milli>(0));
+    }
+
     void formatQty_nilai()
     {
         QCOMPARE(formatQty(500), u"0,5"_s);

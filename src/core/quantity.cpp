@@ -4,7 +4,7 @@ using namespace Qt::StringLiterals;
 
 namespace ks {
 
-std::optional<Milli> parseQty(QStringView s, SellKind kind)
+std::optional<Milli> parseQty(QStringView s, SellKind kind, bool allowZero)
 {
     s = s.trimmed();
     Milli whole = 0;
@@ -35,7 +35,7 @@ std::optional<Milli> parseQty(QStringView s, SellKind kind)
     for (int i = qMax(fractionDigits, 0); i < 3; ++i)
         fraction *= 10;
     const Milli q = whole * 1000 + fraction;
-    if (q <= 0 || q > kMaxQty)
+    if (q > kMaxQty || (q == 0 && !allowZero))
         return {};
     return q;
 }

@@ -205,6 +205,7 @@ QWidget *StockScreen::buildCorrect()
     auto *form = new QWidget;
     m_actual = new QtyEdit;
     m_actual->setObjectName(u"stock.actual"_s);
+    m_actual->setZeroAllowed(true); // semuanya habis, rusak, atau hilang
     m_actual->setProperty("size", "large");
     m_actualField = new Field({}, m_actual);
     m_unitCost = new MoneyEdit;

@@ -68,7 +68,7 @@ The receipt printer has to be installed in Windows first. Then choose it under *
 
 A backup is made when the app opens, when the day changes, and when the app closes, also if Windows is shut down right away. Each one is opened and checked before it counts. The last 30 are kept in `%LOCALAPPDATA%\KasirStok\cadangan`.
 
-A backup on the same computer does not help when that computer breaks. Under **Settings, Backup**, choose a flash drive or another folder as well. The flash drive is recognized even when its drive letter changes.
+A backup on the same computer does not help when that computer breaks. Under **Settings, Backup**, choose a flash drive or another folder as well. The flash drive is recognized even when its drive letter changes. Several shops or computers can share one flash drive: if the folder already holds other backups, this shop uses a subfolder of its own.
 
 To restore, open **Settings, Backup, Choose a backup**. On a new computer, choose **Restore from a backup** in the first setup. After restoring, the PINs from that backup apply.
 

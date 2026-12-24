@@ -68,7 +68,7 @@ Printer struknya harus sudah terpasang di Windows. Setelah itu pilih di **Pengat
 
 Cadangan dibuat waktu aplikasi dibuka, waktu hari berganti, dan waktu aplikasi ditutup, termasuk kalau Windows langsung dimatikan. Setiap cadangan dibuka dan diperiksa dulu sebelum dianggap jadi. Tiga puluh yang terakhir disimpan di `%LOCALAPPDATA%\KasirStok\cadangan`.
 
-Cadangan di komputer yang sama tidak menolong kalau komputernya rusak. Di **Pengaturan, Cadangan**, pilih juga flashdisk atau folder lain. Flashdisknya dikenali walau huruf drivenya berubah.
+Cadangan di komputer yang sama tidak menolong kalau komputernya rusak. Di **Pengaturan, Cadangan**, pilih juga flashdisk atau folder lain. Flashdisknya dikenali walau huruf drivenya berubah. Satu flashdisk boleh dipakai beberapa toko atau komputer: kalau foldernya sudah berisi cadangan lain, toko ini memakai subfolder sendiri.
 
 Untuk memulihkan, buka **Pengaturan, Cadangan, Pilih cadangan**. Di komputer baru, pilih **Pulihkan dari cadangan** waktu pengaturan awal. Setelah dipulihkan, PIN yang berlaku adalah PIN di cadangan itu.
 

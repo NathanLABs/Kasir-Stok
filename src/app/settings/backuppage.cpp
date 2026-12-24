@@ -117,7 +117,10 @@ void BackupPage::refresh()
     m_problem->setText(trouble ? errorText(*trouble) : QString());
     m_now->setEnabled(!m_context.scheduler().isRunning());
     const auto extra = m_context.settings().backup().extraFolder;
-    m_extra->setText(extra.isEmpty() ? tr("Belum dipilih") : breakablePath(extra));
+    auto where = extra.isEmpty() ? tr("Belum dipilih") : breakablePath(extra);
+    if (const auto own = m_context.scheduler().ownFolder(); !extra.isEmpty() && !own.isEmpty())
+        where += u'\n' + tr("Folder itu berisi cadangan lain, jadi toko ini memakai folder sendiri: %1").arg(breakablePath(own));
+    m_extra->setText(where);
     m_noFolder->setVisible(!extra.isEmpty());
 }
 

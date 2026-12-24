@@ -275,6 +275,10 @@
             <translation>This backup file is damaged.</translation>
         </message>
         <message>
+            <source>File ini sedang dipakai program lain. Coba lagi sebentar.</source>
+            <translation>Another program is using this file. Try again in a moment.</translation>
+        </message>
+        <message>
             <source>Cadangan ini belum berisi toko.</source>
             <translation>This backup doesn't contain a shop yet.</translation>
         </message>
@@ -1019,6 +1023,10 @@
         <message>
             <source>Belum dipilih</source>
             <translation>Not chosen yet</translation>
+        </message>
+        <message>
+            <source>Folder itu berisi cadangan lain, jadi toko ini memakai folder sendiri: %1</source>
+            <translation>That folder holds other backups, so this shop uses its own folder: %1</translation>
         </message>
         <message>
             <source>Salinannya disimpan sebagai %1.</source>
@@ -1827,6 +1835,10 @@
         <message>
             <source>Toko siap. Tambah barang pertamamu lewat menu Barang.</source>
             <translation>Your shop is ready. Add your first item from the Items menu.</translation>
+        </message>
+        <message>
+            <source>Isian yang belum disimpan masih ada.</source>
+            <translation>What you had not saved is still here.</translation>
         </message>
         <message>
             <source>Pemilik</source>

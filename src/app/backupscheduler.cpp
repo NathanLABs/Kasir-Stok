@@ -65,6 +65,7 @@ void BackupScheduler::done(const Result<BackupOutcome> &outcome, const QString &
     --m_pending;
     const auto before = std::exchange(m_problem, outcome.ok() ? outcome.value().extraWarning : std::optional(outcome.error()));
     if (outcome.ok()) {
+        m_ownFolder = outcome.value().ownFolder;
         m_lastDay = day;
         m_lastChange = changes;
         m_retryAt = {};

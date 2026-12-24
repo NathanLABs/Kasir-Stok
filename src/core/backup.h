@@ -20,6 +20,7 @@ struct BackupInfo
 struct BackupOutcome
 {
     QString path;                      // cadangan di komputer ini
+    QString ownFolder;                 // subfolder khusus toko ini, kalau folder tambahannya berisi cadangan lain
     std::optional<Error> extraWarning; // folder tambahan atau flashdisk bermasalah
 };
 
@@ -62,6 +63,11 @@ public:
 
 private:
     Result<void> write(const QString &source, const QString &destination) const;
+    // Flashdisk bisa dipakai bergantian oleh toko atau komputer lain. Cadangan di sana hanya boleh ditimpa atau dihapus
+    // kalau isinya sudah ada di komputer ini: di cadangan terbaru (mine), atau di pengaman sebelum pemulihan.
+    bool keptHere(const QString &file, const QString &mine) const;
+    // Yang dipilih, atau subfoldernya. Kosong: file terakhir di sana sedang dipegang, jadi belum diketahui punya siapa.
+    std::optional<QString> placeFor(const QString &chosen, const QString &mine, const QString &today) const;
     QString freshPath(const QString &name) const;
 
     QString m_dataDir;

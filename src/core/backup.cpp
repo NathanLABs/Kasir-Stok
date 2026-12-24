@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QScopeGuard>
 
 #include <algorithm>
@@ -66,11 +67,20 @@ QStringList dailyFiles(const QString &folder, const QString &today)
 }
 
 // Yang baru ditulis selalu urutan pertama, jadi tidak pernah ikut terhapus walau jam komputernya mundur.
-void prune(const QString &folder, const QString &today)
+template <class Allowed>
+void prune(const QString &folder, const QString &today, Allowed allowed)
 {
     const auto files = dailyFiles(folder, today);
-    for (qsizetype i = BackupService::kKeep; i < files.size(); ++i)
-        QFile::remove(QDir(folder).filePath(files[i]));
+    for (qsizetype i = BackupService::kKeep; i < files.size(); ++i) {
+        if (const auto path = QDir(folder).filePath(files[i]); allowed(path))
+            QFile::remove(path);
+    }
+}
+
+// Tanda bahwa .lama hanya sisa: pemulihannya sudah selesai, tetapi filenya belum bisa dihapus.
+QString leftoverMark(const QString &old)
+{
+    return old + u".usang"_s;
 }
 
 Error failedAt(const QString &path, const QString &detail = {})
@@ -136,7 +146,7 @@ Result<BackupOutcome> BackupService::runDaily(const BackupSettings &settings)
     outcome.path = QDir(folder()).filePath(name);
     if (const auto written = write(databasePath(), outcome.path); !written.ok())
         return written.error();
-    prune(folder(), today);
+    prune(folder(), today, [](const QString &) { return true; });
 
     if (settings.extraFolder.isEmpty())
         return outcome;
@@ -149,6 +159,15 @@ Result<BackupOutcome> BackupService::runDaily(const BackupSettings &settings)
         }
         extra = QDir(root).filePath(settings.relativePath);
     }
+    const auto chosen = QDir::cleanPath(extra);
+    const auto place = placeFor(chosen, outcome.path, today);
+    if (!place) {
+        outcome.extraWarning = failedAt(chosen, u"cadangan terakhir di sana sedang dipegang program lain"_s);
+        return outcome;
+    }
+    extra = *place;
+    if (extra != chosen)
+        outcome.ownFolder = extra;
     const auto copy = QDir(extra).filePath(name);
     const auto temporary = copy + u".tmp"_s;
     QFile::remove(temporary);
@@ -159,8 +178,45 @@ Result<BackupOutcome> BackupService::runDaily(const BackupSettings &settings)
         outcome.extraWarning = failedAt(extra);
         return outcome;
     }
-    prune(extra, today);
+    prune(extra, today, [&](const QString &file) { return keptHere(file, outcome.path); });
     return outcome;
+}
+
+bool BackupService::keptHere(const QString &file, const QString &mine) const
+{
+    if (Database::continues(file, mine))
+        return true;
+    const QDir here(folder());
+    for (const auto &name : here.entryList({u"sebelum-pulih_*.db"_s}, QDir::Files)) {
+        if (Database::continues(file, here.filePath(name)))
+            return true;
+    }
+    // Yang rusak tidak berisi apa pun yang perlu dijaga. Yang sedang dipegang program lain belum tentu rusak.
+    const auto probed = Database::probe(file);
+    return !probed.ok() && probed.error().code != ErrorCode::DatabaseUnavailable && probed.error().code != ErrorCode::DatabaseTooNew;
+}
+
+std::optional<QString> BackupService::placeFor(const QString &chosen, const QString &mine, const QString &today) const
+{
+    const auto latest = [&](const QString &folder) {
+        const auto files = dailyFiles(folder, today);
+        return files.isEmpty() ? QString() : QDir(folder).filePath(files.first());
+    };
+    const auto free = [&](const QString &folder) { return latest(folder).isEmpty() || keptHere(latest(folder), mine); };
+    if (free(chosen))
+        return chosen;
+    if (const auto probed = Database::probe(latest(chosen)); !probed.ok() && probed.error().code == ErrorCode::DatabaseUnavailable)
+        return {};
+    static const QRegularExpression forbidden(u"[\\\\/:*?\"<>|\\x00-\\x1f]"_s);
+    const auto probed = Database::probe(mine);
+    QString name = u"KasirStok "_s + (probed.ok() ? probed.value().shopName : QString());
+    name = name.replace(forbidden, u" "_s).simplified();
+    while (name.endsWith(u'.')) // Windows membuang titik di akhir nama folder
+        name.chop(1);
+    QString folder = QDir(chosen).filePath(name);
+    for (int i = 2; !free(folder); ++i) // toko lain dengan nama yang sama
+        folder = QDir(chosen).filePath(name + u' ' + QString::number(i));
+    return folder;
 }
 
 Result<QString> BackupService::backupTo(const QString &targetFolder)

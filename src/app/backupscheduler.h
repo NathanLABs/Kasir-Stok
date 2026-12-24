@@ -26,6 +26,7 @@ public:
     bool isRunning() const { return m_pending > 0; }
     void waitIdle();
     const std::optional<Error> &problem() const { return m_problem; } // dari cadangan yang terakhir
+    const QString &ownFolder() const { return m_ownFolder; }          // lihat BackupOutcome
 
 signals:
     void finished();
@@ -43,6 +44,7 @@ private:
     qint64 m_lastChange = -1;  // banyaknya perubahan yang sudah ikut dicadangkan
     QDateTime m_retryAt;
     std::optional<Error> m_problem;
+    QString m_ownFolder;
 };
 
 } // namespace ks

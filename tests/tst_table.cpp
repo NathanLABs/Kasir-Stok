@@ -54,6 +54,21 @@ private slots:
         QCOMPARE(s.table.columnWidth(0), s.table.viewport()->width() - 120); // kolom tanpa lebar mengisi sisanya
     }
 
+    void kolomTambahan_hilangKalauSempit()
+    {
+        DataTable table;
+        table.setColumns({{u"Nama"_s}, {u"Modal"_s, 130, Qt::AlignRight, 600}, {u"Harga"_s, 100, Qt::AlignRight}});
+        table.setRows({{1, {{u"Mi"_s}, {u"2.950"_s}, {u"3.500"_s}}}});
+        table.resize(700, 300);
+        table.show();
+        QCoreApplication::processEvents();
+        QVERIFY(!table.isColumnHidden(1));
+        table.resize(500, 300);
+        QCoreApplication::processEvents();
+        QVERIFY(table.isColumnHidden(1));
+        QCOMPARE(table.columnWidth(0), table.viewport()->width() - 100); // ruangnya dipakai nama barang
+    }
+
     void klikDanPanah_memberiTahu()
     {
         Sheet s({7, 8, 9});

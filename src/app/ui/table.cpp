@@ -243,7 +243,12 @@ QString DataTable::textAt(int row, int column) const
 void DataTable::fitColumns()
 {
     int fixed = 0, flexible = 0;
-    for (const auto &column : m_model->columns) {
+    for (int i = 0; i < m_model->columns.size(); ++i) {
+        const auto &column = m_model->columns[i];
+        const bool hidden = viewport()->width() < column.hideBelow;
+        setColumnHidden(i, hidden);
+        if (hidden)
+            continue;
         fixed += column.width;
         flexible += column.width == 0;
     }

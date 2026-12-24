@@ -32,6 +32,7 @@ struct TableColumn
     QString title;
     int width = 0; // 0: mengisi sisanya
     Qt::Alignment align = Qt::AlignLeft;
+    int hideBelow = 0; // disembunyikan kalau tabelnya lebih sempit dari ini
 };
 
 // Daftar dengan satu baris terpilih. Baris dikenali dari nomornya, jadi pilihannya tetap walau isinya diperbarui.

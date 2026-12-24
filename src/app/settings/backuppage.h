@@ -39,6 +39,7 @@ private:
     QFrame *m_problemBox;
     QLabel *m_problem;
     Button *m_now;
+    Button *m_copy;
     QLabel *m_extra;
     Button *m_noFolder;
 };

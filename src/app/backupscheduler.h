@@ -22,6 +22,7 @@ public:
     void onQuit();   // sekali lagi kalau ada perubahan, dan menunggu sampai selesai
     void checkDay(); // cadangkan kalau harinya sudah berganti, atau yang terakhir gagal
     void run();      // sekarang juga
+    void copyTo(const QString &folder); // salinan manual; hasilnya lewat copied()
 
     bool isRunning() const { return m_pending > 0; }
     void waitIdle();
@@ -30,6 +31,7 @@ public:
 
 signals:
     void finished();
+    void copied(const ks::Result<QString> &saved); // lokasi salinan manualnya
     void notice(const ks::Error &error); // gagal, atau flashdisknya tidak terpasang
 
 private:

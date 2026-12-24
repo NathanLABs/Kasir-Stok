@@ -18,7 +18,7 @@ namespace ks {
 
 BackupPage::BackupPage(AppContext &context)
     : SettingsPage(context), m_status(makeLabel({}, "strong")), m_where(makeLabel({}, "soft")), m_problemBox(makePanel("warn")),
-      m_problem(makeLabel({})), m_now(new Button({}, nullptr, Button::Kind::Main)), m_extra(makeLabel({})),
+      m_problem(makeLabel({})), m_now(new Button({}, nullptr, Button::Kind::Main)), m_copy(new Button), m_extra(makeLabel({})),
       m_noFolder(new Button({}, nullptr, Button::Kind::Danger))
 {
     m_chooseFolder = [this] { return QFileDialog::getExistingDirectory(this); };
@@ -26,8 +26,7 @@ BackupPage::BackupPage(AppContext &context)
     m_status->setObjectName(u"backup.status"_s);
     m_now->setObjectName(u"backup.now"_s);
     m_noFolder->setObjectName(u"backup.noFolder"_s);
-    auto *copy = new Button;
-    copy->setObjectName(u"backup.copy"_s);
+    m_copy->setObjectName(u"backup.copy"_s);
     auto *open = new Button;
     auto *folder = new Button;
     folder->setObjectName(u"backup.folder"_s);
@@ -59,7 +58,7 @@ BackupPage::BackupPage(AppContext &context)
     daily->addWidget(m_status);
     daily->addWidget(m_problemBox);
     daily->addWidget(m_where);
-    daily->addLayout(rowOf({m_now, copy, open}));
+    daily->addLayout(rowOf({m_now, m_copy, open}));
     auto *extra = addCard(page, extraTitle);
     extra->addWidget(m_extra);
     extra->addWidget(extraNote);
@@ -70,7 +69,7 @@ BackupPage::BackupPage(AppContext &context)
     page->addStretch();
 
     connect(m_now, &QPushButton::clicked, this, &BackupPage::backUpNow);
-    connect(copy, &QPushButton::clicked, this, &BackupPage::copyTo);
+    connect(m_copy, &QPushButton::clicked, this, &BackupPage::copyTo);
     connect(open, &QPushButton::clicked, this, [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_context.backup().folder())); });
     connect(folder, &QPushButton::clicked, this, &BackupPage::pickFolder);
     connect(m_noFolder, &QPushButton::clicked, this, &BackupPage::dropFolder);
@@ -82,10 +81,14 @@ BackupPage::BackupPage(AppContext &context)
             toast(this, trouble ? errorText(*trouble) : tr("Cadangan selesai dan sudah diperiksa."));
         }
     });
+    connect(&m_context.scheduler(), &BackupScheduler::copied, this, [this](const Result<QString> &saved) {
+        refresh();
+        toast(this, saved.ok() ? tr("Salinannya disimpan sebagai %1.").arg(QFileInfo(saved.value()).fileName()) : errorText(saved.error()));
+    });
     live([=, this] {
         dailyTitle->setText(tr("Cadangan harian"));
         m_now->setLabel(tr("Cadangkan sekarang"));
-        copy->setLabel(tr("Simpan salinan ke folder lain"));
+        m_copy->setLabel(tr("Simpan salinan ke folder lain"));
         open->setLabel(tr("Buka foldernya"));
         extraTitle->setText(tr("Salin juga ke flashdisk atau folder lain"));
         extraNote->setText(tr("Kalau komputer ini rusak atau hilang, datamu masih ada di sana. Flashdisk dikenali walau huruf drivenya berubah."));
@@ -115,7 +118,8 @@ void BackupPage::refresh()
     const auto &trouble = m_context.scheduler().problem();
     m_problemBox->setVisible(trouble.has_value());
     m_problem->setText(trouble ? errorText(*trouble) : QString());
-    m_now->setEnabled(!m_context.scheduler().isRunning());
+    for (auto *button : {m_now, m_copy})
+        button->setEnabled(!m_context.scheduler().isRunning());
     const auto extra = m_context.settings().backup().extraFolder;
     auto where = extra.isEmpty() ? tr("Belum dipilih") : breakablePath(extra);
     if (const auto own = m_context.scheduler().ownFolder(); !extra.isEmpty() && !own.isEmpty())
@@ -136,8 +140,8 @@ void BackupPage::copyTo()
     const auto folder = m_chooseFolder();
     if (folder.isEmpty())
         return;
-    const auto saved = m_context.backup().backupTo(folder);
-    toast(this, saved.ok() ? tr("Salinannya disimpan sebagai %1.").arg(QFileInfo(saved.value()).fileName()) : errorText(saved.error()));
+    m_context.scheduler().copyTo(folder); // di belakang layar, karena flashdisk bisa lambat
+    refresh();
 }
 
 void BackupPage::pickFolder()

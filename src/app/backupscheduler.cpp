@@ -62,6 +62,18 @@ void BackupScheduler::run()
     });
 }
 
+void BackupScheduler::copyTo(const QString &folder)
+{
+    ++m_pending;
+    QMetaObject::invokeMethod(&m_worker, [this, folder] {
+        const auto saved = m_context.backup().backupTo(folder);
+        QMetaObject::invokeMethod(this, [this, saved] {
+            --m_pending;
+            emit copied(saved);
+        });
+    });
+}
+
 void BackupScheduler::done(const Result<BackupOutcome> &outcome, const QString &day, qint64 changes)
 {
     --m_pending;

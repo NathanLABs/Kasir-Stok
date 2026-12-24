@@ -109,6 +109,8 @@ Result<void> CatalogService::removeCategory(qint64 id, const Actor &actor)
     Query used(m_db, u"SELECT count(*) FROM items WHERE category_id = ?"_s, {id});
     if (used.next() && used.i64(0) > 0)
         return {ErrorCode::CategoryInUse, {QString::number(used.i64(0))}};
+    if (categories().size() <= 1) // tanpa kategori, tidak ada barang yang bisa disimpan
+        return ErrorCode::LastCategory;
     Query q(m_db, u"DELETE FROM categories WHERE id = ?"_s, {id});
     if (!q.ok())
         return {ErrorCode::SaveFailed, {}, q.error()};

@@ -25,6 +25,7 @@ enum class ErrorCode {
     BarcodeTaken,
     KindLocked,
     CategoryInUse,
+    LastCategory,
     InvalidQty,
     CostRequired,
     NothingToChange,

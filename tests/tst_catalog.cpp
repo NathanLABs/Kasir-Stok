@@ -313,6 +313,19 @@ private slots:
         QVERIFY(!shop.catalog->removeCategory(shop.category(u"Sembako"_s), shop.owner()).ok());
     }
 
+    // Tanpa kategori, tidak ada barang yang bisa disimpan.
+    void kategoriTerakhir_tidakBisaDihapus()
+    {
+        Shop shop;
+        const auto all = shop.catalog->categories();
+        for (qsizetype i = 0; i + 1 < all.size(); ++i)
+            QVERIFY(shop.catalog->removeCategory(all[i].id, shop.owner()).ok());
+        const auto last = shop.catalog->removeCategory(all.last().id, shop.owner());
+        QVERIFY(!last.ok());
+        QCOMPARE(errorText(last.error()), u"Sisakan paling sedikit satu kategori."_s);
+        QCOMPARE(shop.catalog->categories().size(), 1);
+    }
+
     void kasirTidakBisaMengubah()
     {
         Shop shop;

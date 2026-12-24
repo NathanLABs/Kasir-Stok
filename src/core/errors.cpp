@@ -48,6 +48,8 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "Cara jual tidak bisa diganti karena barang ini sudah punya riwayat stok."));
     case ErrorCode::CategoryInUse:
         return translated(QT_TRANSLATE_NOOP("Errors", "Kategori ini masih dipakai %1 barang."));
+    case ErrorCode::LastCategory:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Sisakan paling sedikit satu kategori."));
     case ErrorCode::InvalidQty:
         return translated(QT_TRANSLATE_NOOP("Errors", "Banyaknya belum benar."));
     case ErrorCode::CostRequired:

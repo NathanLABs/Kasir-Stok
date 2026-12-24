@@ -73,6 +73,30 @@ private:
     SellKind m_kind = SellKind::Count;
 };
 
+// Isian PIN: hanya angka, paling banyak enam, dan tidak pernah terlihat.
+class PinEdit : public QLineEdit
+{
+    Q_OBJECT
+public:
+    explicit PinEdit(QWidget *parent = nullptr);
+};
+
+// Tombol besar berisi judul dan penjelasan, untuk memilih satu dari beberapa jalan.
+class ChoiceButton : public Button
+{
+    Q_OBJECT
+public:
+    ChoiceButton(const QString &title, const QString &description, QWidget *parent = nullptr);
+    void setTexts(const QString &title, const QString &description);
+    QSize sizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    QString m_description;
+};
+
 // Pilihan berjajar, satu yang aktif. Bisa dipindah dengan tombol panah.
 class Segmented : public QWidget
 {

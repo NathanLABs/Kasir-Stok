@@ -5,6 +5,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QPainter>
+#include <QRegularExpressionValidator>
 #include <QStyle>
 #include <QVBoxLayout>
 
@@ -264,6 +265,48 @@ void QtyEdit::setValue(Milli value)
 {
     QString text = formatQty(value);
     setText(text.remove(u'.')); // tanpa titik ribuan, karena titik berarti koma desimal saat dibaca lagi
+}
+
+PinEdit::PinEdit(QWidget *parent) : QLineEdit(parent)
+{
+    setEchoMode(QLineEdit::Password);
+    setMaxLength(6);
+    setInputMethodHints(Qt::ImhDigitsOnly | Qt::ImhSensitiveData | Qt::ImhNoPredictiveText);
+    setValidator(new QRegularExpressionValidator(QRegularExpression(u"[0-9]*"_s), this));
+}
+
+ChoiceButton::ChoiceButton(const QString &title, const QString &description, QWidget *parent) : Button(title, parent, Kind::White)
+{
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    setTexts(title, description);
+}
+
+void ChoiceButton::setTexts(const QString &title, const QString &description)
+{
+    m_description = description;
+    setLabel(title);
+    setAccessibleDescription(description);
+}
+
+QSize ChoiceButton::sizeHint() const
+{
+    return {420, m_description.isEmpty() ? 72 : 96};
+}
+
+void ChoiceButton::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(theme::color(underMouse() ? Token::Green : Token::Line), 2));
+    p.setBrush(theme::color(Token::White));
+    p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 20, 20);
+    p.setPen(theme::color(Token::Ink));
+    p.setFont(theme::font(18, 700));
+    const QRect inside = rect().adjusted(24, 18, -24, -16);
+    p.drawText(inside, (m_description.isEmpty() ? Qt::AlignVCenter : Qt::AlignTop) | Qt::TextSingleLine, label());
+    p.setPen(theme::color(Token::Soft));
+    p.setFont(theme::font(15));
+    p.drawText(inside, Qt::AlignBottom | Qt::TextWordWrap, m_description);
 }
 
 Segmented::Segmented(QWidget *parent) : QWidget(parent)

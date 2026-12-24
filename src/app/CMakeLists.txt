@@ -1,6 +1,7 @@
 # ksapp: semua layar. Dipisah dari main.cpp supaya bisa diuji.
 add_library(ksapp STATIC
   appcontext.h appcontext.cpp
+  images.h images.cpp
   language.h language.cpp
   logging.h logging.cpp
   mainwindow.h mainwindow.cpp
@@ -8,9 +9,13 @@ add_library(ksapp STATIC
   startup.h startup.cpp
   ui/controls.h ui/controls.cpp
   ui/dialog.h ui/dialog.cpp
+  ui/enamelpanel.h ui/enamelpanel.cpp
+  ui/flowlayout.h ui/flowlayout.cpp
   ui/focusring.h ui/focusring.cpp
+  ui/imagepicker.h ui/imagepicker.cpp
   ui/pinpad.h ui/pinpad.cpp
   ui/rail.h ui/rail.cpp
+  ui/recoverycode.h ui/recoverycode.cpp
   ui/screen.h
   ui/theme.h ui/theme.cpp
   ui/toast.h ui/toast.cpp

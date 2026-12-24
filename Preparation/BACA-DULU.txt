@@ -1,0 +1,26 @@
+FOLDER PREPARATION
+
+Taruh gambar tokomu di folder ini sebelum pengaturan awal:
+
+  qris.png   gambar QRIS dari bank atau dompet digitalmu
+  logo.png   logo toko untuk dicetak di struk (boleh tidak ada)
+
+Bentuknya PNG atau JPG, minimal 600 x 600 titik. Kasir Stok menawarkan gambar
+ini saat pengaturan awal, lalu menyimpannya di data toko. Setelah itu berkasnya
+boleh dihapus. Gambarnya juga bisa dipilih nanti lewat Pengaturan.
+
+Jangan bagikan folder ini kalau sudah berisi QRIS-mu.
+
+
+PREPARATION FOLDER
+
+Put your shop's images in this folder before the first-time setup:
+
+  qris.png   the QRIS image from your bank or e-wallet
+  logo.png   the shop logo to print on receipts (optional)
+
+Use PNG or JPG, at least 600 x 600 pixels. Kasir Stok offers these images during
+setup and then keeps them in the shop data, so you can delete the files after
+that. You can also choose the images later in Settings.
+
+Don't share this folder once it contains your QRIS.

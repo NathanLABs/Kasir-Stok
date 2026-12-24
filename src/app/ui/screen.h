@@ -2,17 +2,35 @@
 
 #include <QWidget>
 
+#include <functional>
+
 namespace ks {
 
-// Satu layar penuh di samping menu kiri.
+// Satu layar penuh.
 class Screen : public QWidget
 {
     Q_OBJECT
 public:
     using QWidget::QWidget;
 
-    virtual void refresh() = 0;     // baca ulang data, dipanggil setiap kali layar dibuka
-    virtual void retranslate() = 0; // pasang ulang teks setelah bahasa diganti
+    virtual void refresh() {} // baca ulang data, dipanggil setiap kali layar dibuka
+    virtual void retranslate() // pasang ulang teks setelah bahasa diganti
+    {
+        for (const auto &apply : m_live)
+            apply();
+    }
+
+protected:
+    // Pasang teks sekarang, dan pasang lagi setiap kali bahasa berubah:
+    //   live([=] { label->setText(tr("Nama toko")); });
+    void live(std::function<void()> apply)
+    {
+        apply();
+        m_live << std::move(apply);
+    }
+
+private:
+    QList<std::function<void()>> m_live;
 };
 
 } // namespace ks

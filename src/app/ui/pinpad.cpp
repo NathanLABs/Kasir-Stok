@@ -25,7 +25,7 @@ PinPad::PinPad(QWidget *parent) : QWidget(parent)
     grid->setContentsMargins(0, kDots, 0, 0);
     grid->setSpacing(8);
     const auto add = [&](const QString &label, const QString &name, int row, int column) {
-        auto *button = new Button(label, this, Button::Kind::White);
+        auto *button = new Button(label, this, Button::Kind::Quick);
         button->setObjectName(name);
         button->setFixedSize(86, 54);
         button->setFocusPolicy(Qt::NoFocus); // setelah diklik, keyboard tetap mengisi PIN

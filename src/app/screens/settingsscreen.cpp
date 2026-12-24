@@ -79,6 +79,11 @@ void SettingsScreen::retranslate()
     }
 }
 
+bool SettingsScreen::isDirty() const
+{
+    return current()->isDirty();
+}
+
 bool SettingsScreen::canLeave()
 {
     return current()->canLeave();

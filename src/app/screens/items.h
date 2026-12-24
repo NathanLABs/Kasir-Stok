@@ -21,6 +21,7 @@ public:
 
     void refresh() override;
     void retranslate() override;
+    bool isDirty() const override;
     bool canLeave() override; // bertanya kalau ada perubahan yang belum disimpan
     bool acceptsScan() const override { return true; }
     void scan(const QString &code) override; // membuka barangnya, atau formulir baru kalau belum ada

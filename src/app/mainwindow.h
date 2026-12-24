@@ -57,6 +57,8 @@ private:
     QList<std::pair<Page, Screen *>> m_screens;
     Page m_page = Page::Cashier;
     QTimer m_idle;
+    std::optional<qint64> m_unfinished; // Pemilik yang terkunci selagi isiannya belum disimpan
+    bool m_quitting = false;            // Windows sedang dimatikan
 };
 
 } // namespace ks

@@ -15,7 +15,6 @@ public:
     explicit SettingsPage(AppContext &context) : m_context(context) {}
 
     virtual QString title() const = 0;
-    virtual bool isDirty() const { return false; }
     virtual bool save() { return true; } // false: ada isian yang harus dibetulkan
     bool canLeave() override;
 

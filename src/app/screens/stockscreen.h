@@ -28,6 +28,7 @@ public:
 
     void refresh() override;
     void retranslate() override;
+    bool isDirty() const override;
     bool canLeave() override;
     bool acceptsScan() const override { return true; }
     void scan(const QString &code) override; // memilih barangnya, beserta satuan yang punya barcode itu
@@ -47,7 +48,6 @@ private:
     void choose(qint64 itemId, std::optional<qint64> unitId = {});
     void reset(); // belum ada barang yang dipilih
     void sync();  // teks yang mengikuti isian
-    bool isDirty() const;
     const ItemUnit &unit() const;
     std::optional<Rupiah> totalCost() const; // kosong kalau belum diisi
     bool save();

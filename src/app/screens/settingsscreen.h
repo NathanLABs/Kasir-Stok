@@ -19,6 +19,7 @@ public:
 
     void refresh() override;
     void retranslate() override;
+    bool isDirty() const override;
     bool canLeave() override;
 
 signals:

@@ -201,6 +201,11 @@ void ItemsScreen::startNew(const QString &barcode)
     m_form->startNew(barcode);
 }
 
+bool ItemsScreen::isDirty() const
+{
+    return m_form->isDirty();
+}
+
 bool ItemsScreen::canLeave()
 {
     if (!m_form->isDirty())

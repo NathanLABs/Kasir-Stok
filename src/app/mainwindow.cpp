@@ -142,7 +142,17 @@ void MainWindow::enter(const User &user)
     m_pages->setCurrentWidget(m_work);
     m_rail->setPages(allowedPages());
     retranslate();
-    open(Page::Cashier);
+    // Pemilik yang sama melanjutkan isiannya. Kalau ada orang lain di antaranya, stoknya bisa sudah berubah.
+    if (std::exchange(m_unfinished, std::nullopt) == user.id) {
+        m_scanner->setActive(true);
+        m_rail->setCurrent(m_page);
+        updateBadge();
+        if (auto *last = screen(m_page)->focusWidget())
+            last->setFocus();
+        toast(this, tr("Isian yang belum disimpan masih ada."));
+    } else {
+        open(Page::Cashier);
+    }
     m_idle.start();
     tellBackupProblem();
 }
@@ -188,6 +198,8 @@ void MainWindow::lockIdleOwner()
             return;
         }
     }
+    if (screen(m_page)->isDirty())
+        m_unfinished = m_context.user->id;
     QMetaObject::invokeMethod(this, &MainWindow::lock, Qt::QueuedConnection);
 }
 

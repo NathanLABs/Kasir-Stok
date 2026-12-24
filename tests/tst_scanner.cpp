@@ -271,7 +271,7 @@ private slots:
         Till till(true);
         QSignalSpy wanted(till.screen, &CashierScreen::addItemRequested);
         till.scan(u"8991234567890"_s);
-        clickOn(till.get<Button>("empty.action"));
+        clickOn(find<Button>(till.screen, u"empty.action"_s));
         QCOMPARE(wanted.size(), 1);
         QCOMPARE(wanted[0][0].toString(), u"8991234567890"_s);
         QCOMPARE(till.window.current(), Page::Items);

@@ -5,6 +5,7 @@
 #include "app/receipt/receiptpainter.h"
 #include "app/receipt/windowsprinting.h"
 #include "app/screens/cashier.h"
+#include "app/screens/history.h"
 #include "app/screens/login.h"
 #include "app/screens/rack.h"
 #include "app/screens/setup.h"
@@ -12,6 +13,7 @@
 #include "app/ui/controls.h"
 #include "app/ui/pinpad.h"
 #include "app/ui/rail.h"
+#include "app/ui/table.h"
 #include "app/ui/toast.h"
 #include "uisupport.h"
 
@@ -336,6 +338,57 @@ void payment()
     }
 }
 
+// Hari yang sama dengan mockup: transaksi 0037 sampai 0047, dan 0044 dibatalkan.
+void history()
+{
+    UiShop shop;
+    const auto sell = [&](const QTime &time, std::initializer_list<std::pair<const char *, Milli>> items, PayMethod method, Rupiah discount = 0) {
+        shop.clock->t = QDateTime({2026, 12, 23}, time);
+        Cart cart = Cart::fresh();
+        for (const auto &[key, qty] : items)
+            cart.lines << CartLine{shop.id(key), shop.item(key).base().id, qty};
+        cart.discount = discount;
+        const auto total = shop.context->sales().price(cart).total;
+        const auto sold = shop.context->sales().finalize(cart, {method, method == PayMethod::Cash ? (total + 49'999) / 50'000 * 50'000 : 0}, {total},
+                                                         {shop.cashier().id});
+        return sold.ok() ? sold.value().saleId : 0;
+    };
+    for (int i = 0; i < 36; ++i)
+        sell({8, i}, {{"mi", 1000}}, PayMethod::Cash);
+    sell({10, 48}, {{"kerupuk", 2000}, {"susu", 2000}}, PayMethod::Cash);
+    sell({11, 2}, {{"gula", 1000}, {"tepung", 1000}}, PayMethod::Cash);
+    sell({11, 30}, {{"susu", 6000}, {"biskuit", 1000}}, PayMethod::Qris);
+    sell({11, 47}, {{"sabun", 1000}, {"kopi", 1000}}, PayMethod::Cash);
+    sell({12, 12}, {{"teh", 3000}, {"kerupuk", 5000}, {"wafer", 2000}}, PayMethod::Cash);
+    sell({12, 31}, {{"beras", 10000}, {"minyak", 2000}}, PayMethod::Transfer);
+    sell({12, 55}, {{"mi", 10000}, {"kopi", 1000}}, PayMethod::Cash);
+    const auto wrong = sell({13, 20}, {{"deterjen", 1000}, {"sabun", 3000}}, PayMethod::Cash);
+    shop.clock->t = QDateTime({2026, 12, 23}, {13, 26});
+    (void)shop.context->sales().voidSale(wrong, VoidReason::WrongItem, {}, PayMethod::Cash, {shop.cashier().id, shop.owner().id});
+    sell({13, 41}, {{"beras", 5000}, {"gula", 2000}}, PayMethod::Cash);
+    sell({13, 58}, {{"gas", 1000}, {"galon", 2000}}, PayMethod::Qris);
+    sell({14, 7}, {{"beras", 3000}, {"minyak", 2000}, {"mi", 5000}}, PayMethod::Cash, 1500);
+
+    MainWindow window(*shop.context);
+    window.enter(shop.cashier());
+    present(window, {1366, 688});
+    window.go(Page::History);
+    save(window, u"riwayat"_s);
+    find<Segmented>(&window, u"history.paper"_s)->button(1)->click();
+    save(window, u"riwayat-80"_s);
+    find<DataTable>(&window, u"history.table"_s)->select(wrong);
+    find<QLineEdit>(&window, u"history.search"_s)->setText(u"00"_s);
+    save(window, u"riwayat-batal"_s);
+    find<DataTable>(&window, u"history.table"_s)->select(wrong + 3);
+    find<QLineEdit>(&window, u"history.search"_s)->clear();
+    shootDialog(window, u"riwayat-batalkan"_s, [&] { find<Button>(&window, u"history.void"_s)->click(); });
+    shootDialog(window, u"riwayat-tanggal"_s, [&] { find<Button>(&window, u"history.pick"_s)->click(); });
+    window.enter(shop.owner());
+    window.go(Page::History);
+    find<QLineEdit>(&window, u"history.search"_s)->setText(u"kecap"_s);
+    save(window, u"riwayat-tidakada"_s);
+}
+
 Receipt longReceipt()
 {
     auto r = sampleReceipt();
@@ -403,7 +456,7 @@ int main(int argc, char *argv[])
     const auto arguments = app.arguments();
     g_folder = arguments.value(1, u"."_s);
     QDir().mkpath(g_folder);
-    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
     for (const auto &[name, scene] : scenes) {
         if (arguments.contains(name) || (arguments.size() < 3 && name != u"cetak"_s))
             scene();

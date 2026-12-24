@@ -2,6 +2,7 @@
 
 #include "app/scanner.h"
 #include "app/screens/cashier.h"
+#include "app/screens/history.h"
 #include "app/screens/login.h"
 #include "app/screens/setup.h"
 #include "app/ui/screen.h"
@@ -51,10 +52,14 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             connect(&m_context.printer(), &ReceiptPrinter::finished, cashier, [this, cashier](qint64 id, const std::optional<Error> &error) {
                 if (!error || error->code == ErrorCode::PrinterNotSet || cashier->showsSale(id))
                     return;
-                if (const auto receipt = m_context.sales().receipt(id)) // kasirnya sudah pindah ke pembeli berikutnya
+                if (m_page == Page::History)
+                    toast(this, errorText(*error));
+                else if (const auto receipt = m_context.sales().receipt(id)) // kasirnya sudah pindah ke pembeli berikutnya
                     toast(this, tr("Struk %1 belum tercetak. Cetak ulang lewat Riwayat.").arg(receiptNumber(receipt->number)));
             });
             screen = cashier;
+        } else if (page == Page::History) {
+            screen = new HistoryScreen(m_context, m_stack);
         } else {
             screen = new EmptyScreen(m_stack);
         }

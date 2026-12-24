@@ -51,7 +51,10 @@ void UiShop::reopen()
         QThread::msleep(printDelayMs);
         return printError;
     });
-    QObject::connect(&context->printer(), &ReceiptPrinter::sending, qApp, [this](const Receipt &receipt) { printed << receipt; });
+    QObject::connect(&context->printer(), &ReceiptPrinter::sending, qApp, [this](const Receipt &receipt, const ReceiptSettings &settings) {
+        printed << receipt;
+        printedPaper << settings.paperMm;
+    });
 }
 
 Receipt sampleReceipt()

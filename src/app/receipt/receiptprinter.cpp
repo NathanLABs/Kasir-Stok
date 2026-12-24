@@ -31,7 +31,7 @@ void ReceiptPrinter::print(const Receipt &receipt, const ReceiptSettings &settin
         QMetaObject::invokeMethod(this, [this, receipt] { done(receipt, Error{ErrorCode::PrinterNotSet}); }, Qt::QueuedConnection);
         return;
     }
-    emit sending(receipt);
+    emit sending(receipt, settings);
     QMetaObject::invokeMethod(&m_worker, [this, receipt, sender = m_sender, name = settings.printerName,
                                           painter = ReceiptPainter(receipt, settings.paperMm)] {
         const auto error = sender(painter, name);

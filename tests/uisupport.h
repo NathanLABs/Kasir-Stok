@@ -33,6 +33,7 @@ struct UiShop
 
     // Printer pura-pura: struknya dicatat, dan hasilnya bisa diatur sebelum mencetak.
     QList<ks::Receipt> printed;
+    QList<int> printedPaper; // 58 atau 80
     std::optional<ks::Error> printError;
     int printDelayMs = 0;
 };

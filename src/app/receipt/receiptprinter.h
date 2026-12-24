@@ -30,7 +30,7 @@ public:
     void markUnprinted(qint64 saleId) { m_unprinted.insert(saleId); }
 
 signals:
-    void sending(const ks::Receipt &receipt);
+    void sending(const ks::Receipt &receipt, const ks::ReceiptSettings &settings);
     void finished(qint64 saleId, const std::optional<ks::Error> &error);
 
 private:

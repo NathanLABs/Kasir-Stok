@@ -24,6 +24,7 @@ add_library(ksapp STATIC
   receipt/windowsprinting.h receipt/windowsprinting.cpp
   screens/cartpanel.h screens/cartpanel.cpp
   screens/cashier.h screens/cashier.cpp
+  screens/history.h screens/history.cpp
   screens/login.h screens/login.cpp
   screens/paymentpanel.h screens/paymentpanel.cpp
   screens/rack.h screens/rack.cpp

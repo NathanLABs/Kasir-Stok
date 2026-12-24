@@ -584,6 +584,13 @@ void setPanel(QFrame *frame, const char *panel)
     frame->update();
 }
 
+ComboBox::ComboBox(QWidget *parent) : QComboBox(parent)
+{
+    // Lebarnya menurut tempatnya, bukan menurut isinya: nama printer jaringan bisa sangat panjang.
+    setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    setMinimumContentsLength(8);
+}
+
 void ComboBox::wheelEvent(QWheelEvent *event)
 {
     event->ignore(); // diteruskan ke daftar yang bisa digulir di belakangnya

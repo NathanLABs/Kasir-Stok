@@ -114,6 +114,7 @@ bool ReceiptPage::save()
 void ReceiptPage::sync()
 {
     m_sample->setEnabled(!chosen().printerName.isEmpty());
+    m_printer->setToolTip(m_printer->currentText().toHtmlEscaped()); // kalau namanya tidak muat
     m_preview->setReceipt(exampleReceipt(m_context.settings(), m_context.clock().now(), m_context.user ? m_context.user->name : QString()),
                           chosen().paperMm);
 }

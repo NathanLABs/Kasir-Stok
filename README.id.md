@@ -4,6 +4,8 @@
 
 Aplikasi kasir dan stok untuk toko kelontong. Jalan di Windows tanpa internet, dan semua data disimpan di komputer toko.
 
+Gratis untuk toko mana pun. Dibuat oleh Nathan William Tjang.
+
 ![Layar kasir dengan rak barang di kiri dan keranjang di kanan](docs/gambar/kasir.png)
 
 Barang bisa dijual per biji, per kilo, atau per liter. Satu barang boleh punya beberapa satuan. Mi instan, misalnya, bisa dijual per bungkus atau per dus dan stoknya tetap satu.
@@ -20,8 +22,9 @@ Versi 0.1 belum selesai, jadi belum ada installer yang bisa diunduh. Keadaannya 
 | Jualan: rak barang, pencarian, barang timbangan, diskon, tahan transaksi | Jalan |
 | Bayar tunai, QRIS, atau transfer | Jalan |
 | Scanner barcode USB dan pintasan keyboard | Jalan, belum dicoba dengan scanner asli |
-| Struk 58 atau 80 mm, cetak ulang, PDF | Sedang dikerjakan |
-| Layar Riwayat, Barang, Stok, dan Pengaturan | Sedang dikerjakan |
+| Struk 58 atau 80 mm, cetak ulang, PDF | Jalan, belum dicoba dengan printer thermal asli |
+| Riwayat dan pembatalan, Barang, barang masuk dan koreksi stok | Jalan |
+| Pengaturan, cadangan otomatis tiap hari | Sedang dikerjakan |
 | Terjemahan bahasa Inggris | Sedang dikerjakan |
 | Installer | Sedang dikerjakan |
 | Kasbon, retur sebagian, tutup kasir, laporan, impor, ekspor | Rencana 0.2 |
@@ -69,4 +72,4 @@ Aturan uang, stok, pengguna, dan cadangan ada di `src/core` dan tidak mengenal l
 
 ## Lisensi
 
-[MIT](LICENSE). Aplikasi ini memakai [Qt](https://www.qt.io) dengan lisensi LGPL dan huruf [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) dengan lisensi [OFL](resources/fonts/OFL.txt).
+[MIT](LICENSE), hak cipta (c) 2026 Nathan William Tjang. Aplikasi ini memakai [Qt](https://www.qt.io) dengan lisensi LGPL dan huruf [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) dengan lisensi [OFL](resources/fonts/OFL.txt).

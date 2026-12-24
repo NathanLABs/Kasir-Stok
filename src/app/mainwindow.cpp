@@ -88,6 +88,8 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             lock();
     });
     connect(&m_context.scheduler(), &BackupScheduler::notice, this, &MainWindow::tellBackupProblem);
+    // Setelah ini Qt masih menutup jendelanya. Pertanyaan tidak akan terlihat, dan hanya menahan komputernya.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_quitting = true; });
     m_idle.setSingleShot(true);
     m_idle.setInterval(kIdleOwnerMs);
     connect(&m_idle, &QTimer::timeout, this, &MainWindow::lockIdleOwner);
@@ -261,7 +263,7 @@ void MainWindow::retranslate()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (canLeave())
+    if (m_quitting || canLeave())
         QWidget::closeEvent(event);
     else
         event->ignore();

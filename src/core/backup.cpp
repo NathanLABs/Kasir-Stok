@@ -245,7 +245,7 @@ Result<BackupInfo> BackupService::inspect(const QString &file) const
         if (error.code == ErrorCode::DatabaseCorrupt)
             error.code = ErrorCode::BackupCorrupt;
         else if (error.code == ErrorCode::DatabaseUnavailable)
-            error.code = ErrorCode::NotKasirStok;
+            error.code = QFileInfo(file).isFile() ? ErrorCode::BackupBusy : ErrorCode::NotKasirStok;
         return error;
     }
     if (!probed.value().hasOwner)
@@ -275,15 +275,34 @@ QList<BackupInfo> BackupService::daily() const
 
 std::optional<BackupInfo> BackupService::latestHealthy() const
 {
-    // Tanggal yang belum terjadi berarti jam komputernya pernah salah, atau sedang salah sekarang, misalnya karena
-    // baterainya habis. Yang seperti itu dibandingkan menurut isinya.
+    // Yang sedang dipegang antivirus ditunggu sebentar, supaya tidak malah menawarkan yang lebih lama.
+    const auto healthy = [this](const QString &path) -> std::optional<BackupInfo> {
+        for (int attempt = 1;; ++attempt) {
+            const auto info = inspect(path);
+            if (info.ok())
+                return info.value();
+            if (info.error().code != ErrorCode::BackupBusy || attempt == 3)
+                return {};
+            Sleep(300);
+        }
+    };
     const auto limit = dailyName(dayKey(m_clock.now()));
     std::optional<BackupInfo> best;
+    QList<std::pair<qint64, QString>> later; // tanggalnya belum terjadi
     for (const auto &candidate : daily()) {
-        if (best && QFileInfo(candidate.path).fileName() <= limit)
-            continue;
-        if (const auto info = inspect(candidate.path); info.ok() && (!best || info.value().history > best->history))
-            best = info.value();
+        if (QFileInfo(candidate.path).fileName() > limit)
+            later << std::pair(Database::history(candidate.path).value_or(0), candidate.path);
+        else if (!best)
+            best = healthy(candidate.path);
+    }
+    // Tanggal yang belum terjadi berarti jam komputernya pernah salah, atau sedang salah sekarang, misalnya karena
+    // baterainya habis. Yang seperti itu dibandingkan menurut isinya, dari yang paling lengkap.
+    std::stable_sort(later.begin(), later.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    for (const auto &[history, path] : later) {
+        if (best && history <= best->history)
+            break;
+        if (auto info = healthy(path))
+            return info;
     }
     return best;
 }

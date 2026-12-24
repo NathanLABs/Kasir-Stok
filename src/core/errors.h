@@ -42,6 +42,7 @@ enum class ErrorCode {
     InvalidRefund,
     BackupFailed,
     BackupCorrupt,
+    BackupBusy,
     BackupEmpty,
     BackupTargetMissing,
     RestoreFailed,

@@ -82,6 +82,8 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "Cadangan gagal dibuat di %1."));
     case ErrorCode::BackupCorrupt:
         return translated(QT_TRANSLATE_NOOP("Errors", "File cadangan ini rusak."));
+    case ErrorCode::BackupBusy:
+        return translated(QT_TRANSLATE_NOOP("Errors", "File ini sedang dipakai program lain. Coba lagi sebentar."));
     case ErrorCode::BackupEmpty:
         return translated(QT_TRANSLATE_NOOP("Errors", "Cadangan ini belum berisi toko."));
     case ErrorCode::BackupTargetMissing:

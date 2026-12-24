@@ -35,7 +35,11 @@ public:
 signals:
     void addItemRequested(const QString &barcode); // Pemilik ingin mendaftarkan barcode yang belum dikenal
 
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override;
+
 private:
+    void addShortcuts();
     bool paying() const; // lembar pembayaran terbuka dan belum tersimpan
     bool searchingUnknown() const; // kolom cari masih berisi barcode yang tidak dikenal itu
     void showRack();
@@ -46,6 +50,7 @@ private:
     void apply(const Cart &cart, int highlight);
     void step(int line, int direction);
     void editLine(int line);
+    void removeLine(int line);
     void editDiscount();
     void hold();
     void openHeld();

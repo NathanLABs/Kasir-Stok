@@ -1,5 +1,6 @@
 // Memotret layar aplikasi ke berkas PNG, untuk dibandingkan dengan mockup. Bukan tes.
 //   screens <folder> [nama ...]
+#include "app/dialogs/shortcuts.h"
 #include "app/mainwindow.h"
 #include "app/screens/cashier.h"
 #include "app/screens/login.h"
@@ -256,6 +257,12 @@ void cashier()
     shootDialog(window, u"kasir-ditahan"_s, [&] { press("cart.held"); });
     find<QLineEdit>(&window, u"cashier.search"_s)->setText(u"kecap"_s);
     save(window, u"kasir-tidakada"_s);
+    screen->scan(u"8991234567890"_s);
+    save(window, u"kasir-tidakdikenal"_s);
+    shootDialog(window, u"kasir-pintasan"_s, [&] { showShortcuts(screen); });
+    window.enter(shop.owner());
+    screen->scan(u"8991234567890"_s);
+    save(window, u"kasir-tidakdikenal-pemilik"_s);
 }
 
 void payment()

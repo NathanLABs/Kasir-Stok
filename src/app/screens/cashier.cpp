@@ -3,6 +3,7 @@
 #include "app/dialogs/discount.h"
 #include "app/dialogs/held.h"
 #include "app/dialogs/quantity.h"
+#include "app/dialogs/shortcuts.h"
 #include "app/dialogs/zerostock.h"
 #include "app/screens/cartpanel.h"
 #include "app/screens/paymentpanel.h"
@@ -16,6 +17,7 @@
 
 #include <QApplication>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QVBoxLayout>
@@ -30,6 +32,7 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
       m_payment(new PaymentPanel(context, this)), m_side(new QStackedWidget(this))
 {
     m_search->edit()->setObjectName(u"cashier.search"_s);
+    m_search->edit()->installEventFilter(this);
     m_rack->setObjectName(u"cashier.rack"_s);
     m_shelf->addWidget(m_rack);
     m_shelf->addWidget(m_empty);
@@ -78,12 +81,59 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
         apply(m_cart, m_highlight); // tampilkan harga dan stok terbaru
         toast(this, errorText(error));
     });
-    connect(new QShortcut(Qt::Key_F12, this), &QShortcut::activated, this, &CashierScreen::openPayment);
-    connect(new QShortcut(Qt::Key_Escape, this), &QShortcut::activated, this, &CashierScreen::showCart);
+    addShortcuts();
     live([this] {
         m_search->edit()->setPlaceholderText(tr("Scan barcode atau cari barang"));
         m_search->edit()->setAccessibleName(tr("Scan barcode atau cari barang"));
     });
+}
+
+void CashierScreen::addShortcuts()
+{
+    const auto add = [this](const QKeySequence &keys, const std::function<void()> &action) {
+        auto *shortcut = new QShortcut(keys, this);
+        shortcut->setAutoRepeat(false);
+        connect(shortcut, &QShortcut::activated, this, action);
+    };
+    const auto addForCart = [this, add](const QKeySequence &keys, const std::function<void()> &action) {
+        add(keys, [this, action] {
+            if (!paying())
+                action();
+        });
+    };
+    add(Qt::Key_F1, [this] { showShortcuts(this); });
+    add(Qt::Key_F2, [this] {
+        m_search->edit()->setFocus();
+        m_search->edit()->selectAll();
+    });
+    addForCart(Qt::Key_F3, [this] { editLine(m_highlight >= 0 ? m_highlight : int(m_cart.lines.size()) - 1); });
+    addForCart(Qt::Key_F4, [this] { editDiscount(); });
+    addForCart(Qt::Key_F6, [this] { hold(); });
+    addForCart(Qt::Key_F7, [this] { openHeld(); });
+    addForCart(Qt::Key_Delete, [this] { removeLine(m_highlight); });
+    add(Qt::Key_F12, [this] { openPayment(); });
+    for (const auto method : {PayMethod::Cash, PayMethod::Qris, PayMethod::Transfer}) {
+        add(QKeySequence(Qt::CTRL | Qt::Key(Qt::Key_1 + int(method))), [this, method] {
+            if (paying())
+                m_payment->choose(method);
+        });
+    }
+    add(Qt::Key_Escape, [this] {
+        if (m_side->currentWidget() == m_panel)
+            m_search->edit()->clear(); // dari hasil pencarian kembali ke rak
+        showCart();
+    });
+}
+
+bool CashierScreen::eventFilter(QObject *object, QEvent *event)
+{
+    // Kolom cari yang kosong tidak memerlukan Del, jadi Del berlaku untuk baris keranjang.
+    if (object == m_search->edit() && event->type() == QEvent::ShortcutOverride
+        && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Delete && m_search->edit()->text().isEmpty()) {
+        event->ignore();
+        return true;
+    }
+    return Screen::eventFilter(object, event);
 }
 
 bool CashierScreen::paying() const
@@ -360,6 +410,17 @@ void CashierScreen::editLine(int line)
         change(candidate(*choice), current.itemId, line);
 }
 
+void CashierScreen::removeLine(int line)
+{
+    if (line < 0 || line >= m_cart.lines.size())
+        return;
+    const auto name = m_priced.lines[line].itemName;
+    Cart next = m_cart;
+    next.lines.removeAt(line);
+    apply(next, qMax(0, line - 1)); // sorotannya pindah, supaya terlihat baris mana yang dihapus berikutnya
+    toast(this, tr("%1 dihapus dari keranjang.").arg(name));
+}
+
 void CashierScreen::editDiscount()
 {
     if (m_cart.lines.isEmpty())
@@ -414,6 +475,7 @@ void CashierScreen::openHeld()
     if (token) {
         if (const auto cart = m_context.drafts().resume(*token)) {
             apply(*cart, -1);
+            showCart();
             return;
         }
     }

@@ -185,7 +185,7 @@ void CartPanel::retranslate()
     m_title->setText(tr("Keranjang"));
     m_hold->setLabel(tr("Tahan"));
     m_emptyTitle->setText(tr("Keranjang masih kosong"));
-    m_emptyText->setText(tr("Scan barcode atau klik barang di rak untuk mulai."));
+    m_emptyText->setText(tr("Scan barcode atau klik barang di rak untuk mulai.") + u"\n\n"_s + tr("Tekan F1 untuk melihat pintasan."));
     m_discount->setLabel(tr("Diskon"));
     m_pay->setLabel(tr("Bayar"));
     show(m_cart, m_last, m_held);

@@ -300,6 +300,15 @@ bool PaymentPanel::isDone() const
     return m_pages->currentIndex() == 1;
 }
 
+void PaymentPanel::choose(PayMethod method)
+{
+    if (isDone() || m_busy)
+        return;
+    m_method->setCurrent(int(method));
+    sync();
+    focusInput();
+}
+
 PayMethod PaymentPanel::method() const
 {
     return PayMethod(qMax(0, m_method->current()));

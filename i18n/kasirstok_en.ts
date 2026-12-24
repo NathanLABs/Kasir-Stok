@@ -607,6 +607,18 @@
                 <numerusform>%n items</numerusform>
             </translation>
         </message>
+        <message>
+            <source>Data toko tidak bisa dibuka</source>
+            <translation>The shop's data can't be opened</translation>
+        </message>
+        <message>
+            <source>Pemulihannya gagal karena file datanya sedang dipakai program lain. Data tokomu tetap ada di komputer ini. Buka lagi Kasir Stok untuk melanjutkan.</source>
+            <translation>The restore failed because another program is using the data file. Your shop's data is still on this computer. Open Kasir Stok again to continue.</translation>
+        </message>
+        <message>
+            <source>Tutup aplikasi</source>
+            <translation>Close app</translation>
+        </message>
     </context>
     <context>
         <name>ShortcutsDialog</name>
@@ -688,6 +700,18 @@
         <message>
             <source>Pilih file cadangan</source>
             <translation>Choose a backup file</translation>
+        </message>
+        <message>
+            <source>Data toko tidak ditemukan</source>
+            <translation>The shop's data was not found</translation>
+        </message>
+        <message>
+            <source>File datanya mungkin terhapus atau dipindahkan antivirus. Di komputer ini masih ada cadangan yang dibuat %1 pukul %2, berisi %3 barang.</source>
+            <translation>The data file may have been deleted, or moved by an antivirus program. This computer still has a backup made on %1 at %2, with %3 items.</translation>
+        </message>
+        <message>
+            <source>Mulai toko baru</source>
+            <translation>Start a new shop</translation>
         </message>
         <message>
             <source>Kasir Stok tidak bisa dibuka</source>

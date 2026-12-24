@@ -13,6 +13,8 @@
 #include <QProcess>
 #include <QSignalSpy>
 
+#include <windows.h>
+
 using namespace ks;
 using namespace Qt::StringLiterals;
 
@@ -308,6 +310,24 @@ private slots:
         QVERIFY(newest.readAll().contains("nomor 199"));
     }
 
+    // Peringatan dari Qt tentang file log yang tertutup tidak boleh masuk lagi ke penulis log dan menunggu dirinya sendiri.
+    void log_gagalDibukaLagi_tidakMacet()
+    {
+        QTemporaryDir dir;
+        const Logging log(dir.path(), 500);
+        qWarning("pertama");
+        const auto path = dir.filePath(u"log/kasirstok.log"_s);
+        // Dipegang program lain sehingga tidak bisa diganti nama, dan hanya boleh dibaca.
+        const auto held = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner));
+        for (int i = 0; i < 50; ++i)
+            qWarning("baris percobaan nomor %d", i);
+        CloseHandle(held);
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner));
+        QVERIFY(QFileInfo(path).size() >= 500);
+    }
+
     void databaseRusak_menawarkanPemulihan()
     {
         UiShop shop;
@@ -329,6 +349,59 @@ private slots:
         QVERIFY(context);
         QCOMPARE(context->catalog().search({}, {}).size(), 24);
         QVERIFY2(texts.join(u' ').contains(u"24 barang"_s), qPrintable(texts.join(u'|')));
+    }
+
+    // File datanya terhapus, tetapi cadangannya masih ada: jangan diam-diam dianggap toko baru.
+    void dataHilang_menawarkanCadangan()
+    {
+        UiShop shop;
+        QVERIFY(shop.context->backup().runDaily({}).ok());
+        const auto folder = shop.dir.path();
+        shop.context.reset();
+        QVERIFY(QFile::remove(folder + u"/KasirStok.db"_s));
+        QStringList texts;
+        whenDialog([&](Dialog *d) {
+            texts = visibleTexts(d);
+            clickOn(find<Button>(d, u"dialog.action"_s));
+        });
+        auto context = openWithRecovery(folder, nullptr);
+        QVERIFY(context);
+        QCOMPARE(context->catalog().search({}, {}).size(), 24);
+        QVERIFY(context->auth().hasOwner());
+        const auto all = texts.join(u' ');
+        QVERIFY2(all.contains(u"24 barang"_s) && all.contains(u"tidak ditemukan"_s), qPrintable(all));
+    }
+
+    void dataHilang_tokoBaru_cadanganLamaDisisihkan()
+    {
+        UiShop shop;
+        QVERIFY(shop.context->backup().runDaily({}).ok());
+        const auto folder = shop.dir.path();
+        shop.context.reset();
+        QVERIFY(QFile::remove(folder + u"/KasirStok.db"_s));
+        whenDialog([&](Dialog *d) { clickOn(find<Button>(d, u"startup.new"_s)); });
+        auto context = openWithRecovery(folder, nullptr);
+        QVERIFY(context);
+        QVERIFY(!context->auth().hasOwner());
+        QVERIFY(context->backup().daily().isEmpty()); // toko baru tidak menimpa atau menggeser yang lama
+        const auto kept = QDir(folder + u"/cadangan"_s).entryList({u"toko-lama_*.db"_s});
+        QCOMPARE(kept.size(), 1);
+        QCOMPARE(context->backup().inspect(folder + u"/cadangan/"_s + kept.first()).value().itemCount, 24);
+        context.reset();
+        context = openWithRecovery(folder, nullptr); // tidak ditanya lagi
+        QVERIFY(context);
+    }
+
+    void dataHilang_ditutupSaja()
+    {
+        UiShop shop;
+        QVERIFY(shop.context->backup().runDaily({}).ok());
+        const auto folder = shop.dir.path();
+        shop.context.reset();
+        QVERIFY(QFile::remove(folder + u"/KasirStok.db"_s));
+        whenDialog([&](Dialog *d) { clickOn(d->back()); });
+        QVERIFY(!openWithRecovery(folder, nullptr));
+        QCOMPARE(QDir(folder + u"/cadangan"_s).entryList({u"KasirStok_*.db"_s}).size(), 1);
     }
 };
 

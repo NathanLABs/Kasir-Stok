@@ -38,6 +38,28 @@ QString askBackup(BackupService &backup, QWidget *parent, const QString &problem
     return QFileDialog::getOpenFileName(parent, Startup::tr("Pilih file cadangan"), {}, u"Kasir Stok (*.db)"_s);
 }
 
+enum class Missing { Restore, StartNew, Close };
+
+// Belum ada toko di datanya, padahal cadangannya ada: file datanya terhapus, bukan toko baru.
+Missing askMissing(const BackupInfo &healthy, QWidget *parent, const QString &problem)
+{
+    Dialog dialog(parent, Startup::tr("Data toko tidak ditemukan"));
+    dialog.back()->setLabel(Startup::tr("Tutup aplikasi"));
+    dialog.addText(Startup::tr("File datanya mungkin terhapus atau dipindahkan antivirus. Di komputer ini masih ada cadangan yang dibuat %1 "
+                               "pukul %2, berisi %3 barang.")
+                       .arg(uiDate(healthy.madeAt.date()), uiTime(healthy.madeAt), QString::number(healthy.itemCount)));
+    dialog.setError(problem);
+    auto answer = Missing::Close;
+    auto *fresh = dialog.addChoice(Startup::tr("Mulai toko baru"), Button::Kind::Plain);
+    fresh->setObjectName(u"startup.new"_s);
+    QObject::connect(fresh, &QPushButton::clicked, &dialog, [&] {
+        answer = Missing::StartNew;
+        dialog.reject();
+    });
+    dialog.addAction(Startup::tr("Pulihkan cadangan ini"));
+    return dialog.exec() == QDialog::Accepted ? Missing::Restore : answer;
+}
+
 } // namespace
 
 std::unique_ptr<AppContext> openWithRecovery(const QString &dataDir, QWidget *parent)
@@ -45,8 +67,27 @@ std::unique_ptr<AppContext> openWithRecovery(const QString &dataDir, QWidget *pa
     QString problem;
     for (;;) {
         auto opened = AppContext::open(dataDir);
-        if (opened.ok())
-            return opened.take();
+        if (opened.ok()) {
+            auto context = opened.take();
+            const auto healthy = context->auth().hasOwner() ? std::nullopt : context->backup().latestHealthy();
+            if (!healthy)
+                return context;
+            switch (askMissing(*healthy, parent, problem)) {
+            case Missing::Restore: {
+                const auto restored = context->restore(healthy->path);
+                problem = restored.ok() ? QString() : errorText(restored.error());
+                continue;
+            }
+            case Missing::StartNew:
+                if (const auto kept = context->backup().setAsideDaily(); !kept.ok()) {
+                    problem = errorText(kept.error());
+                    continue;
+                }
+                return context;
+            case Missing::Close:
+                return nullptr;
+            }
+        }
         const auto error = opened.error();
         qWarning().noquote() << "Data toko tidak bisa dibuka:" << int(error.code) << error.detail;
         if (error.code != ErrorCode::DatabaseCorrupt) {

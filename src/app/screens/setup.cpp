@@ -1,5 +1,8 @@
 #include "app/screens/setup.h"
 
+#include "app/credits.h"
+#include "app/dialogs/restorebackup.h"
+
 #include "app/images.h"
 #include "app/language.h"
 #include "app/ui/controls.h"
@@ -263,6 +266,7 @@ void SetupScreen::updateSteps()
 {
     static constexpr int position[] = {0, 1, 1, 2, 3, 3, 4, 5};
     m_panel->setTitle(u"Kasir Stok"_s);
+    m_panel->setCredit(freeText() + u' ' + copyrightText());
     m_panel->setSteps({tr("Bahasa"), tr("Mulai"), tr("Info toko"), tr("PIN Pemilik"), tr("Kasir pertama"), tr("Printer dan QRIS")},
                       position[m_step]);
     m_next->setLabel(m_step == Printer ? tr("Selesai") : m_step == Restore ? tr("Pulihkan data ini") : tr("Lanjut"));
@@ -379,12 +383,7 @@ void SetupScreen::chooseBackup(const QString &file)
     m_problem->setText(info.ok() ? QString() : errorText(info.error()));
     m_summary->clear();
     if (info.ok()) {
-        const auto &b = info.value();
-        const auto last = b.lastSale ? tr("Transaksi terakhir: %1 pukul %2").arg(uiDate(b.lastSale->date()), uiTime(*b.lastSale))
-                                     : tr("Belum ada transaksi");
-        m_summary->setText(tr("Dibuat %1 pukul %2").arg(uiDate(b.madeAt.date()), uiTime(b.madeAt)) + u'\n'
-                           + tr("%1 barang").arg(b.itemCount) + u'\n' + last + u"\n\n"_s
-                           + tr("PIN yang berlaku nanti adalah PIN di cadangan ini."));
+        m_summary->setText(backupSummary(info.value()) + u"\n\n"_s + tr("PIN yang berlaku nanti adalah PIN di cadangan ini."));
     }
     if (m_step == Restore)
         m_next->setEnabled(info.ok());

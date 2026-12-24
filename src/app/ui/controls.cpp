@@ -2,6 +2,7 @@
 
 #include "app/ui/theme.h"
 
+#include <QDir>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QPainter>
@@ -38,6 +39,7 @@ Look lookOf(Button::Kind kind)
     case Button::Kind::Step: return {40, 11, 12, 20, 600};
     case Button::Kind::Number: return {40, 11, 4, 15, 700};
     case Button::Kind::Link: return {38, 10, 0, 15, 700};
+    case Button::Kind::Nav: return {46, 12, 14, 15, 600};
     default: return {42, 12, 14, 15, 600};
     }
 }
@@ -71,7 +73,7 @@ Button::Button(const QString &label, QWidget *parent, Kind kind) : QPushButton(p
     setAutoDefault(false);
     setCursor(Qt::PointingHandCursor);
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
-    if (kind == Kind::Chip || kind == Kind::SmallChip || kind == Kind::Segment || kind == Kind::QuietSegment)
+    if (kind == Kind::Chip || kind == Kind::SmallChip || kind == Kind::Segment || kind == Kind::QuietSegment || kind == Kind::Nav)
         setCheckable(true);
     setLabel(label);
 }
@@ -164,6 +166,7 @@ void Button::paintEvent(QPaintEvent *)
     case Kind::QuietSegment:
     case Kind::Step:
     case Kind::Number:
+    case Kind::Nav:
         back = hot ? theme::color(Token::Hover) : QColor(Qt::transparent);
         break;
     case Kind::Link:
@@ -171,8 +174,8 @@ void Button::paintEvent(QPaintEvent *)
         break;
     }
     if (isCheckable() && isChecked()) {
-        const bool quiet = m_kind == Kind::QuietSegment;
-        back = theme::color(quiet ? Token::White : Token::Ink);
+        const bool quiet = m_kind == Kind::QuietSegment || m_kind == Kind::Nav;
+        back = theme::color(m_kind == Kind::Nav ? Token::Selected : quiet ? Token::White : Token::Ink);
         front = theme::color(quiet ? Token::Ink : Token::White);
     }
     if (!isEnabled() && !(isCheckable() && isChecked())) {
@@ -200,7 +203,7 @@ void Button::paintEvent(QPaintEvent *)
     const int room = width() - 2 * qMin(look.padding, 8) - extra;
     const QString shown = metrics.elidedText(m_label, Qt::ElideRight, qMax(0, room));
     const int textWidth = metrics.horizontalAdvance(shown);
-    int x = m_kind == Kind::Link ? 0 : (width() - textWidth - extra) / 2;
+    int x = m_kind == Kind::Link ? 0 : m_kind == Kind::Nav ? look.padding : (width() - textWidth - extra) / 2;
     if (m_locked) {
         p.drawPixmap(x, (height() - 17) / 2, theme::icon(theme::Icon::Lock, front, 17, devicePixelRatioF()));
         x += 24;
@@ -538,6 +541,11 @@ QLabel *makeLabel(const QString &text, const char *role, QWidget *parent)
     if (role)
         label->setProperty("role", QString::fromLatin1(role));
     return label;
+}
+
+QString breakablePath(const QString &path)
+{
+    return QDir::toNativeSeparators(path).replace(u'\\', u"\\\u200b"_s);
 }
 
 QFrame *makePanel(const char *panel, QWidget *parent)

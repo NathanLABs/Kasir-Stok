@@ -17,7 +17,7 @@ class Button : public QPushButton
 {
     Q_OBJECT
 public:
-    enum class Kind { Plain, White, Main, Danger, DangerWhite, DangerFill, Go, Chip, SmallChip, Segment, QuietSegment, Quick, Step, Number, Link };
+    enum class Kind { Plain, White, Main, Danger, DangerWhite, DangerFill, Go, Chip, SmallChip, Segment, QuietSegment, Quick, Step, Number, Link, Nav };
 
     explicit Button(const QString &label = {}, QWidget *parent = nullptr, Kind kind = Kind::Plain);
 
@@ -204,6 +204,9 @@ private:
 QLabel *makeLabel(const QString &text, const char *role = nullptr, QWidget *parent = nullptr);
 QFrame *makePanel(const char *panel, QWidget *parent = nullptr);
 void setPanel(QFrame *frame, const char *panel); // ganti warnanya
+
+// Lokasi folder dengan tempat ganti baris yang tidak terlihat setelah setiap garis miring.
+QString breakablePath(const QString &path);
 
 // Daftar yang bisa digulir ke bawah, berlatar apa pun yang ada di belakangnya.
 QScrollArea *makeScroll(QWidget *content = nullptr, QWidget *parent = nullptr);

@@ -18,12 +18,15 @@ add_library(ksapp STATIC
   dialogs/held.h dialogs/held.cpp
   dialogs/ownerpin.h dialogs/ownerpin.cpp
   dialogs/pack.h dialogs/pack.cpp
+  dialogs/person.h dialogs/person.cpp
   dialogs/pickdate.h dialogs/pickdate.cpp
   dialogs/quantity.h dialogs/quantity.cpp
+  dialogs/restorebackup.h dialogs/restorebackup.cpp
   dialogs/shortcuts.h dialogs/shortcuts.cpp
   dialogs/unsaved.h dialogs/unsaved.cpp
   dialogs/voidsale.h dialogs/voidsale.cpp
   dialogs/zerostock.h dialogs/zerostock.cpp
+  receipt/example.h receipt/example.cpp
   receipt/receiptpainter.h receipt/receiptpainter.cpp
   receipt/receiptprinter.h receipt/receiptprinter.cpp
   receipt/receiptview.h receipt/receiptview.cpp

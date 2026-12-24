@@ -207,6 +207,8 @@ private slots:
             QVERIFY(!where.isNull());
             QTest::mouseClick(d->windowHandle(), Qt::LeftButton, {}, d->mapFromGlobal(where));
             QTest::mouseClick(till.screen.windowHandle(), Qt::LeftButton, {}, till.screen.mapFromGlobal(where));
+            // QTest memproses antreannya sendiri, jadi exec() perlu dibangunkan supaya tahu dialognya sudah ditutup.
+            QMetaObject::invokeMethod(qApp, [] {}, Qt::QueuedConnection);
         });
         till.tile("telur");
         QCOMPARE(till.screen.cart().lines.size(), 1);
@@ -309,6 +311,29 @@ private slots:
             typeInto(find<QtyEdit>(d, u"zero.qty"_s), u"5"_s);
             clickOn(find<Button>(d, u"dialog.action"_s));
             QCOMPARE(d->error(), u"Isi harga modalnya dulu."_s);
+            typeInto(find<MoneyEdit>(d, u"zero.cost"_s), u"700"_s);
+            clickOn(find<Button>(d, u"dialog.action"_s));
+        });
+        till.tile("kapas");
+        QCOMPARE(till.shop.item("kapas").averageCost, 700);
+    }
+
+    void barangHabis_modalJanggal_ditanya()
+    {
+        Till till;
+        till.shop.context->user = till.shop.owner();
+        ItemDraft draft{{}, u"Kapas"_s, till.shop.context->catalog().categories().first().id, SellKind::Count, 0,
+                        {{0, u"pcs"_s, 1000, true, 1000, {}}}};
+        const auto id = till.shop.context->catalog().saveItem(draft, till.shop.context->actor()).value();
+        till.shop.ids.insert(u"kapas"_s, id);
+        till.search(u"kapas"_s);
+        whenDialog([&](Dialog *d) {
+            typeInto(find<QtyEdit>(d, u"zero.qty"_s), u"5"_s);
+            typeInto(find<MoneyEdit>(d, u"zero.cost"_s), u"7000"_s); // seharusnya 700
+            whenDialog([](Dialog *asked) { clickOn(asked->back()); });
+            clickOn(find<Button>(d, u"dialog.action"_s));
+            QVERIFY(d->isVisible());
+            QCOMPARE(till.shop.item("kapas").stockQty, 0);
             typeInto(find<MoneyEdit>(d, u"zero.cost"_s), u"700"_s);
             clickOn(find<Button>(d, u"dialog.action"_s));
         });

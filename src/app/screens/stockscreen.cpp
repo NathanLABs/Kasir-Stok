@@ -1,5 +1,6 @@
 #include "app/screens/stockscreen.h"
 
+#include "app/dialogs/confirm.h"
 #include "app/dialogs/unsaved.h"
 #include "app/language.h"
 #include "app/reasons.h"
@@ -516,11 +517,15 @@ bool StockScreen::receive()
     const auto cost = totalCost();
     if (!cost)
         return refuse(m_cost, {ErrorCode::CostRequired});
+    // Isian yang salah dijelaskan oleh receive(); yang benar tetapi janggal ditanyakan dulu.
+    if (m_context.stock().previewReceive(m_item->id, unit().id, *qty, *cost)
+        && !confirmCost(this, *m_item, mulDivRound(*cost, 1000, mulDivRound(*qty, unit().factor, 1000))))
+        return askAgain(m_cost);
     const auto name = m_item->name, base = m_item->base().name;
     const auto before = m_item->stockQty;
     const auto done = m_context.stock().receive(m_item->id, unit().id, *qty, *cost, m_context.actor());
     if (!done.ok())
-        return refuse(m_qty, done.error());
+        return refuse(done.error().code == ErrorCode::CostTooHigh ? static_cast<QWidget *>(m_cost) : m_qty, done.error());
     const auto after = m_context.catalog().item(m_item->id)->stockQty;
     saved(tr("%1 bertambah %2. Stoknya sekarang %3.").arg(name, amount(after - before, base), amount(after, base)));
     return true;
@@ -533,20 +538,28 @@ bool StockScreen::correct()
         return refuse(m_actual, {ErrorCode::InvalidQty});
     const auto reason = CorrectionReason(m_reason->currentData().toInt());
     const auto cost = m_item->hasCost || m_unitCost->isBlank() ? std::nullopt : std::optional(m_unitCost->value());
+    if (cost && *cost <= kMaxPrice && !confirmCost(this, *m_item, *cost))
+        return askAgain(m_unitCost);
     const auto done = m_context.stock().correctTo(m_item->id, *actual, reason, m_note->text(), cost, m_context.actor());
     if (!done.ok()) {
         const auto code = done.error().code;
-        return refuse(code == ErrorCode::NoteRequired ? m_note : code == ErrorCode::CostRequired ? static_cast<QWidget *>(m_unitCost) : m_actual,
-                      done.error());
+        const bool aboutCost = code == ErrorCode::CostRequired || code == ErrorCode::CostTooHigh;
+        return refuse(code == ErrorCode::NoteRequired ? m_note : aboutCost ? static_cast<QWidget *>(m_unitCost) : m_actual, done.error());
     }
     saved(tr("Stok %1 sekarang %2.").arg(m_item->name, amount(*actual, m_item->base().name)));
     return true;
 }
 
-bool StockScreen::refuse(QWidget *editor, const Error &error)
+bool StockScreen::askAgain(QWidget *editor)
 {
     editor->setFocus();
     static_cast<QLineEdit *>(editor)->selectAll();
+    return false;
+}
+
+bool StockScreen::refuse(QWidget *editor, const Error &error)
+{
+    askAgain(editor);
     m_error->setText(errorText(error));
     m_error->show();
     return false;

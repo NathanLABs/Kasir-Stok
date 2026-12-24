@@ -8,6 +8,17 @@ using namespace Qt::StringLiterals;
 
 namespace ks {
 
+namespace {
+
+// Modal disalin ke setiap penjualan berikutnya, dan penjualan yang sudah tersimpan tidak bisa diubah. Batasnya sama
+// dengan harga jual.
+bool plausibleCost(Rupiah cost, Milli baseQty)
+{
+    return cost <= mulDiv(kMaxPrice, baseQty, 1000).quotient;
+}
+
+} // namespace
+
 Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &request, const Actor &actor)
 {
     Query q(db, u"SELECT i.name, u.name, i.stock_qty, i.stock_value, i.last_unit_cost, i.has_cost"
@@ -70,7 +81,7 @@ std::optional<ReceivePreview> StockService::previewReceive(qint64 itemId, qint64
 {
     const auto added = baseQty(itemId, unitId, qty);
     Query q(m_db, u"SELECT stock_qty, stock_value, last_unit_cost, has_cost FROM items WHERE id = ?"_s, {itemId});
-    if (!added.ok() || totalCost < 0 || !q.next())
+    if (!added.ok() || totalCost < 0 || !plausibleCost(totalCost, added.value()) || !q.next())
         return {};
     StockState state{q.i64(0), q.i64(1), q.i64(2), q.flag(3)};
     putStock(state, added.value(), totalCost);
@@ -86,6 +97,8 @@ Result<void> StockService::receive(qint64 itemId, qint64 unitId, Milli qty, Rupi
         return added.error();
     if (totalCost < 0)
         return ErrorCode::CostRequired;
+    if (!plausibleCost(totalCost, added.value()))
+        return ErrorCode::CostTooHigh;
 
     Transaction transaction(m_db);
     const auto moved = applyMove(m_db, m_clock, {itemId, MoveKind::In, added.value(), totalCost}, actor);
@@ -119,6 +132,8 @@ Result<void> StockService::correctTo(qint64 itemId, Milli actual, CorrectionReas
     if (difference > 0) {
         if (state.hasCost)
             request.value = valueOfIncrease(state, difference);
+        else if (unitCost && *unitCost > kMaxPrice)
+            return ErrorCode::CostTooHigh;
         else if (unitCost && *unitCost >= 0)
             request.value = mulDivRound(*unitCost, difference, 1000);
         else

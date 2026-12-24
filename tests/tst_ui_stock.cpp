@@ -111,6 +111,56 @@ private slots:
         QVERIFY(store.says(u"Harga jualnya 3.500, di bawah modal yang baru."_s));
     }
 
+    // Barcode, atau kelebihan satu nol, di harga beli mengubah modal rata-rata untuk seterusnya.
+    void hargaBeliJanggal_ditanyaDulu()
+    {
+        Store store;
+        store.scan(store.barcode("mi"));
+        store.human(u"2"_s);
+        store.press(Qt::Key_Return, u"\r"_s, 120);
+        store.Till::type(store.barcode("sabun"), 60); // scanner yang terlalu lambat untuk dikenali
+        store.press(Qt::Key_Return, u"\r"_s, 60);
+        QCOMPARE(store.shop.item("mi").stockQty, 96'000);
+        QCOMPARE(store.error(), u"Harga modal paling besar 999.999.999 per satuan."_s);
+
+        QString asked;
+        whenDialog([&](Dialog *dialog) {
+            asked = visibleTexts(dialog).join(u'\n');
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return); // Enter berarti Kembali
+        });
+        store.type("stock.cost", u"59000"_s); // seharusnya 5.900
+        store.save();
+        QVERIFY2(asked.contains(u"Modalnya 29.500 per pcs, tapi dijual 3.500."_s), qPrintable(asked));
+        QCOMPARE(store.shop.item("mi").stockQty, 96'000);
+        QVERIFY(store.get<MoneyEdit>("stock.cost")->hasFocus());
+
+        whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"dialog.action"_s)); }); // memang segitu
+        store.save();
+        QCOMPARE(store.shop.item("mi").stockQty, 98'000);
+        store.choose(u"mi goreng"_s);
+        store.type("stock.qty", u"1"_s);
+        store.type("stock.cost", u"3500"_s); // sama dengan harga jualnya: tidak ditanya
+        store.save();
+        QCOMPARE(store.shop.item("mi").stockQty, 99'000);
+    }
+
+    void koreksiModalJanggal_ditanyaDulu()
+    {
+        Store store;
+        const auto saved = store.shop.context->catalog().saveItem(
+            {{}, u"Kecap"_s, store.shop.item("sabun").categoryId, SellKind::Count, 0, {ItemUnit{0, u"botol"_s, 1000, true, 9000, {}}}},
+            store.shop.context->actor());
+        QVERIFY(saved.ok());
+        store.mode(1);
+        store.choose(u"kecap"_s);
+        store.type("stock.actual", u"5"_s);
+        store.type("stock.unitCost", u"75000"_s); // seharusnya 7.500
+        whenDialog([](Dialog *dialog) { clickOn(dialog->back()); });
+        store.save();
+        QCOMPARE(store.shop.context->catalog().item(saved.value())->stockQty, 0);
+        QVERIFY(store.get<MoneyEdit>("stock.unitCost")->hasFocus());
+    }
+
     void barangMasuk_isianSalah()
     {
         Store store;

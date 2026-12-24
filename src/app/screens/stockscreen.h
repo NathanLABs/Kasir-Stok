@@ -54,6 +54,7 @@ private:
     bool receive();
     bool correct();
     bool refuse(QWidget *editor, const Error &error);
+    bool askAgain(QWidget *editor); // kursornya kembali ke isian itu
     void saved(const QString &message);
 
     AppContext &m_context;

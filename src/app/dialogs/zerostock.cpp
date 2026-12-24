@@ -1,5 +1,6 @@
 #include "app/dialogs/zerostock.h"
 
+#include "app/dialogs/confirm.h"
 #include "app/ui/dialog.h"
 
 #include <QCoreApplication>
@@ -54,6 +55,12 @@ protected:
             return fail({ErrorCode::InvalidQty}, m_qty);
         if (m_cost && m_cost->isBlank())
             return fail({ErrorCode::CostRequired}, m_cost);
+        const auto cost = m_cost ? std::optional(m_cost->value()) : std::nullopt;
+        if (cost && *cost <= kMaxPrice && !confirmCost(this, m_item, *cost)) {
+            m_cost->selectAll();
+            m_cost->setFocus();
+            return;
+        }
         std::optional<qint64> approved;
         if (m_pin) {
             const auto owner = m_context.auth().verifyOwner(m_pin->text());
@@ -61,11 +68,10 @@ protected:
                 return fail(owner.error(), m_pin);
             approved = owner.value().id;
         }
-        const auto cost = m_cost ? std::optional(m_cost->value()) : std::nullopt;
         const auto saved = m_context.stock().correctTo(m_item.id, *qty, CorrectionReason::Miscount, tr("Ditambah dari layar Kasir"), cost,
                                                        m_context.actor(approved));
         if (!saved.ok())
-            return fail(saved.error(), m_qty);
+            return fail(saved.error(), saved.error().code == ErrorCode::CostTooHigh ? static_cast<QLineEdit *>(m_cost) : m_qty);
         accept();
     }
 

@@ -64,6 +64,25 @@ private slots:
         QCOMPARE(shop.verifyAll(), QString());
     }
 
+    // Modal disalin ke setiap penjualan berikutnya, jadi angka yang mustahil ditolak.
+    void modalPerSatuan_adaBatasnya()
+    {
+        Shop shop;
+        const auto mi = shop.addItem(u"Mi"_s, 3500), kapas = shop.addItem(u"Kapas"_s, 1000);
+        const auto unit = shop.catalog->item(mi)->base().id;
+        const auto barcode = shop.stock->receive(mi, unit, 2000, 899'000'000'128, shop.owner()); // barcode di isian harga beli
+        QVERIFY(!barcode.ok());
+        QCOMPARE(errorText(barcode.error()), u"Harga modal paling besar 999.999.999 per satuan."_s);
+        QVERIFY(!shop.stock->previewReceive(mi, unit, 2000, 899'000'000'128));
+        QVERIFY(!shop.stock->receive(mi, unit, 2000, 2 * kMaxPrice + 1, shop.owner()).ok());
+        QVERIFY(!shop.stock->correctTo(kapas, 5000, CorrectionReason::Miscount, {}, kMaxPrice + 1, shop.owner()).ok());
+        QCOMPARE(shop.catalog->item(mi)->stockQty, 0);
+        QCOMPARE(shop.catalog->item(kapas)->stockQty, 0);
+        QVERIFY(shop.stock->receive(mi, unit, 2000, 2 * kMaxPrice, shop.owner()).ok());
+        QVERIFY(shop.stock->correctTo(kapas, 5000, CorrectionReason::Miscount, {}, kMaxPrice, shop.owner()).ok());
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
     void barangGratis_menurunkanRataRata()
     {
         Shop shop;

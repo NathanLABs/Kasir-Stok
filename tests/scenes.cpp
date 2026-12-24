@@ -238,11 +238,11 @@ Cart mockCart(const UiShop &shop)
 }
 
 // Barang dengan nama sepanjang yang dibolehkan.
-qint64 addLongItem(const UiShop &shop, const QList<ItemUnit> &units, SellKind kind)
+qint64 addLongItem(const UiShop &shop, const QList<ItemUnit> &units, SellKind kind, const QString &flavor = u"jeruk"_s)
 {
     const Actor owner{shop.owner().id};
     auto &c = *shop.context;
-    const auto id = c.catalog().saveItem({{}, u"Minuman serbuk rasa jeruk dan mangga kemasan ekonomis isi 10 sachet"_s, shop.item("mi").categoryId, kind, 0, units}, owner);
+    const auto id = c.catalog().saveItem({{}, u"Minuman serbuk rasa %1 dan mangga kemasan ekonomis isi 10 sachet"_s.arg(flavor), shop.item("mi").categoryId, kind, 0, units}, owner);
     if (!id.ok() || !c.stock().receive(id.value(), c.catalog().item(id.value())->base().id, 100'000, 1'250'000, owner).ok())
         qFatal("Barang contoh gagal disimpan");
     return id.value();
@@ -461,8 +461,11 @@ void items()
     press("items.filter.1");
     save(window, u"barang-menipis"_s);
     form->edit(addLongItem(shop, {{0, u"kg"_s, 1000, true, 15'000, {}}, {0, u"karung 25 kg"_s, 25'000, false, 360'000, {}},
-                                  {0, u"karung besar 50 kg"_s, 50'000, false, 1'700'000, {}}}, SellKind::Weight));
+                                  {0, u"karung besar 50 kg"_s, 50'000, false, 999'999'999, {}}}, SellKind::Weight));
     save(window, u"barang-kemasan-panjang"_s);
+    form->edit(addLongItem(shop, {{0, u"bungkus besar"_s, 1000, true, 31'000, {}}, {0, u"slop"_s, 10'000, false, 305'000, {}},
+                                  {0, u"karton besar"_s, 100'000, false, 13'000'000, {}}}, SellKind::Count, u"anggur"_s));
+    save(window, u"barang-satuan-panjang"_s);
 }
 
 void stock()

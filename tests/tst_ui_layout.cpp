@@ -11,6 +11,7 @@
 #include <QHeaderView>
 #include <QRegularExpression>
 #include <QScrollArea>
+#include <QStyleOption>
 #include <QXmlStreamReader>
 
 using namespace ks;
@@ -69,6 +70,13 @@ QStringList problems(QWidget *root)
         } else if (const auto *edit = qobject_cast<const QLineEdit *>(w); edit && !edit->parentWidget()->inherits("QComboBox")) {
             if (edit->text().isEmpty() && edit->fontMetrics().horizontalAdvance(edit->placeholderText()) > edit->contentsRect().width() - (edit->property("bare").toBool() ? 4 : 24))
                 complain(w, u"contoh isian terpotong"_s);
+            if (qobject_cast<const MoneyEdit *>(edit)) { // harga yang kehilangan digit depannya terbaca sebagai harga lain
+                QStyleOptionFrame option;
+                option.initFrom(edit);
+                const auto room = edit->style()->subElementRect(QStyle::SE_LineEditContents, &option, edit).width() - 4;
+                if (edit->fontMetrics().horizontalAdvance(edit->text()) > room)
+                    complain(w, u"angka di isian terpotong: %1"_s.arg(edit->text()));
+            }
         } else if (const auto *header = qobject_cast<const QHeaderView *>(w); header && header->orientation() == Qt::Horizontal) {
             const QFontMetrics metrics(theme::font(14, 600));
             for (int i = 0; i < header->count(); ++i) {

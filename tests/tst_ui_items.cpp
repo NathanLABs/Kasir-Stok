@@ -603,6 +603,8 @@ private slots:
                 QCoreApplication::postEvent(d->windowHandle(), new QKeyEvent(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, u"\r"_s));
             QCoreApplication::processEvents();
             QCOMPARE(count(), all - 2);
+            QTest::keyClick(last, Qt::Key_Return); // tombol yang sudah diganti tidak berbuat apa-apa lagi
+            QCOMPARE(count(), all - 2);
             if (d->isVisible())
                 d->reject();
         });

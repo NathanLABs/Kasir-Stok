@@ -381,6 +381,38 @@ private slots:
         clickOn(till.button("cart.held"));
     }
 
+    // Klik kedua di Buang jatuh ke tombol merah di pertanyaan yang baru terbuka.
+    void buangYangDitahan_klikDuaKali_tetapDitanya()
+    {
+        const HumanClicks clicks;
+        Till till;
+        QVERIFY(QTest::qWaitForWindowActive(&till.screen));
+        till.tile("mi");
+        for (int i = 0; i < 2; ++i) {
+            auto cart = till.screen.cart();
+            cart.token = Cart::fresh().token;
+            QVERIFY(till.shop.context->drafts().hold(cart, u"Pembeli %1"_s.arg(i)).ok());
+        }
+        const auto held = [&] { return int(till.shop.context->drafts().held().size()); };
+        bool underneath = false;
+        whenDialog([&](Dialog *list) {
+            const auto where = middleOf(find<Button>(list, u"held.discard.1"_s));
+            whenDialog([&](Dialog *question) {
+                auto *action = find<Button>(question, u"dialog.action"_s);
+                underneath = QRect(action->mapToGlobal(QPoint(0, 0)), action->size()).contains(where);
+                clickAt(where);
+                QVERIFY(question->isVisible());
+                clicks.wait();
+                clickAt(where); // yang ini disengaja
+            });
+            clickAt(where);
+            QCOMPARE(held(), 1);
+            list->reject();
+        });
+        clickOn(till.button("cart.held"));
+        QVERIFY(underneath); // tempatnya memang sama
+    }
+
     void pilihDus_diDialogBanyaknya()
     {
         Till till;

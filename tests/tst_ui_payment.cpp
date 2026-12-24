@@ -63,6 +63,42 @@ private slots:
         QVERIFY(visibleTexts(&till.window).contains(u"Transaksi 0001 tersimpan"_s));
     }
 
+    // Banyak orang mengklik dua kali. Tombol Terima uang muncul di tempat yang sama dengan tombol Bayar.
+    void klikDuaKaliBayar_tidakMenyelesaikan()
+    {
+        const HumanClicks clicks;
+        Till till;
+        till.fill();
+        const auto *pay = till.get<Button>("cart.pay");
+        const auto where = pay->mapTo(&till.window, pay->rect().center());
+        for (int i = 0; i < 2; ++i)
+            QTest::mouseClick(till.window.windowHandle(), Qt::LeftButton, {}, where);
+        QCOMPARE(till.sales(), 0);
+        QVERIFY(till.get<MoneyEdit>("pay.received")->isVisible());
+        clicks.wait();
+        QTest::mouseClick(till.window.windowHandle(), Qt::LeftButton, {}, where); // yang ini disengaja
+        QCOMPARE(till.sales(), 1);
+    }
+
+    void uangTerlaluBesar_ditolak()
+    {
+        Till till;
+        till.fill();
+        till.key(Qt::Key_F12);
+        auto *received = till.get<MoneyEdit>("pay.received");
+        for (const auto &wrong : {u"8990000001280"_s, u"96385074"_s, u"1500000"_s}) { // dua barcode, dan kelebihan satu nol
+            typeInto(received, wrong);
+            QVERIFY(!till.get<Button>("pay.finish")->isEnabled());
+            QCOMPARE(till.get<QLabel>("pay.changeLabel")->text(), u"Cek lagi angkanya"_s);
+            till.key(Qt::Key_Return);
+            QCOMPARE(till.sales(), 0);
+        }
+        QTest::keyClicks(received, u"150000"_s); // langsung menggantikan yang salah
+        QCOMPARE(till.get<QLabel>("pay.change")->text(), u"25.000"_s);
+        till.key(Qt::Key_Return);
+        QCOMPARE(till.sales(), 1);
+    }
+
     void kembalian_besar()
     {
         Till till;
@@ -152,8 +188,9 @@ private slots:
         QVERIFY(fits("pay.total"));
         QTest::keyClicks(till.get<MoneyEdit>("pay.received"), u"900000000000"_s);
         QVERIFY(fits("pay.change"));
+        till.get<MoneyEdit>("pay.received")->setValue(347'400'000);
         till.key(Qt::Key_Return);
-        QCOMPARE(till.get<QLabel>("done.change")->text(), u"Rp899.653.500.000"_s);
+        QCOMPARE(till.get<QLabel>("done.change")->text(), u"Rp900.000"_s);
         QVERIFY(fits("done.change"));
     }
 

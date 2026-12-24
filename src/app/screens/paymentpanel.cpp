@@ -7,6 +7,7 @@
 #include "core/pricing.h"
 
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -18,6 +19,7 @@ using theme::Token;
 
 namespace {
 constexpr int kReadChangeMs = 600; // kembalian tidak boleh hilang karena Enter atau klik yang tertekan dua kali
+constexpr int kScannerPauseMs = 300; // Enter secepat ini setelah angka berasal dari scanner, bukan dari orang
 }
 
 // Gambar yang mengisi ruangnya tanpa berubah bentuk.
@@ -127,6 +129,7 @@ QWidget *PaymentPanel::buildPayPage()
     m_finish = new Button({}, nullptr, Button::Kind::Go);
     m_finish->setObjectName(u"pay.finish"_s);
     m_finish->setKeyHint(u"Enter"_s);
+    m_finish->installEventFilter(this);
     layout->addWidget(m_finish);
 
     connect(m_back, &QPushButton::clicked, this, &PaymentPanel::back);
@@ -357,13 +360,14 @@ void PaymentPanel::sync()
     m_checkText->setText(tr("Tekan tombol di bawah setelah uang %1 benar-benar masuk.").arg(formatRupiah(m_due, true)));
 
     const Rupiah change = (m_received->isBlank() ? m_due : m_received->value()) - m_due;
-    m_changeLabel->setText(change < 0 ? tr("Masih kurang") : tr("Kembalian"));
+    const bool suspicious = change >= kSuspiciousChange;
+    m_changeLabel->setText(change < 0 ? tr("Masih kurang") : suspicious ? tr("Cek lagi angkanya") : tr("Kembalian"));
     m_change->setText(formatRupiah(qAbs(change)));
-    setPanel(m_changeBox, change < 0 ? "warn" : "good");
+    setPanel(m_changeBox, change < 0 || suspicious ? "warn" : "good");
     m_error->clear();
     m_error->hide();
     m_finish->setLabel(!cash ? tr("Uang sudah masuk") : willPrint() ? tr("Terima dan cetak struk") : tr("Terima uang"));
-    m_finish->setEnabled(!m_busy && (!cash || change >= 0));
+    m_finish->setEnabled(!m_busy && (!cash || (change >= 0 && !suspicious)));
 }
 
 void PaymentPanel::focusInput()
@@ -378,8 +382,13 @@ void PaymentPanel::focusInput()
 
 void PaymentPanel::finish()
 {
-    if (m_busy || !m_finish->isEnabled())
+    if (m_busy)
         return;
+    if (!m_finish->isEnabled()) {
+        if (m_received->value() - m_due >= kSuspiciousChange)
+            focusInput(); // ketikan berikutnya menggantikan angka yang salah
+        return;
+    }
     m_busy = true;
     m_finish->setEnabled(false);
     const PaymentInput input{method(), m_received->isBlank() ? m_due : m_received->value()};
@@ -422,6 +431,21 @@ void PaymentPanel::finish()
     m_error->setText(errorText(error));
     m_error->show();
     focusInput();
+}
+
+// Scanner yang terlalu lambat untuk dikenali sampai ke sini sebagai ketikan. Enter-nya tidak boleh menyelesaikan
+// pembayaran QRIS atau transfer yang uangnya belum masuk.
+bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
+{
+    if (object == m_finish && event->type() == QEvent::KeyPress) {
+        const auto *key = static_cast<QKeyEvent *>(event);
+        const bool enter = key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter;
+        if (enter && m_typed.isValid() && !m_typed.hasExpired(kScannerPauseMs))
+            return true;
+        if (key->text().size() == 1 && key->text()[0].isLetterOrNumber())
+            m_typed.start();
+    }
+    return QFrame::eventFilter(object, event);
 }
 
 void PaymentPanel::showDone(const SaleResult &result)

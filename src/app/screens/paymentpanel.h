@@ -27,6 +27,9 @@ public:
     qint64 saleId() const { return m_result ? m_result->saleId : 0; }
     void retranslate();
 
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override;
+
 signals:
     void paid(const ks::SaleResult &result); // sudah tersimpan
     void refused(const ks::Error &error);    // ada yang harus dibereskan di keranjang
@@ -56,6 +59,7 @@ private:
     enum class PrintState { NotAsked, NoPrinter, Sending, Printed, Failed } m_printState = PrintState::NotAsked;
     std::optional<Error> m_printError;
     QElapsedTimer m_doneSince;
+    QElapsedTimer m_typed; // ketikan terakhir di atas tombol selesai
 
     QStackedWidget *m_pages;
     QLabel *m_title;

@@ -133,6 +133,49 @@ private slots:
         QCOMPARE(till.shop.beeps, QList{Beep::Fail});
     }
 
+    // Jeda antarhurufnya terlalu lama untuk dikenali sebagai scan, jadi sampai ke layar sebagai ketikan.
+    void scannerLambat_saatMembayar_tidakMenyimpan()
+    {
+        for (const auto method : {Qt::Key_1, Qt::Key_2, Qt::Key_3}) {
+            Till till;
+            till.add("minyak");
+            till.shortcut(Qt::Key_F12);
+            till.shortcut(method, Qt::ControlModifier);
+            till.type(till.barcode("mi"), 60);
+            till.press(Qt::Key_Return, u"\r"_s, 60);
+            QCOMPARE(till.sales(), 0);
+            QVERIFY(!till.get<Button>("done.new")->isVisible());
+        }
+    }
+
+    // Di Riwayat, Enter dari scanner tidak boleh menekan tombol yang sedang aktif.
+    void scan_diRiwayat_tidakMembatalkan()
+    {
+        Till till(true);
+        till.add("minyak");
+        till.shortcut(Qt::Key_F12);
+        till.shortcut(Qt::Key_Return);
+        till.window.go(Page::History);
+        till.get<Button>("history.void")->setFocus();
+        till.scan(till.barcode("mi"));
+        QVERIFY(!QApplication::activeModalWidget());
+        QCOMPARE(toastText(&till.window), u"Scan barang hanya di layar Kasir, Barang, dan Stok."_s);
+        whenDialog([&](Dialog *dialog) {
+            till.target = dialog->windowHandle();
+            till.scan(till.barcode("mi"));
+            QVERIFY(dialog->isVisible());
+            dialog->reject();
+        });
+        till.shortcut(Qt::Key_Return); // tombolnya sendiri tetap bekerja
+        QCOMPARE(till.sales(), 1);
+        till.target = nullptr;
+        till.window.go(Page::Settings);
+        auto *name = till.get<QLineEdit>("shop.name");
+        name->setFocus();
+        till.scan(till.barcode("mi"));
+        QCOMPARE(name->text(), u"Toko Berkah"_s);
+    }
+
     void scanDenganDuaEnter_saatMembayar_tidakMenyimpan()
     {
         Till till;

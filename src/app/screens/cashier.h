@@ -31,6 +31,7 @@ public:
     bool addUnit(qint64 itemId, qint64 unitId);
     void setCart(const Cart &cart);
     const Cart &cart() const { return m_cart; }
+    bool showsSale(qint64 saleId) const; // hasil transaksi ini sedang tampil, termasuk keadaan struknya
 
 signals:
     void addItemRequested(const QString &barcode); // Pemilik ingin mendaftarkan barcode yang belum dikenal

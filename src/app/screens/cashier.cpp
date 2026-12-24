@@ -141,6 +141,11 @@ bool CashierScreen::paying() const
     return m_side->currentWidget() == m_payment && !m_payment->isDone();
 }
 
+bool CashierScreen::showsSale(qint64 saleId) const
+{
+    return isVisible() && m_side->currentWidget() == m_payment && m_payment->isDone() && m_payment->saleId() == saleId;
+}
+
 bool CashierScreen::searchingUnknown() const
 {
     return !m_unknownBarcode.isEmpty() && m_search->edit()->text().simplified() == m_unknownBarcode;

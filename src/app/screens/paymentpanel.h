@@ -24,6 +24,7 @@ public:
     void start(const Cart &cart, Rupiah total); // selalu mulai dari Tunai dengan isian kosong
     void choose(PayMethod method);               // tidak ada akibatnya setelah tersimpan
     bool isDone() const;                         // sudah tersimpan dan menampilkan kembalian
+    qint64 saleId() const { return m_result ? m_result->saleId : 0; }
     void retranslate();
 
 signals:
@@ -43,12 +44,17 @@ private:
     void focusInput();
     void finish();
     void showDone(const SaleResult &result);
+    bool willPrint() const; // struk dicetak begitu transaksi tersimpan
+    void printReceipt();
+    void showPrintState();
 
     AppContext &m_context;
     Cart m_cart;
     Rupiah m_due = 0;
     bool m_busy = false;
     std::optional<SaleResult> m_result;
+    enum class PrintState { NotAsked, NoPrinter, Sending, Printed, Failed } m_printState = PrintState::NotAsked;
+    std::optional<Error> m_printError;
     QElapsedTimer m_doneSince;
 
     QStackedWidget *m_pages;
@@ -79,6 +85,10 @@ private:
     QLabel *m_doneLabel;
     QLabel *m_doneChange;
     QLabel *m_doneText;
+    QFrame *m_printBox;
+    QLabel *m_printTitle;
+    QLabel *m_printStatus;
+    Button *m_reprint;
     Button *m_new;
 };
 

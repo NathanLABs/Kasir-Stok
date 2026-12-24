@@ -240,7 +240,31 @@ QWidget *PaymentPanel::buildDonePage()
     for (auto *label : {m_doneLabel, m_doneChange, m_doneText})
         inside->addWidget(label);
     layout->addWidget(box);
+
+    m_printBox = makePanel("quiet");
+    m_printTitle = makeLabel({}, "strong");
+    m_printStatus = makeLabel({});
+    m_printStatus->setObjectName(u"done.status"_s);
+    m_printStatus->setWordWrap(true);
+    auto *print = new QVBoxLayout(m_printBox);
+    print->setContentsMargins(18, 14, 18, 14);
+    print->setSpacing(2);
+    print->addWidget(m_printTitle);
+    print->addWidget(m_printStatus);
+    layout->addWidget(m_printBox);
+    m_reprint = new Button;
+    m_reprint->setObjectName(u"done.reprint"_s);
+    m_reprint->setFixedHeight(50);
+    layout->addWidget(m_reprint);
     layout->addStretch();
+    connect(m_reprint, &QPushButton::clicked, this, &PaymentPanel::printReceipt);
+    connect(&m_context.printer(), &ReceiptPrinter::finished, this, [this](qint64 id, const std::optional<Error> &error) {
+        if (id != saleId())
+            return;
+        m_printError = error;
+        m_printState = !error ? PrintState::Printed : error->code == ErrorCode::PrinterNotSet ? PrintState::NoPrinter : PrintState::Failed;
+        showPrintState();
+    });
 
     m_new = new Button({}, nullptr, Button::Kind::Go);
     m_new->setObjectName(u"done.new"_s);
@@ -338,7 +362,7 @@ void PaymentPanel::sync()
     setPanel(m_changeBox, change < 0 ? "warn" : "good");
     m_error->clear();
     m_error->hide();
-    m_finish->setLabel(cash ? tr("Terima uang") : tr("Uang sudah masuk"));
+    m_finish->setLabel(!cash ? tr("Uang sudah masuk") : willPrint() ? tr("Terima dan cetak struk") : tr("Terima uang"));
     m_finish->setEnabled(!m_busy && (!cash || change >= 0));
 }
 
@@ -377,7 +401,13 @@ void PaymentPanel::finish()
     }
     m_busy = false;
     if (saved.ok()) {
+        const auto settings = m_context.settings().receipt();
+        m_context.printer().markUnprinted(saved.value().saleId);
+        m_printState = settings.autoPrint && settings.printerName.isEmpty() ? PrintState::NoPrinter : PrintState::NotAsked;
+        m_printError.reset();
         showDone(saved.value());
+        if (willPrint())
+            printReceipt();
         m_doneSince.start();
         m_new->setFocus();
         emit paid(saved.value());
@@ -405,7 +435,56 @@ void PaymentPanel::showDone(const SaleResult &result)
     m_doneLabel->setVisible(paid == PayMethod::Cash);
     m_doneChange->setVisible(paid == PayMethod::Cash);
     m_doneText->setVisible(paid != PayMethod::Cash);
+    showPrintState();
     m_pages->setCurrentIndex(1);
+}
+
+bool PaymentPanel::willPrint() const
+{
+    const auto settings = m_context.settings().receipt();
+    return settings.autoPrint && !settings.printerName.isEmpty();
+}
+
+void PaymentPanel::printReceipt()
+{
+    auto receipt = m_context.sales().receipt(saleId());
+    if (!receipt)
+        return;
+    receipt->copy = !m_context.printer().isUnprinted(receipt->saleId);
+    m_printState = PrintState::Sending;
+    showPrintState();
+    m_context.printer().print(*receipt, m_context.settings().receipt());
+}
+
+void PaymentPanel::showPrintState()
+{
+    const bool failed = m_printState == PrintState::Failed;
+    setPanel(m_printBox, failed ? "warn" : "quiet");
+    m_printTitle->setText(tr("Struk belum tercetak"));
+    m_printTitle->setVisible(failed);
+    m_printBox->setVisible(m_printState != PrintState::NotAsked);
+    switch (m_printState) {
+    case PrintState::NotAsked:
+        break;
+    case PrintState::NoPrinter:
+        m_printStatus->setText(errorText({ErrorCode::PrinterNotSet}));
+        break;
+    case PrintState::Sending:
+        m_printStatus->setText(tr("Struk sedang dicetak."));
+        break;
+    case PrintState::Printed:
+        m_printStatus->setText(tr("Struk sudah dicetak."));
+        break;
+    case PrintState::Failed:
+        m_printStatus->setText(tr("Transaksinya sudah aman tersimpan.") + u' '
+                               + (m_printError->code == ErrorCode::PrintFailed ? tr("Cek kabel dan kertas printer, lalu cetak ulang.")
+                                                                             : errorText(*m_printError)));
+        break;
+    }
+    const bool firstTime = m_printState == PrintState::NotAsked;
+    m_reprint->setLabel(failed ? tr("Cetak ulang struk") : firstTime ? tr("Cetak struk") : tr("Cetak sekali lagi"));
+    m_reprint->setVisible(m_printState != PrintState::NoPrinter && !m_context.settings().receipt().printerName.isEmpty());
+    m_reprint->setEnabled(m_printState != PrintState::Sending);
 }
 
 } // namespace ks

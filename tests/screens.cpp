@@ -2,6 +2,8 @@
 //   screens <folder> [nama ...]
 #include "app/dialogs/shortcuts.h"
 #include "app/mainwindow.h"
+#include "app/receipt/receiptpainter.h"
+#include "app/receipt/windowsprinting.h"
 #include "app/screens/cashier.h"
 #include "app/screens/login.h"
 #include "app/screens/rack.h"
@@ -317,6 +319,79 @@ void payment()
     received(150000);
     press("pay.finish");
     save(window, u"selesai-tunai"_s);
+
+    (void)shop.context->settings().setReceipt({u"POS-58"_s, 58, true});
+    for (const bool broken : {false, true}) {
+        QTest::qWait(650);
+        press("done.new");
+        shop.printError = broken ? std::optional(Error{ErrorCode::PrintFailed}) : std::nullopt;
+        screen->setCart(mockCart(shop));
+        press("cart.pay");
+        received(150000);
+        if (!broken)
+            save(window, u"bayar-cetak"_s);
+        press("pay.finish");
+        QTest::qWait(100);
+        save(window, broken ? u"selesai-gagalcetak"_s : u"selesai-tercetak"_s);
+    }
+}
+
+Receipt longReceipt()
+{
+    auto r = sampleReceipt();
+    r.lines << ReceiptLine{u"Minuman serbuk rasa jeruk isi 10 sachet"_s, u"renceng"_s, 2000, 11500, 23000}
+            << ReceiptLine{u"Telur ayam"_s, u"kg"_s, 250, 30000, 7500};
+    r.copy = true;
+    r.voidedAt = r.at.addSecs(1200);
+    return r;
+}
+
+void save(const Receipt &receipt, int paper, qreal dots, bool smooth, const QString &name)
+{
+    const ReceiptPainter painter(receipt, paper);
+    QImage image((painter.sizeMm() * dots).toSize(), QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QPainter p(&image);
+    p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing | QPainter::SmoothPixmapTransform, smooth);
+    painter.paint(p, dots);
+    p.end();
+    image.save(g_folder + u'/' + name + u".png"_s);
+    std::printf("%s %.0f x %.0f mm\n", qPrintable(name), painter.sizeMm().width(), painter.sizeMm().height());
+}
+
+void receipts()
+{
+    auto withLogo = sampleReceipt();
+    QImage logo(260, 160, QImage::Format_ARGB32);
+    logo.fill(Qt::transparent);
+    QPainter p(&logo);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setBrush(QColor(u"#1e6148"_s));
+    p.drawRoundedRect(20, 20, 220, 120, 30, 30);
+    p.setPen(QColor(u"#fae3a0"_s));
+    p.setFont(theme::font(64, 800));
+    p.drawText(logo.rect(), Qt::AlignCenter, u"TB"_s);
+    p.end();
+    QBuffer buffer(&withLogo.logo);
+    buffer.open(QIODevice::WriteOnly);
+    logo.save(&buffer, "PNG");
+    buffer.close();
+    for (const int paper : {58, 80}) {
+        save(withLogo, paper, 203 / 25.4, false, u"struk-%1"_s.arg(paper));
+        save(longReceipt(), paper, 203 / 25.4, false, u"struk-batal-%1"_s.arg(paper));
+        save(withLogo, paper, 4.7, true, u"struk-layar-%1"_s.arg(paper));
+        (void)saveReceiptPdf(withLogo, paper, g_folder + u"/struk-%1.pdf"_s.arg(paper));
+    }
+}
+
+// Lewat driver Windows sungguhan, ke berkas. Hanya kalau diminta.
+void print()
+{
+    for (const int paper : {58, 80}) {
+        const auto path = QDir::toNativeSeparators(QFileInfo(g_folder).absoluteFilePath() + u"/cetak-%1.pdf"_s.arg(paper));
+        const auto error = printOnWindows(ReceiptPainter(longReceipt(), paper), u"Microsoft Print to PDF"_s, path);
+        std::printf("%s %s\n", qPrintable(path), error ? qPrintable(errorText(*error) + u' ' + error->detail) : "terkirim");
+    }
 }
 
 } // namespace
@@ -328,9 +403,9 @@ int main(int argc, char *argv[])
     const auto arguments = app.arguments();
     g_folder = arguments.value(1, u"."_s);
     QDir().mkpath(g_folder);
-    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}};
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
     for (const auto &[name, scene] : scenes) {
-        if (arguments.size() < 3 || arguments.contains(name))
+        if (arguments.contains(name) || (arguments.size() < 3 && name != u"cetak"_s))
             scene();
     }
     return 0;

@@ -48,6 +48,12 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
         if (page == Page::Cashier) {
             auto *cashier = new CashierScreen(m_context, m_stack);
             connect(cashier, &CashierScreen::addItemRequested, this, [this] { go(Page::Items); });
+            connect(&m_context.printer(), &ReceiptPrinter::finished, cashier, [this, cashier](qint64 id, const std::optional<Error> &error) {
+                if (!error || error->code == ErrorCode::PrinterNotSet || cashier->showsSale(id))
+                    return;
+                if (const auto receipt = m_context.sales().receipt(id)) // kasirnya sudah pindah ke pembeli berikutnya
+                    toast(this, tr("Struk %1 belum tercetak. Cetak ulang lewat Riwayat.").arg(receiptNumber(receipt->number)));
+            });
             screen = cashier;
         } else {
             screen = new EmptyScreen(m_stack);

@@ -83,6 +83,7 @@ ks_add_test(tst_scanner APP)
 ks_add_test(tst_shortcuts APP)
 ks_add_test(tst_receipt APP)
 ks_add_test(tst_printing APP)
+ks_add_test(tst_ui_printing APP)
 
 add_executable(screens screens.cpp)
 target_link_libraries(screens PRIVATE kstest_ui)

@@ -38,6 +38,7 @@ struct MoveFilter
     std::optional<MoveKind> kind = {};
     QString fromDay = {}; // "2026-12-23", kosong: tanpa batas
     QString toDay = {};
+    QString text = {}; // bagian dari nama barang
 };
 
 struct MoveRequest
@@ -55,6 +56,12 @@ struct MoveRequest
 // Harus dipanggil di dalam Transaction, dan izinnya sudah diperiksa pemanggil.
 Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &request, const Actor &actor);
 
+struct ReceivePreview
+{
+    Milli stockQty = 0;
+    Rupiah averageCost = 0;
+};
+
 class StockService
 {
 public:
@@ -62,12 +69,16 @@ public:
 
     // qty dalam satuan yang dipilih; totalCost untuk semuanya.
     Result<void> receive(qint64 itemId, qint64 unitId, Milli qty, Rupiah totalCost, const Actor &actor);
+    // Hasil receive() kalau disimpan sekarang. Kosong kalau isiannya belum benar.
+    std::optional<ReceivePreview> previewReceive(qint64 itemId, qint64 unitId, Milli qty, Rupiah totalCost) const;
     // actual adalah jumlah sebenarnya di rak. unitCost hanya dipakai kalau barang belum pernah punya modal.
     Result<void> correctTo(qint64 itemId, Milli actual, CorrectionReason reason, const QString &note,
                            std::optional<Rupiah> unitCost, const Actor &actor);
     QList<StockMove> history(const MoveFilter &filter, int limit = 200, int offset = 0) const; // terbaru dulu
 
 private:
+    Result<Milli> baseQty(qint64 itemId, qint64 unitId, Milli qty) const; // isi satuannya dikali banyaknya
+
     Database &m_db;
     const Clock &m_clock;
     const AuthService &m_auth;

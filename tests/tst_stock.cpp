@@ -160,6 +160,43 @@ private slots:
         QCOMPARE(good.value(), 14750); // modal yang keluar
     }
 
+    void perkiraan_samaDenganHasilnya()
+    {
+        Shop shop;
+        shop.seedMockItems();
+        const auto mi = shop.id("mi");
+        const auto dus = shop.unit("mi", u"dus"_s);
+        for (const Rupiah cost : {236'000, 248'000, 0, 777'777}) {
+            const auto expected = shop.stock->previewReceive(mi, dus, 2000, cost);
+            QVERIFY(expected.has_value());
+            QVERIFY(shop.stock->receive(mi, dus, 2000, cost, shop.owner()).ok());
+            const auto item = shop.catalog->item(mi);
+            QCOMPARE(expected->stockQty, item->stockQty);
+            QCOMPARE(expected->averageCost, item->averageCost);
+        }
+        QVERIFY(!shop.stock->previewReceive(mi, dus, 500, 1000));     // setengah dus
+        QVERIFY(!shop.stock->previewReceive(mi, dus, 0, 1000));
+        QVERIFY(!shop.stock->previewReceive(mi, 999'999, 1000, 1000)); // satuan yang tidak ada
+    }
+
+    void riwayat_cariNamaBarang()
+    {
+        Shop shop;
+        shop.seedMockItems();
+        const auto names = [&](const QString &text) {
+            MoveFilter filter;
+            filter.text = text;
+            QStringList list;
+            for (const auto &m : shop.stock->history(filter))
+                list << m.itemName;
+            return list;
+        };
+        QCOMPARE(names(u"TELUR"_s), QStringList{u"Telur ayam"_s});
+        QCOMPARE(names(u"mi  goreng"_s), QStringList{u"Mi goreng instan"_s});
+        QCOMPARE(names(u"%"_s), QStringList());
+        QCOMPARE(names({}).size(), 25);
+    }
+
     void riwayat_saringanDanUrutan()
     {
         Shop shop;

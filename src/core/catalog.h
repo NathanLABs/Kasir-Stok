@@ -9,6 +9,9 @@ namespace ks {
 
 class AuthService;
 
+// Nama untuk dicari dan dibandingkan: huruf kecil, tanpa spasi berlebih.
+QString nameKey(const QString &name);
+
 constexpr Rupiah kMaxPrice = 999'999'999;
 
 struct Category

@@ -1,6 +1,7 @@
 #include "core/stock.h"
 
 #include "core/auth.h"
+#include "core/catalog.h"
 #include "core/costing.h"
 
 using namespace Qt::StringLiterals;
@@ -49,10 +50,8 @@ Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &re
     return moved;
 }
 
-Result<void> StockService::receive(qint64 itemId, qint64 unitId, Milli qty, Rupiah totalCost, const Actor &actor)
+Result<Milli> StockService::baseQty(qint64 itemId, qint64 unitId, Milli qty) const
 {
-    if (!m_auth.allowed(actor))
-        return ErrorCode::NeedsOwner;
     Query q(m_db, u"SELECT i.name, i.kind, i.archived, u.factor, u.is_base FROM items i"
                   " JOIN item_units u ON u.item_id = i.id WHERE i.id = ? AND u.id = ? AND u.active = 1"_s,
             {itemId, unitId});
@@ -64,11 +63,32 @@ Result<void> StockService::receive(qint64 itemId, qint64 unitId, Milli qty, Rupi
     const bool whole = SellKind(q.i32(1)) == SellKind::Count || !q.flag(4);
     if (qty <= 0 || qty > kMaxQty || (whole && qty % 1000 != 0))
         return ErrorCode::InvalidQty;
+    return mulDivRound(qty, q.i64(3), 1000);
+}
+
+std::optional<ReceivePreview> StockService::previewReceive(qint64 itemId, qint64 unitId, Milli qty, Rupiah totalCost) const
+{
+    const auto added = baseQty(itemId, unitId, qty);
+    Query q(m_db, u"SELECT stock_qty, stock_value, last_unit_cost, has_cost FROM items WHERE id = ?"_s, {itemId});
+    if (!added.ok() || totalCost < 0 || !q.next())
+        return {};
+    StockState state{q.i64(0), q.i64(1), q.i64(2), q.flag(3)};
+    putStock(state, added.value(), totalCost);
+    return ReceivePreview{state.qty, averageCost(state)};
+}
+
+Result<void> StockService::receive(qint64 itemId, qint64 unitId, Milli qty, Rupiah totalCost, const Actor &actor)
+{
+    if (!m_auth.allowed(actor))
+        return ErrorCode::NeedsOwner;
+    const auto added = baseQty(itemId, unitId, qty);
+    if (!added.ok())
+        return added.error();
     if (totalCost < 0)
         return ErrorCode::CostRequired;
 
     Transaction transaction(m_db);
-    const auto moved = applyMove(m_db, m_clock, {itemId, MoveKind::In, mulDivRound(qty, q.i64(3), 1000), totalCost}, actor);
+    const auto moved = applyMove(m_db, m_clock, {itemId, MoveKind::In, added.value(), totalCost}, actor);
     if (!moved.ok())
         return moved.error();
     if (!transaction.commit())
@@ -120,9 +140,11 @@ QList<StockMove> StockService::history(const MoveFilter &filter, int limit, int 
     u" JOIN item_units b ON b.item_id = i.id AND b.is_base = 1 JOIN users u ON u.id = m.user_id"                       \
     u" LEFT JOIN users a ON a.id = m.approved_by LEFT JOIN sales s ON s.id = m.sale_id"
 #define KS_MOVES_WHERE u" AND (? = -1 OR m.kind = ?) AND (? = '' OR m.day >= ?) AND (? = '' OR m.day <= ?)"             \
+                       u" AND (? = '' OR instr(i.name_key, ?) > 0)"                                                    \
                        u" ORDER BY m.id DESC LIMIT ? OFFSET ?"
     const int kind = filter.kind ? int(*filter.kind) : -1;
-    QVariantList values{kind, kind, filter.fromDay, filter.fromDay, filter.toDay, filter.toDay, limit, offset};
+    const auto text = nameKey(filter.text);
+    QVariantList values{kind, kind, filter.fromDay, filter.fromDay, filter.toDay, filter.toDay, text, text, limit, offset};
     if (filter.itemId)
         values.prepend(*filter.itemId);
     // Dua bentuk, supaya riwayat satu barang memakai indeksnya.

@@ -16,11 +16,6 @@ namespace {
     u"i.id, i.name, i.category_id, i.kind, i.stock_qty, i.stock_value, i.last_unit_cost, i.has_cost, i.low_qty,"       \
     u" i.archived, EXISTS (SELECT 1 FROM stock_moves m WHERE m.item_id = i.id)"
 
-QString nameKey(const QString &name)
-{
-    return name.simplified().toLower();
-}
-
 QString withoutSpaces(QString code)
 {
     code.removeIf([](QChar c) { return c.isSpace(); });
@@ -58,6 +53,11 @@ bool matches(const Item &item, const QStringList &words)
 }
 
 } // namespace
+
+QString nameKey(const QString &name)
+{
+    return name.simplified().toLower();
+}
 
 const ItemUnit *Item::unit(qint64 unitId) const
 {

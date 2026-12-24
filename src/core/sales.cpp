@@ -259,9 +259,9 @@ QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
         row.total = q.i64(4);
         row.voided = q.flag(5);
         row.items = q.text(6);
-        bool isNumber = false;
-        const int number = wanted.toInt(&isNumber);
-        if (wanted.isEmpty() || (isNumber && number == row.number) || row.items.toLower().contains(wanted))
+        // Nomor boleh diketik tanpa nol di depannya, atau belum selesai diketik.
+        const bool byNumber = QString::number(row.number) == wanted || receiptNumber(row.number).startsWith(wanted);
+        if (wanted.isEmpty() || byNumber || row.items.toLower().contains(wanted))
             rows << row;
     }
     return rows;

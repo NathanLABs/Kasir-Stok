@@ -166,6 +166,8 @@ private slots:
         };
         QCOMPARE(numbers(u"0002"_s), QList<int>{2});
         QCOMPARE(numbers(u"2"_s), QList<int>{2});
+        QCOMPARE(numbers(u"000"_s), (QList<int>{2, 1})); // nomornya belum selesai diketik
+        QCOMPARE(numbers(u"0003"_s), QList<int>());
         QCOMPARE(numbers(u"TELUR"_s), QList<int>{1});
         QCOMPARE(numbers(u"%"_s), QList<int>());
         QCOMPARE(numbers(u"  "_s).size(), 2);

@@ -6,6 +6,7 @@
 #include "till.h"
 
 #include <QComboBox>
+#include <QScrollArea>
 #include <QScrollBar>
 
 using namespace ks;
@@ -510,10 +511,13 @@ private slots:
         QCOMPARE(shelf.shop.context->catalog().list(ItemFilter::All, {}).size(), 24); // Enter dari scanner tidak menyimpan
         QVERIFY(shelf.says(u"Barang baru"_s));
 
+        shelf.edit("form.barcode")->clear();
         shelf.edit("form.name")->setFocus(); // kursor di tempat lain: tetap masuk ke barcode
         shelf.scan(u"8991234500024"_s);
         QCOMPARE(shelf.edit("form.name")->text(), u"Kecap manis"_s);
         QCOMPARE(shelf.edit("form.barcode")->text(), u"8991234500024"_s);
+        shelf.scan(u"8991234500024"_s); // barang yang sama di-scan lagi
+        QVERIFY(!QApplication::activeModalWidget());
 
         whenDialog([&](Dialog *dialog) {
             shelf.target = dialog->windowHandle();
@@ -523,6 +527,168 @@ private slots:
             dialog->reject();
         });
         clickOn(shelf.button("form.addPack"));
+    }
+
+    // Barang berikutnya sudah di-scan, padahal yang ini belum disimpan. Barcode-nya tidak boleh tertukar.
+    void scanBarangBerikutnya_menanyakanYangBelumDisimpan()
+    {
+        const auto kecap = u"8991234500017"_s, sirup = u"8997654300028"_s;
+        Shelf shelf;
+        shelf.scan(kecap);
+        shelf.scan(sirup); // belum ada yang diketik: salah scan, langsung diganti
+        QCOMPARE(shelf.edit("form.barcode")->text(), sirup);
+        shelf.scan(kecap);
+        shelf.human(u"Kecap manis"_s);
+        shelf.press(Qt::Key_Return, u"\r"_s, 200);
+        shelf.human(u"9500"_s);
+        shelf.press(Qt::Key_Return, u"\r"_s, 200);
+        QVERIFY(!shelf.edit("form.barcode")->hasFocus()); // sudah terisi, jadi dilewati
+        QString question;
+        whenDialog([&](Dialog *d) {
+            question = visibleTexts(d).join(u' ');
+            clickOn(find<Button>(d, u"dialog.action"_s));
+        });
+        shelf.scan(sirup);
+        QVERIFY2(question.contains(u"Kecap manis"_s), qPrintable(question));
+        const auto &catalog = shelf.shop.context->catalog();
+        QVERIFY(catalog.findBarcode(kecap));
+        QCOMPARE(catalog.item(catalog.findBarcode(kecap)->itemId)->name, u"Kecap manis"_s);
+        QVERIFY(!catalog.findBarcode(sirup));
+        QCOMPARE(shelf.edit("form.barcode")->text(), sirup); // formulir baru untuk yang baru di-scan
+        QCOMPARE(shelf.edit("form.name")->text(), QString());
+    }
+
+    // Roda mouse di atas pilihan menggulir formulirnya, bukan mengganti kategorinya.
+    void rodaMouse_tidakMenggantiKategori()
+    {
+        Shelf shelf;
+        shelf.pick("mi");
+        auto *category = shelf.get<QComboBox>("form.category");
+        const auto before = category->currentText();
+        for (const bool focused : {false, true}) {
+            if (focused)
+                category->setFocus();
+            const auto global = middleOf(category);
+            for (const int turn : {-120, 120, -120}) {
+                QWheelEvent event(shelf.window.mapFromGlobal(global), global, {}, QPoint(0, turn), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+                QCoreApplication::sendEvent(shelf.window.windowHandle(), &event);
+            }
+            QCOMPARE(category->currentText(), before);
+        }
+    }
+
+    void kategori_klikDuaKaliHapus_hanyaSatu()
+    {
+        const HumanClicks clicks;
+        UiShop shop(UiShop::Fill::People); // belum ada barang, jadi semua kategori boleh dihapus
+        MainWindow window(*shop.context);
+        window.enter(shop.owner());
+        window.resize(1366, 688);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        window.go(Page::Items);
+        const auto count = [&] { return int(shop.context->catalog().categories().size()); };
+        const int all = count();
+        whenDialog([&](Dialog *d) {
+            const auto where = middleOf(find<Button>(d, u"category.remove.2"_s));
+            clickAt(where);
+            clickAt(where);
+            QCOMPARE(count(), all - 1);
+            clicks.wait();
+
+            // Dua Enter yang datang selagi komputernya tersendat, di baris paling bawah.
+            auto *last = find<Button>(d, u"category.remove.%1"_s.arg(count() - 1));
+            last->setFocus(Qt::TabFocusReason);
+            for (int i = 0; i < 2; ++i)
+                QCoreApplication::postEvent(d->windowHandle(), new QKeyEvent(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, u"\r"_s));
+            QCoreApplication::processEvents();
+            QCOMPARE(count(), all - 2);
+            if (d->isVisible())
+                d->reject();
+        });
+        clickOn(find<Button>(&window, u"items.categories"_s));
+    }
+
+    // Setelah disimpan atau ditutup, yang berikutnya adalah mencari atau scan barang lain.
+    void selesaiDiFormulir_kembaliKePencarian()
+    {
+        Shelf shelf;
+        shelf.pick("mi");
+        shelf.edit("form.barcode")->setFocus();
+        clickAt(middleOf(shelf.button("form.save")));
+        QVERIFY(shelf.edit("items.search")->hasFocus());
+        shelf.scan(shelf.barcode("minyak")); // bukan barcode baru untuk mi
+        QCOMPARE(shelf.edit("form.name")->text(), shelf.shop.item("minyak").name);
+        shelf.edit("form.name")->setFocus();
+        clickAt(middleOf(shelf.button("form.back")));
+        QVERIFY(shelf.edit("items.search")->hasFocus());
+    }
+
+    // Salah pilih cara jual lalu kembali: satuannya tidak diam-diam menjadi pcs.
+    void caraJualBolakBalik_satuannyaTetap()
+    {
+        Shelf shelf;
+        clickOn(shelf.button("items.new"));
+        auto *kind = shelf.get<Segmented>("form.kind");
+        const auto chosen = [&] {
+            for (auto *chip : shelf.get<QWidget>("form.units")->findChildren<Button *>()) {
+                if (chip->isChecked())
+                    return chip->label();
+            }
+            return QString();
+        };
+        shelf.unit(u"botol"_s);
+        clickOn(kind->button(1));
+        QCOMPARE(chosen(), u"kg"_s);
+        shelf.unit(u"ons"_s);
+        clickOn(kind->button(0));
+        QCOMPARE(chosen(), u"botol"_s);
+        clickOn(kind->button(1));
+        QCOMPARE(chosen(), u"ons"_s);
+        clickOn(kind->button(0));
+        shelf.unit(u"Lainnya"_s);
+        typeInto(shelf.edit("form.unitName"), u"ikat"_s);
+        clickOn(kind->button(1));
+        clickOn(kind->button(0));
+        QCOMPARE(chosen(), u"Lainnya"_s);
+        QCOMPARE(shelf.edit("form.unitName")->text(), u"ikat"_s);
+    }
+
+    // Formulir berikutnya selalu mulai dari atas, supaya namanya terlihat.
+    void barangBerikutnya_formulirnyaDariAtas()
+    {
+        Shelf shelf;
+        shelf.window.resize(1280, 640);
+        shelf.pick("mi");
+        auto *bar = shelf.window.findChild<ItemForm *>()->findChild<QScrollArea *>()->verticalScrollBar();
+        QCoreApplication::processEvents();
+        QVERIFY(bar->maximum() > 0);
+        bar->setValue(bar->maximum());
+        shelf.pick("minyak");
+        QCOMPARE(bar->value(), 0);
+        bar->setValue(bar->maximum());
+        clickOn(shelf.button("items.new"));
+        QCOMPARE(bar->value(), 0);
+    }
+
+    // Nama kemasan yang panjang mengalah, harganya tidak.
+    void kemasanNamaPanjang_hargaTetapTerlihat()
+    {
+        for (const auto &code : {u"id"_s, u"en"_s}) {
+            LanguageManager language;
+            language.set(code);
+            Shelf shelf;
+            auto &catalog = shelf.shop.context->catalog();
+            const QList<ItemUnit> units{{0, u"kg"_s, 1000, true, 15'000, {}}, {0, u"karung 5 kg"_s, 5'000, false, 73'000, {}},
+                                        {0, u"karung besar 25 kg"_s, 25'000, false, 1'360'000, {}}};
+            const auto id = catalog.saveItem({{}, u"Beras premium"_s, shelf.shop.item("mi").categoryId, SellKind::Weight, 0, units}, shelf.shop.context->actor()).value();
+            QVERIFY(shelf.shop.context->stock().receive(id, catalog.item(id)->base().id, 100'000, 1'250'000, shelf.shop.context->actor()).ok());
+            shelf.window.go(Page::Items);
+            shelf.window.findChild<ItemForm *>()->edit(id);
+            for (const char *name : {"form.price", "form.packPrice.1", "form.packPrice.2"})
+                QCOMPARE(seenPercent(shelf.edit(name)), 100);
+            language.set(u"id"_s);
+        }
     }
 
     void scanDiDaftar_membukaBarangnya()

@@ -83,6 +83,24 @@ private slots:
         QCOMPARE(picked.size(), 2);
     }
 
+    // Pendengarnya boleh menolak pindah, misalnya karena ada perubahan yang belum disimpan.
+    void klikDitolak_sorotannyaKembali()
+    {
+        Sheet s({1, 2, 3});
+        s.table.select(1);
+        QList<qint64> asked;
+        connect(&s.table, &DataTable::picked, &s.table, [&](qint64 id) {
+            asked << id;
+            s.table.select(1);
+        });
+        s.click(2);
+        QCOMPARE(asked, QList<qint64>{3});
+        QCOMPARE(s.table.selected(), std::optional<qint64>(1));
+        const auto lit = s.table.selectionModel()->selectedRows();
+        QCOMPARE(lit.size(), 1);
+        QCOMPARE(s.table.idAt(lit.first().row()), 1);
+    }
+
     void isiBaru_pilihannyaTetap()
     {
         Sheet s({7, 8, 9});

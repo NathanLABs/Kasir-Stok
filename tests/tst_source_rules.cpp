@@ -103,6 +103,13 @@ private slots:
         }
     }
 
+    // Roda mouse di atas QComboBox biasa mengganti pilihannya diam-diam.
+    void daftarPilihan_tidakBerubahKarenaRoda()
+    {
+        for (const auto &f : sources(u"/src/app"_s, {u"*.h"_s, u"*.cpp"_s}))
+            QVERIFY2(!f.text.contains(u"new QComboBox"_s), qPrintable(f.name));
+    }
+
     // Versi 0.1 tidak membuka jaringan.
     void tanpaJaringan()
     {

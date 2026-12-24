@@ -32,6 +32,14 @@ QString change(const StockMove &move)
     return (move.qty > 0 ? u"+"_s : u"\u2212"_s) + amount(qAbs(move.qty), move.unitName);
 }
 
+// Hari ini cukup jamnya, tahun ini tanpa tahunnya.
+QString whenText(const QDateTime &at, const QDate &today)
+{
+    if (at.date() == today)
+        return uiTime(at);
+    return at.date().year() == today.year() ? at.date().toString(u"dd/MM "_s) + uiTime(at) : uiShortDate(at.date());
+}
+
 } // namespace
 
 StockScreen::StockScreen(AppContext &context, QWidget *parent)
@@ -232,11 +240,11 @@ void StockScreen::retranslate()
     m_modes->setAccessibleName(tr("Bagian stok"));
     m_modes->setOptions({tr("Barang masuk"), tr("Koreksi"), tr("Riwayat")});
     m_history->table()->setAccessibleName(tr("Riwayat stok"));
-    m_history->table()->setColumns({{tr("Waktu"), 142},
+    m_history->table()->setColumns({{tr("Waktu"), 112},
                                     {tr("Barang")},
-                                    {tr("Perubahan"), 112, Qt::AlignRight},
+                                    {tr("Perubahan"), 150, Qt::AlignRight},
                                     {tr("Sisa"), 82, Qt::AlignRight},
-                                    {tr("Alasan"), 176},
+                                    {tr("Alasan"), 180},
                                     {tr("Oleh"), 200, Qt::AlignLeft, 900}});
     m_choices->table()->setAccessibleName(tr("Pilih barang"));
     m_choices->table()->setColumns({{tr("Nama barang")}, {tr("Stok"), 150}, {tr("Modal rata-rata"), 150, Qt::AlignRight}});
@@ -348,7 +356,7 @@ void StockScreen::showMoves()
     QList<TableRow> rows;
     rows.reserve(m_moves.size());
     for (const auto &move : m_moves) {
-        const auto time = move.at.date() == today ? uiTime(move.at) : uiShortDate(move.at.date()) + u' ' + uiTime(move.at);
+        const auto time = whenText(move.at, today);
         const auto by = move.approvedByName.isEmpty() || move.approvedByName == move.userName
             ? move.userName : tr("%1, izin %2").arg(move.userName, move.approvedByName);
         rows << TableRow{move.id,

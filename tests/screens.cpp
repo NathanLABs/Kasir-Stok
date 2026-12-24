@@ -1,0 +1,141 @@
+// Memotret layar aplikasi ke berkas PNG, untuk dibandingkan dengan mockup. Bukan tes.
+//   screens <folder> [nama ...]
+#include "app/mainwindow.h"
+#include "app/ui/controls.h"
+#include "app/ui/pinpad.h"
+#include "app/ui/rail.h"
+#include "app/ui/toast.h"
+#include "uisupport.h"
+
+#include <QHBoxLayout>
+#include <QPainter>
+#include <QVBoxLayout>
+
+#include <cstdio>
+
+using namespace ks;
+using namespace Qt::StringLiterals;
+
+namespace {
+
+QString g_folder;
+
+void settle()
+{
+    for (int i = 0; i < 5; ++i) {
+        QCoreApplication::sendPostedEvents();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+}
+
+// Tampilkan di luar layar, lalu potret bersama dialog yang terbuka di atasnya.
+void present(QWidget &window, const QSize &size)
+{
+    window.setAttribute(Qt::WA_DontShowOnScreen);
+    window.resize(size);
+    window.show();
+    settle();
+}
+
+void save(QWidget &window, const QString &name, const QList<QWidget *> &above = {})
+{
+    settle();
+    QPixmap picture = window.grab();
+    QPainter p(&picture);
+    for (auto *dialog : above)
+        p.drawPixmap(dialog->mapToGlobal(QPoint(0, 0)) - window.mapToGlobal(QPoint(0, 0)), dialog->grab());
+    p.end();
+    const auto path = g_folder + u'/' + name + u".png"_s;
+    picture.save(path);
+    std::printf("%s\n", qPrintable(path));
+}
+
+void gallery()
+{
+    UiShop shop;
+    MainWindow window(*shop.context);
+    window.enter(shop.owner());
+    window.findChild<Rail *>()->setBadge(Page::Items, 6);
+    present(window, {1366, 688});
+
+    auto *board = new QWidget(&window);
+    board->setGeometry(130, 20, 780, 640);
+    auto *rows = new QVBoxLayout(board);
+    const auto row = [&](std::initializer_list<QWidget *> widgets) {
+        auto *line = new QHBoxLayout;
+        for (auto *w : widgets)
+            line->addWidget(w);
+        line->addStretch();
+        rows->addLayout(line);
+    };
+    auto *go = new Button(u"Bayar"_s, nullptr, Button::Kind::Go);
+    go->setKeyHint(u"F12"_s);
+    go->setMinimumWidth(396);
+    auto *off = new Button(u"Bayar"_s, nullptr, Button::Kind::Go);
+    off->setEnabled(false);
+    off->setMinimumWidth(200);
+    row({go, off});
+    auto *hold = new Button(u"Tahan"_s);
+    hold->setKeyHint(u"F6"_s);
+    auto *locked = new Button(u"Batalkan transaksi"_s, nullptr, Button::Kind::Danger);
+    locked->setLocked(true);
+    row({hold, new Button(u"Impor"_s, nullptr, Button::Kind::White), new Button(u"Tambah barang"_s, nullptr, Button::Kind::Main), locked,
+         new Button(u"Batalkan transaksi"_s, nullptr, Button::Kind::DangerFill)});
+    auto *chosen = new Button(u"Sering dibeli"_s, nullptr, Button::Kind::Chip);
+    chosen->setChecked(true);
+    auto *sembako = new Button(u"Sembako"_s, nullptr, Button::Kind::Chip);
+    sembako->setChipColor(theme::categoryColor(0));
+    auto *minuman = new Button(u"Minuman"_s, nullptr, Button::Kind::Chip);
+    minuman->setChipColor(theme::categoryColor(1));
+    row({chosen, sembako, minuman, new Button(u"Uang pas"_s, nullptr, Button::Kind::Quick)});
+    auto *ways = new Segmented;
+    ways->setOptions({u"Tunai"_s, u"QRIS"_s, u"Transfer"_s});
+    ways->setFixedWidth(396);
+    row({ways});
+    auto *search = new SearchField(SearchField::Look::Scan, u"F2"_s);
+    search->edit()->setPlaceholderText(u"Scan barcode atau cari barang"_s);
+    search->setFixedWidth(700);
+    row({search});
+    auto *money = new MoneyEdit;
+    money->setValue(125000);
+    auto *field = new Field(u"Harga jual"_s, money);
+    auto *wrong = new Field(u"Nama barang"_s, new QLineEdit);
+    wrong->setError(u"Nama belum diisi."_s);
+    auto *combo = new QComboBox;
+    combo->addItems({u"Sembako"_s, u"Minuman"_s});
+    row({field, wrong, new Field(u"Kategori"_s, combo)});
+    auto *check = new QCheckBox(u"Kode ini sudah saya catat"_s);
+    check->setChecked(true);
+    row({check, new QCheckBox(u"Belum dicentang"_s)});
+    rows->addWidget(new PinPad);
+    board->show();
+    toast(&window, u"Stok Air mineral 600 ml tinggal 4 botol."_s);
+    save(window, u"galeri"_s);
+
+    Dialog dialog(&window, u"Batalkan transaksi 0047?"_s);
+    dialog.setAttribute(Qt::WA_DontShowOnScreen);
+    dialog.addText(u"Stok 3 barang kembali dan Rp105.000 tidak dihitung di laporan. Catatan transaksinya tetap ada."_s);
+    auto *pin = new QLineEdit;
+    pin->setProperty("size", "large");
+    dialog.addWidget(new Field(u"PIN Pemilik"_s, pin));
+    dialog.addAction(u"Batalkan transaksi"_s, Button::Kind::DangerFill);
+    dialog.show();
+    save(window, u"dialog"_s, {&dialog});
+}
+
+} // namespace
+
+int main(int argc, char *argv[])
+{
+    QApplication app(argc, argv);
+    theme::apply(app);
+    const auto arguments = app.arguments();
+    g_folder = arguments.value(1, u"."_s);
+    QDir().mkpath(g_folder);
+    const QList<std::pair<QString, std::function<void()>>> scenes{{u"galeri"_s, gallery}};
+    for (const auto &[name, scene] : scenes) {
+        if (arguments.size() < 3 || arguments.contains(name))
+            scene();
+    }
+    return 0;
+}

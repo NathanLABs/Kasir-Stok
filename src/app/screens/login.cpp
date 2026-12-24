@@ -161,7 +161,8 @@ void LoginScreen::updateLock()
     const bool wasLocked = !m_pad->isEnabled();
     m_pad->setEnabled(wait == 0);
     if (wait > 0) {
-        setFocus(); // bukan ke tombol berikutnya, supaya Enter tidak membuka Lupa PIN
+        if (!wasLocked)
+            setFocus(); // bukan ke tombol berikutnya, supaya Enter tidak membuka Lupa PIN
         m_message->setText(errorText({ErrorCode::PinLocked, {waitText(wait)}}));
         m_tick.start();
     } else {

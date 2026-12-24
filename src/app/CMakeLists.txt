@@ -66,7 +66,7 @@ add_library(ksapp STATIC
   ui/toast.h ui/toast.cpp
   ui/welcome.h ui/welcome.cpp
 )
-target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport winmm winspool)
+target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport winmm winspool psapi)
 target_compile_options(ksapp PRIVATE /WX)
 target_precompile_headers(ksapp PRIVATE <QtWidgets/QtWidgets>)
 
@@ -81,6 +81,7 @@ qt_add_translations(ksapp
   LUPDATE_OPTIONS -no-obsolete -locations none
 )
 
-add_executable(KasirStok WIN32 main.cpp)
+configure_file(kasirstok.rc.in "${CMAKE_CURRENT_BINARY_DIR}/kasirstok.rc" @ONLY)
+add_executable(KasirStok WIN32 main.cpp kasirstok.manifest "${CMAKE_CURRENT_BINARY_DIR}/kasirstok.rc")
 target_link_libraries(KasirStok PRIVATE ksapp)
 target_compile_definitions(KasirStok PRIVATE KS_VERSION="${PROJECT_VERSION}")

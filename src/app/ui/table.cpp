@@ -203,8 +203,20 @@ void DataTable::setRows(const QList<TableRow> &rows)
     verticalScrollBar()->setValue(scroll);
 }
 
+void DataTable::mousePressEvent(QMouseEvent *event)
+{
+    m_afterPress.reset();
+    m_pressing = true;
+    QTableView::mousePressEvent(event);
+    m_pressing = false;
+    if (m_afterPress) // Qt memasang sorotan baris yang diklik setelah sinyalnya, jadi pilihan pendengarnya dipasang lagi
+        select(*m_afterPress);
+}
+
 void DataTable::select(std::optional<qint64> id)
 {
+    if (m_pressing)
+        m_afterPress = id;
     const int row = id ? m_model->find(*id) : -1;
     m_quiet = true;
     if (row < 0) {

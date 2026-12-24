@@ -57,6 +57,7 @@ signals:
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void leaveEvent(QEvent *event) override;
 
@@ -67,6 +68,8 @@ private:
     class Model *m_model;
     int m_hover = -1;
     bool m_quiet = false;
+    bool m_pressing = false;                             // Qt belum selesai menangani kliknya
+    std::optional<std::optional<qint64>> m_afterPress; // pilihan yang diminta selama itu
 };
 
 // Tabel di atas lembar putih, atau penjelasan kalau tidak ada isinya.

@@ -66,7 +66,7 @@ The receipt printer has to be installed in Windows first. Then choose it under *
 
 ## Backups
 
-A backup is made when the app opens, when the day changes, and when the app closes. Each one is opened and checked before it counts. The last 30 are kept in `%LOCALAPPDATA%\KasirStok\cadangan`.
+A backup is made when the app opens, when the day changes, and when the app closes, also if Windows is shut down right away. Each one is opened and checked before it counts. The last 30 are kept in `%LOCALAPPDATA%\KasirStok\cadangan`.
 
 A backup on the same computer does not help when that computer breaks. Under **Settings, Backup**, choose a flash drive or another folder as well. The flash drive is recognized even when its drive letter changes.
 
@@ -122,6 +122,7 @@ The rules for money, stock, users, and backups are in `src/core` and know nothin
 ## Limitations
 
 - It is made for one computer. There is no sync between devices.
+- Shop data belongs to one Windows account. If two accounts use the computer, the other one starts with an empty shop. Use the same account every day.
 - It has not been tried with a real thermal printer, barcode scanner, or flash drive yet, nor on Windows 10. If something does not work with yours, please [open an issue](https://github.com/NathanLABs/Kasir-Stok/issues) and name the model. The steps to check them are in [docs/uji-manual-0.1.md](docs/uji-manual-0.1.md) (Indonesian).
 - Some thermal printers never report that they are out of paper, so the app cannot always tell that a receipt did not come out.
 - If both the owner's PIN and the recovery code are lost, the app cannot open the data.

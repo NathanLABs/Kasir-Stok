@@ -66,7 +66,7 @@ Printer struknya harus sudah terpasang di Windows. Setelah itu pilih di **Pengat
 
 ## Cadangan
 
-Cadangan dibuat waktu aplikasi dibuka, waktu hari berganti, dan waktu aplikasi ditutup. Setiap cadangan dibuka dan diperiksa dulu sebelum dianggap jadi. Tiga puluh yang terakhir disimpan di `%LOCALAPPDATA%\KasirStok\cadangan`.
+Cadangan dibuat waktu aplikasi dibuka, waktu hari berganti, dan waktu aplikasi ditutup, termasuk kalau Windows langsung dimatikan. Setiap cadangan dibuka dan diperiksa dulu sebelum dianggap jadi. Tiga puluh yang terakhir disimpan di `%LOCALAPPDATA%\KasirStok\cadangan`.
 
 Cadangan di komputer yang sama tidak menolong kalau komputernya rusak. Di **Pengaturan, Cadangan**, pilih juga flashdisk atau folder lain. Flashdisknya dikenali walau huruf drivenya berubah.
 
@@ -122,6 +122,7 @@ Aturan uang, stok, pengguna, dan cadangan ada di `src/core` dan tidak mengenal l
 ## Keterbatasan
 
 - Dibuat untuk satu komputer. Tidak ada sinkronisasi antarperangkat.
+- Data toko tersimpan per akun Windows. Kalau komputernya dipakai dengan dua akun, akun yang lain mulai dari toko kosong. Pakai akun yang sama setiap hari.
 - Belum dicoba dengan printer thermal, scanner barcode, dan flashdisk sungguhan, juga belum di Windows 10. Kalau ada yang tidak cocok dengan alatmu, tolong [buat issue](https://github.com/NathanLABs/Kasir-Stok/issues) dan sebutkan modelnya. Langkah mencobanya ada di [docs/uji-manual-0.1.md](docs/uji-manual-0.1.md).
 - Sebagian printer thermal tidak pernah melapor kalau kertasnya habis, jadi aplikasi tidak selalu tahu bahwa struknya tidak keluar.
 - Kalau PIN Pemilik dan kode pemulihan sama-sama hilang, datanya tidak bisa dibuka lagi dari aplikasi.

@@ -291,15 +291,18 @@ Result<void> BackupService::restore(const QString &file)
         QFile::remove(current + suffix);
     bool good = replaceFile(incoming, current);
 
-    // 4. Buka sungguhan; cadangan dari versi lama ikut diperbarui di sini.
+    // 4. Buka sungguhan; cadangan dari versi lama ikut diperbarui di sini. Selama tanda cadangannya belum terhapus,
+    // recoverInterrupted() menganggap pemulihannya belum selesai.
     if (good) {
         auto opened = Database::open(current);
         good = opened.ok();
         if (good) {
             auto db = opened.take();
-            Query(*db, u"DELETE FROM settings WHERE key = 'backup.made'"_s);
-            good = audit(*db, m_clock, {}, u"restore"_s,
-                         {{u"file"_s, QFileInfo(file).fileName()}, {u"made"_s, dayKey(info.value().madeAt)}});
+            Transaction finish(*db);
+            good = Query(*db, u"DELETE FROM settings WHERE key = 'backup.made'"_s).ok()
+                && audit(*db, m_clock, {}, u"restore"_s,
+                         {{u"file"_s, QFileInfo(file).fileName()}, {u"made"_s, dayKey(info.value().madeAt)}})
+                && finish.commit();
         }
     }
     if (!good) {
@@ -325,22 +328,35 @@ bool BackupService::recoverInterrupted() const
             QFile::remove(old + suffix);
     });
 
-    // Terputus sebelum file baru terpasang, atau yang terpasang bukan toko yang bisa dipakai: kembalikan yang lama.
-    if (!QFile::exists(current))
+    if (!QFile::exists(current)) // terputus sebelum file baru terpasang
         return replaceFile(old, current);
-    const auto now = Database::probe(current);
-    if (now.ok() ? !now.value().hasOwner : Database::probe(old).ok()) {
-        if (!now.ok() && (!QDir().mkpath(folder()) || !replaceFile(current, freshPath(u"rusak"_s))))
+
+    const auto locked = [](const Result<DatabaseInfo> &probed) {
+        return !probed.ok() && probed.error().code == ErrorCode::DatabaseUnavailable;
+    };
+    const auto now = Database::probe(current), before = Database::probe(old);
+    if (locked(now))
+        return false; // sedang dipegang program lain, belum tentu rusak
+    if (!now.ok() && now.error().code == ErrorCode::DatabaseTooNew)
+        return true; // ditolak waktu dibuka, tanpa mengubah apa pun
+    const bool usable = now.ok() && now.value().hasOwner;
+    if (!usable || now.value().madeAt) { // pemulihannya belum selesai, atau yang terpasang tidak bisa dipakai
+        if (locked(before))
             return false;
-        for (const auto &suffix : {u"-wal"_s, u"-shm"_s}) // milik file yang diganti
-            QFile::remove(current + suffix);
-        return replaceFile(old, current);
+        // Data semula kembali. Yang baru hanya dipertahankan kalau data semula rusak atau masih toko kosong.
+        if (usable ? before.ok() && before.value().hasOwner : now.ok() || before.ok()) {
+            if (!now.ok() && (!QDir().mkpath(folder()) || !replaceFile(current, freshPath(u"rusak"_s))))
+                return false;
+            for (const auto &suffix : {u"-wal"_s, u"-shm"_s}) // milik file yang diganti
+                QFile::remove(current + suffix);
+            return replaceFile(old, current);
+        }
     }
 
-    // Sesudahnya: file baru sudah diperiksa, dan data lama ada di sebelum-pulih_*.db, kecuali kalau memang rusak.
-    if (Database::probe(old).ok())
+    // File baru yang dipakai. Data semula sudah ada di sebelum-pulih_*.db, kecuali kalau memang rusak.
+    if (before.ok())
         QFile::remove(old);
-    else if (QDir().mkpath(folder()))
+    else if (!locked(before) && QDir().mkpath(folder()))
         replaceFile(old, freshPath(u"rusak"_s));
     return true;
 }

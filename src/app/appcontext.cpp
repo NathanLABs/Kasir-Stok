@@ -48,6 +48,7 @@ Result<void> AppContext::openServices()
     if (!db.ok())
         return db.error();
     m_db = db.take();
+    Query(*m_db, u"DELETE FROM settings WHERE key = 'backup.made'"_s); // yang sudah dipakai berjualan bukan cadangan lagi
     m_settings = std::make_unique<Settings>(*m_db);
     m_auth = std::make_unique<AuthService>(*m_db, *m_clock, m_pinRounds);
     m_catalog = std::make_unique<CatalogService>(*m_db, *m_clock, *m_auth);

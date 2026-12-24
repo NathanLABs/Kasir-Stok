@@ -5,6 +5,8 @@
 #include <QFile>
 #include <QTest>
 
+#include <windows.h>
+
 using namespace ks;
 using namespace Qt::StringLiterals;
 
@@ -57,6 +59,25 @@ struct BackupShop : Shop
 
     FakeVolumes volumes;
     BackupService backup;
+};
+
+// Program lain, misalnya antivirus, yang sedang memegang filenya sehingga isinya tidak bisa dibaca. Namanya masih bisa
+// diganti, seperti kalau pegangannya lepas tepat sesudah dibaca.
+class Hold
+{
+public:
+    explicit Hold(const QString &path)
+        : m_file(CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr))
+    {
+        if (m_file == INVALID_HANDLE_VALUE)
+            qFatal("Tidak bisa memegang %s", qPrintable(path));
+    }
+    ~Hold() { CloseHandle(m_file); }
+    Hold(const Hold &) = delete;
+    Hold &operator=(const Hold &) = delete;
+
+private:
+    HANDLE m_file;
 };
 
 void spoil(const QString &path)
@@ -483,6 +504,52 @@ private slots:
         QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
         shop.reopenDb();
         QCOMPARE(shop.dump(), before);
+    }
+
+    // File barunya sudah terpasang tetapi belum selesai dibuka: listriknya mati, atau pemulihannya gagal dan data semula
+    // belum bisa dikembalikan karena filenya dipegang antivirus.
+    void terputus_sebelumSelesai_dataSemulaKembali()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        shop.sell(shop.mockCart());
+        const auto before = shop.dump();
+        shop.closeDb();
+        const auto old = shop.path() + u".lama"_s;
+        QVERIFY(QFile::rename(shop.path(), old));
+        QVERIFY(QFile::copy(file, shop.path()));
+        {
+            const Hold antivirus(old);
+            QVERIFY(!shop.backup.recoverInterrupted()); // jangan berjualan dulu di data cadangan yang lama
+        }
+        QVERIFY(shop.backup.recoverInterrupted());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+        QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+    }
+
+    // Pemulihannya sudah selesai dan toko sudah berjualan lagi, tetapi .lama waktu itu tidak bisa dihapus.
+    void sisaPemulihan_tidakMenggantikanDataBaru()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        shop.closeDb();
+        const auto old = shop.path() + u".lama"_s;
+        QVERIFY(QFile::copy(shop.path(), old));
+        shop.reopenDb();
+        shop.sell(shop.mockCart());
+        const auto now = shop.dump();
+        shop.closeDb();
+        {
+            const Hold antivirus(shop.path());
+            QVERIFY(!shop.backup.recoverInterrupted()); // terkunci, bukan rusak
+        }
+        QVERIFY(shop.backup.recoverInterrupted());
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), now);
+        QVERIFY(shop.files(shop.folder(), u"rusak_*"_s).isEmpty());
+        QVERIFY(!QFile::exists(old));
     }
 
     // Aplikasi sempat membuat toko kosong selagi data aslinya belum bisa dikembalikan.

@@ -178,6 +178,47 @@ private slots:
         QCOMPARE(till.shop.context->drafts().held().size(), 1);
     }
 
+    // Kasir sudah mengetik barang pembeli berikutnya selagi menunggu QRIS. Spasinya tidak boleh menyelesaikan pembayaran.
+    void menungguQris_mengetikTidakMenyelesaikan()
+    {
+        for (const auto method : {Qt::Key_2, Qt::Key_3}) {
+            Till till;
+            till.add("minyak");
+            till.shortcut(Qt::Key_F12);
+            till.shortcut(method, Qt::ControlModifier);
+            QVERIFY(till.get<Button>("pay.finish")->hasFocus());
+            till.human(u"gula pasir"_s);
+            QCOMPARE(till.sales(), 0);
+            QVERIFY(till.get<Button>("pay.finish")->isVisible());
+            till.press(Qt::Key_Return, u"\r"_s, 800);
+            QTest::qWait(350); // Enter yang terlalu cepat setelah ketikan dianggap dari scanner
+            till.press(Qt::Key_Return, u"\r"_s, 800);
+            QCOMPARE(till.sales(), 1);
+        }
+    }
+
+    // Kembaliannya masih tampil, dan kasir langsung mengetik barang pembeli berikutnya.
+    void kembalianTampil_mengetikMemulaiTransaksiBaru()
+    {
+        Till till;
+        till.add("sabun");
+        till.shortcut(Qt::Key_F12);
+        till.press(Qt::Key_Return, u"\r"_s, 300);
+        QVERIFY(till.get<Button>("done.new")->hasFocus());
+        till.press(Qt::Key_Space, u" "_s, 50); // tertekan tidak sengaja: kembaliannya tetap tampil
+        till.press(Qt::Key_M, u"m"_s, 50);
+        QVERIFY(till.get<Button>("done.new")->isVisible());
+        QTest::qWait(700);
+        till.press(Qt::Key_Space, u" "_s, 700);
+        QVERIFY(till.get<Button>("done.new")->isVisible());
+        till.human(u"minyak goreng"_s);
+        QCOMPARE(till.search->text(), u"minyak goreng"_s);
+        till.press(Qt::Key_Return, u"\r"_s, 200);
+        QCOMPARE(till.lines().size(), 1);
+        QCOMPARE(till.lines()[0].itemId, till.shop.id("minyak"));
+        QCOMPARE(till.sales(), 1);
+    }
+
     // Disknya sempat penuh, jadi keranjang ini hanya ada di layar. Membuka yang ditahan tidak boleh menghilangkannya.
     void belumTersimpan_laluBukaYangDitahan()
     {

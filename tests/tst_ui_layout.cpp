@@ -65,7 +65,7 @@ QStringList problems(QWidget *root)
             if (check->sizeHint().width() > check->width() + 1)
                 complain(w, u"centang terpotong"_s);
         } else if (const auto *combo = qobject_cast<const QComboBox *>(w)) {
-            if (combo->fontMetrics().horizontalAdvance(combo->currentText()) > combo->width() - 48)
+            if (combo->fontMetrics().horizontalAdvance(combo->currentText()) > combo->width() - 48 && combo->toolTip().isEmpty())
                 complain(w, u"pilihan terpotong"_s);
         } else if (const auto *edit = qobject_cast<const QLineEdit *>(w); edit && !edit->parentWidget()->inherits("QComboBox")) {
             if (edit->text().isEmpty() && edit->fontMetrics().horizontalAdvance(edit->placeholderText()) > edit->contentsRect().width() - (edit->property("bare").toBool() ? 4 : 24))

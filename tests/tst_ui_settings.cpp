@@ -134,6 +134,19 @@ private slots:
         QVERIFY(preview->width() > narrow);
     }
 
+    // Printer jaringan sering bernama panjang. Namanya disingkat, pratinjau struknya tidak terdorong keluar.
+    void printerNamaPanjang_pratinjauTetapTerlihat()
+    {
+        const auto name = u"\\\\KASIR-DEPAN\\EPSON TM-T82 Receipt (Copy 1) di meja depan"_s;
+        Office office;
+        office.window.resize(1280, 640);
+        office.window.findChild<ReceiptPage *>()->setPrinterList([&] { return QStringList{name}; });
+        QVERIFY(office.settings().setReceipt({name, 80, true}).ok());
+        office.open(Printing);
+        QCOMPARE(seenPercent(office.get<QWidget>("receipt.preview")), 100);
+        QCOMPARE(office.get<QComboBox>("receipt.printer")->toolTip(), name);
+    }
+
     void printerHilang_tetapTercantum()
     {
         Office office;

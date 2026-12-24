@@ -527,6 +527,24 @@ void settingsPages()
         find<Button>(&window, u"settings.nav.%1"_s.arg(i))->click();
         save(window, u"atur-"_s + QString::fromLatin1(names[i]));
     }
+
+    // Printer jaringan bernama panjang, dan flashdisk yang sudah dipakai toko lain.
+    const auto network = u"\\\\KASIR-DEPAN\\EPSON TM-T82 Receipt (Copy 1) di meja depan"_s;
+    window.findChild<ReceiptPage *>()->setPrinterList([=] { return QStringList{network}; });
+    (void)shop.context->settings().setReceipt({network, 80, true});
+    find<Button>(&window, u"settings.nav.1"_s)->click();
+    save(window, u"atur-struk-panjang"_s);
+    const QTemporaryDir flash;
+    Shop other;
+    other.clock.t = other.clock.t.addSecs(90);
+    other.addItem(u"Barang toko lain"_s, 1000);
+    const Volumes volumes;
+    (void)BackupService(other.dir.path(), other.clock, volumes).runDaily({flash.path(), {}, {}});
+    (void)shop.context->settings().setBackup({flash.path(), {}, {}});
+    shop.context->scheduler().run();
+    shop.context->scheduler().waitIdle();
+    find<Button>(&window, u"settings.nav.4"_s)->click();
+    save(window, u"atur-cadangan-bersama"_s);
 }
 
 Receipt longReceipt()

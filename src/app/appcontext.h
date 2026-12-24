@@ -11,6 +11,8 @@
 
 namespace ks {
 
+class BackupScheduler;
+
 // Isian pengaturan awal.
 struct NewShop
 {
@@ -31,6 +33,7 @@ struct NewShop
 class AppContext
 {
 public:
+    ~AppContext();
     static QString defaultDataDir(); // %LOCALAPPDATA%\KasirStok, atau KASIRSTOK_DATA_DIR
 
     static Result<std::unique_ptr<AppContext>> open(const QString &dataDir, std::unique_ptr<Clock> clock = nullptr,
@@ -54,13 +57,14 @@ public:
     DraftService &drafts() { return *m_drafts; }
     BackupService &backup() { return *m_backup; }
     ReceiptPrinter &printer() { return m_printer; }
+    BackupScheduler &scheduler() { return *m_scheduler; }
 
     std::optional<User> user; // yang sedang masuk
     Actor actor(std::optional<qint64> approvedBy = {}) const { return {user ? user->id : 0, approvedBy}; }
     bool isOwner() const { return user && user->role == Role::Owner; }
 
 private:
-    AppContext() = default;
+    AppContext();
     Result<void> openServices();
     void closeServices();
 
@@ -77,6 +81,7 @@ private:
     std::unique_ptr<SaleService> m_sales;
     std::unique_ptr<DraftService> m_drafts;
     ReceiptPrinter m_printer;
+    std::unique_ptr<BackupScheduler> m_scheduler; // selesai lebih dulu dari yang lain
 };
 
 } // namespace ks

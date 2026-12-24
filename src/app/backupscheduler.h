@@ -1,0 +1,48 @@
+#pragma once
+
+#include "core/backup.h"
+
+#include <QObject>
+#include <QThread>
+#include <QTimer>
+
+namespace ks {
+
+class AppContext;
+
+// Cadangan harian di belakang layar: waktu aplikasi dibuka, waktu harinya berganti, dan waktu ditutup.
+class BackupScheduler : public QObject
+{
+    Q_OBJECT
+public:
+    explicit BackupScheduler(AppContext &context);
+    ~BackupScheduler() override;
+
+    void onStart();  // kalau hari ini belum ada cadangan; setelah itu harinya diperiksa tiap menit
+    void onQuit();   // sekali lagi kalau ada perubahan, dan menunggu sampai selesai
+    void checkDay(); // cadangkan kalau harinya sudah berganti, atau yang terakhir gagal
+    void run();      // sekarang juga
+
+    bool isRunning() const { return m_pending > 0; }
+    void waitIdle();
+    const std::optional<Error> &problem() const { return m_problem; } // dari cadangan yang terakhir
+
+signals:
+    void finished();
+    void notice(const ks::Error &error); // gagal, atau flashdisknya tidak terpasang
+
+private:
+    void done(const Result<BackupOutcome> &outcome, const QString &day, qint64 changes);
+
+    AppContext &m_context;
+    QTimer m_minute;
+    QThread m_thread;
+    QObject m_worker; // tinggal di m_thread
+    int m_pending = 0;
+    QString m_lastDay;         // hari cadangan terakhir yang berhasil
+    qint64 m_lastChange = -1;  // banyaknya perubahan yang sudah ikut dicadangkan
+    QDateTime m_retryAt;
+    std::optional<Error> m_problem;
+};
+
+} // namespace ks

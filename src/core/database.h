@@ -50,6 +50,7 @@ public:
     Database &operator=(const Database &) = delete;
 
     QString path() const { return m_path; }
+    qint64 changeCount() const; // baris yang sudah diubah lewat sambungan ini
 
 private:
     friend class Query;

@@ -118,6 +118,12 @@ Database::~Database()
     QSqlDatabase::removeDatabase(m_connection);
 }
 
+qint64 Database::changeCount() const
+{
+    Query q(*this, u"SELECT total_changes()"_s);
+    return q.next() ? q.i64(0) : 0;
+}
+
 bool Database::run(const QString &sql) const
 {
     QSqlQuery q(QSqlDatabase::database(m_connection, false));

@@ -32,11 +32,16 @@ SingleInstance::SingleInstance(const QString &dataDir, QObject *parent) : QObjec
 
 SingleInstance::~SingleInstance()
 {
+    release();
+}
+
+void SingleInstance::release()
+{
     qDeleteAll(findChildren<QWinEventNotifier *>());
-    if (m_mutex)
-        CloseHandle(m_mutex);
-    if (m_event)
-        CloseHandle(m_event);
+    for (auto *handle : {std::exchange(m_mutex, nullptr), std::exchange(m_event, nullptr)}) {
+        if (handle)
+            CloseHandle(handle);
+    }
 }
 
 } // namespace ks

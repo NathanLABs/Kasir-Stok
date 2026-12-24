@@ -1,0 +1,96 @@
+#include "app/backupscheduler.h"
+
+#include "app/appcontext.h"
+
+#include <QCoreApplication>
+
+using namespace Qt::StringLiterals;
+
+namespace ks {
+
+namespace {
+constexpr int kMinute = 60'000;
+constexpr int kRetrySeconds = 15 * 60; // disk yang penuh tidak perlu dicoba tiap menit
+}
+
+BackupScheduler::BackupScheduler(AppContext &context) : m_context(context)
+{
+    m_worker.moveToThread(&m_thread);
+    m_thread.setObjectName(u"cadangan"_s);
+    m_thread.start(QThread::LowPriority); // penjualan didahulukan
+    connect(&m_minute, &QTimer::timeout, this, &BackupScheduler::checkDay);
+}
+
+BackupScheduler::~BackupScheduler()
+{
+    QMetaObject::invokeMethod(&m_worker, [this] { m_thread.quit(); });
+    m_thread.wait();
+}
+
+void BackupScheduler::onStart()
+{
+    m_minute.start(kMinute);
+    const auto today = dayKey(m_context.clock().now());
+    for (const auto &backup : m_context.backup().daily()) {
+        if (dayKey(backup.madeAt) == today)
+            m_lastDay = today;
+    }
+    checkDay();
+}
+
+void BackupScheduler::checkDay()
+{
+    if (isRunning() || !m_context.auth().hasOwner())
+        return;
+    const auto now = m_context.clock().now();
+    if (m_lastDay == dayKey(now) || (m_retryAt.isValid() && now < m_retryAt))
+        return;
+    run();
+}
+
+void BackupScheduler::run()
+{
+    ++m_pending;
+    const auto settings = m_context.settings().backup();
+    const auto day = dayKey(m_context.clock().now());
+    const auto changes = m_context.db().changeCount();
+    QMetaObject::invokeMethod(&m_worker, [this, settings, day, changes] {
+        const auto outcome = m_context.backup().runDaily(settings);
+        QMetaObject::invokeMethod(this, [this, outcome, day, changes] { done(outcome, day, changes); });
+    });
+}
+
+void BackupScheduler::done(const Result<BackupOutcome> &outcome, const QString &day, qint64 changes)
+{
+    --m_pending;
+    const auto before = std::exchange(m_problem, outcome.ok() ? outcome.value().extraWarning : std::optional(outcome.error()));
+    if (outcome.ok()) {
+        m_lastDay = day;
+        m_lastChange = changes;
+        m_retryAt = {};
+    } else {
+        m_retryAt = m_context.clock().now().addSecs(kRetrySeconds);
+        qWarning("Cadangan harian gagal: %s", qPrintable(outcome.error().detail));
+    }
+    emit finished();
+    if (m_problem && (!before || before->code != m_problem->code)) // satu masalah cukup dikatakan sekali
+        emit notice(*m_problem);
+}
+
+void BackupScheduler::waitIdle()
+{
+    QMetaObject::invokeMethod(&m_worker, [] {}, Qt::BlockingQueuedConnection);
+    QCoreApplication::sendPostedEvents(this); // hasilnya sudah dikirim, tinggal diterima
+}
+
+void BackupScheduler::onQuit()
+{
+    m_minute.stop();
+    waitIdle();
+    if (!m_context.auth().hasOwner() || m_context.db().changeCount() == m_lastChange)
+        return;
+    run();
+    waitIdle();
+}
+
+} // namespace ks

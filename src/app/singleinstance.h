@@ -15,6 +15,7 @@ public:
     ~SingleInstance() override;
 
     bool isFirst() const { return m_first; }
+    void release(); // aplikasi berikutnya boleh berjalan
 
 signals:
     void activated(); // ada yang mencoba membuka aplikasi lagi

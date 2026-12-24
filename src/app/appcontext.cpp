@@ -1,11 +1,17 @@
 #include "app/appcontext.h"
 
+#include "app/backupscheduler.h"
+
 #include <QDir>
 #include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
 
 namespace ks {
+
+AppContext::AppContext() = default;
+
+AppContext::~AppContext() = default;
 
 QString AppContext::defaultDataDir()
 {
@@ -27,6 +33,7 @@ Result<std::unique_ptr<AppContext>> AppContext::open(const QString &dataDir, std
 
     if (auto opened = c->openServices(); !opened.ok())
         return opened.error();
+    c->m_scheduler = std::make_unique<BackupScheduler>(*c);
     return c;
 }
 
@@ -86,6 +93,7 @@ Result<void> AppContext::restore(const QString &file)
 {
     if (const auto usable = m_backup->inspect(file); !usable.ok())
         return usable.error();
+    m_scheduler->waitIdle(); // file yang sedang dicadangkan tidak bisa diganti
     closeServices();
     auto restored = m_backup->restore(file);
     if (auto opened = openServices(); !opened.ok())

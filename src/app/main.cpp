@@ -1,3 +1,4 @@
+#include "app/backupscheduler.h"
 #include "app/language.h"
 #include "app/logging.h"
 #include "app/mainwindow.h"
@@ -17,7 +18,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(KS_VERSION));
 
     const auto dataDir = AppContext::defaultDataDir();
-    const SingleInstance instance(dataDir);
+    SingleInstance instance(dataDir);
     if (!instance.isFirst())
         return 0;
     const Logging logging(dataDir);
@@ -38,5 +39,9 @@ int main(int argc, char *argv[])
     });
     window.start();
     window.showMaximized();
-    return QApplication::exec();
+    context->scheduler().onStart();
+    const int code = QApplication::exec();
+    instance.release(); // aplikasinya sudah boleh dibuka lagi selagi cadangan terakhir ditulis
+    context->scheduler().onQuit();
+    return code;
 }

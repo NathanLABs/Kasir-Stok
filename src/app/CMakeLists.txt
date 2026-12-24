@@ -1,6 +1,7 @@
 # ksapp: semua layar. Dipisah dari main.cpp supaya bisa diuji.
 add_library(ksapp STATIC
   appcontext.h appcontext.cpp
+  backupscheduler.h backupscheduler.cpp
   images.h images.cpp
   language.h language.cpp
   logging.h logging.cpp
@@ -55,7 +56,8 @@ target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSuppor
 target_compile_options(ksapp PRIVATE /WX)
 target_precompile_headers(ksapp PRIVATE <QtWidgets/QtWidgets>)
 
-file(GLOB KS_ASSETS "${CMAKE_SOURCE_DIR}/resources/fonts/*" "${CMAKE_SOURCE_DIR}/resources/ui/*")
+file(GLOB KS_ASSETS "${CMAKE_SOURCE_DIR}/resources/fonts/*" "${CMAKE_SOURCE_DIR}/resources/ui/*"
+  "${CMAKE_SOURCE_DIR}/resources/licenses/*")
 qt_add_resources(ksapp ksapp_assets PREFIX / BASE "${CMAKE_SOURCE_DIR}/resources" FILES ${KS_ASSETS})
 
 qt_add_translations(ksapp

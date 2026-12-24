@@ -71,6 +71,13 @@ class TstBackup : public QObject
 {
     Q_OBJECT
 private slots:
+    void waktunyaMenurutJamAplikasi()
+    {
+        BackupShop shop;
+        QVERIFY(shop.backup.runDaily({}).ok());
+        QCOMPARE(shop.backup.daily().first().madeAt.toString(Qt::ISODate), shop.clock.t.toString(Qt::ISODate));
+    }
+
     void harian_utuhDanBisaDibuka()
     {
         BackupShop shop;

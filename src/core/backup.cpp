@@ -88,6 +88,8 @@ Result<void> BackupService::write(const QString &source, const QString &destinat
         QFile::remove(temporary);
         return failedAt(info.path(), made.ok() ? u"tidak bisa mengganti nama"_s : made.error().detail);
     }
+    if (QFile file(destination); file.open(QIODevice::ReadWrite)) // waktunya tampil di Pengaturan
+        file.setFileTime(m_clock.now(), QFileDevice::FileModificationTime);
     return {};
 }
 

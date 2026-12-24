@@ -100,6 +100,24 @@ Result<void> SaleService::checkClock(const SaleOptions &options, const Actor &ac
     return {};
 }
 
+QString receiptNumber(int number)
+{
+    return u"%1"_s.arg(number, 4, 10, u'0');
+}
+
+Result<void> SaleService::check(const PricedCart &priced)
+{
+    for (const auto &p : priced.lines) {
+        if (!p.available)
+            return {ErrorCode::ItemArchived, {p.itemName}};
+        if (!isValidQty(p))
+            return ErrorCode::InvalidQty;
+        if (!p.enoughStock)
+            return {ErrorCode::OutOfStock, {p.itemName, formatQty(p.stockQty) + u' ' + p.baseUnitName}};
+    }
+    return {};
+}
+
 Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &payment, const SaleOptions &options,
                                          const Actor &actor)
 {
@@ -114,14 +132,8 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
         return clock.error();
 
     const auto priced = price(cart);
-    for (const auto &p : priced.lines) {
-        if (!p.available)
-            return {ErrorCode::ItemArchived, {p.itemName}};
-        if (!isValidQty(p))
-            return ErrorCode::InvalidQty;
-        if (!p.enoughStock)
-            return {ErrorCode::OutOfStock, {p.itemName, formatQty(p.stockQty) + u' ' + p.baseUnitName}};
-    }
+    if (const auto ready = check(priced); !ready.ok())
+        return ready.error();
     if (priced.discount < 0 || priced.discount > priced.subtotal)
         return ErrorCode::DiscountTooLarge;
     const bool bigDiscount = priced.discount > m_settings.cashier().discountLimit && !m_auth.allowed({actor.userId});

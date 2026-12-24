@@ -132,6 +132,8 @@ struct DaySummary
     int voided = 0;
 };
 
+QString receiptNumber(int number); // "0001"
+
 class SaleService
 {
 public:
@@ -141,6 +143,7 @@ public:
     }
 
     PricedCart price(const Cart &cart) const;
+    static Result<void> check(const PricedCart &priced); // barang yang diarsipkan atau stoknya kurang
     Result<void> checkQty(const Cart &cart, qint64 itemId) const;
 
     // Berhasil semua atau batal semua. Token yang sudah pernah dibayar mengembalikan transaksi yang sama.

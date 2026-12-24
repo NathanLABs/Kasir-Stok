@@ -6,6 +6,8 @@
 #include <QFile>
 #include <QFileInfo>
 
+#include <algorithm>
+
 #include <windows.h>
 
 using namespace Qt::StringLiterals;
@@ -17,22 +19,55 @@ namespace {
 constexpr auto kName = "KasirStok.db"_L1;
 constexpr auto kDailyPattern = "KasirStok_????-??-??.db"_L1;
 
-// Ganti nama di disk yang sama, menimpa tujuan dalam satu langkah.
+QString dailyName(const QString &day)
+{
+    return u"KasirStok_"_s + day + u".db"_s;
+}
+
+// Ganti nama di disk yang sama, menimpa tujuan dalam satu langkah. Antivirus sering memegang file yang baru ditulis
+// sebentar, jadi dicoba beberapa kali.
 bool replaceFile(const QString &from, const QString &to)
 {
-    return MoveFileExW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(from).utf16()),
-                       reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(to).utf16()),
-                       MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    const auto source = QDir::toNativeSeparators(from), target = QDir::toNativeSeparators(to);
+    for (int attempt = 1;; ++attempt) {
+        if (MoveFileExW(reinterpret_cast<const wchar_t *>(source.utf16()), reinterpret_cast<const wchar_t *>(target.utf16()),
+                        MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            return true;
+        const auto error = GetLastError();
+        if (attempt == 5 || (error != ERROR_ACCESS_DENIED && error != ERROR_SHARING_VIOLATION))
+            return false;
+        Sleep(100);
+    }
 }
 
-QStringList dailyFiles(const QString &folder)
+// Salin, dan tunggu sampai benar-benar tertulis di disknya. Flashdisk bisa dicabut begitu aplikasi bilang selesai.
+bool copyToDisk(const QString &from, const QString &to)
 {
-    return QDir(folder).entryList({kDailyPattern}, QDir::Files, QDir::Name | QDir::Reversed);
+    if (!QFile::copy(from, to))
+        return false;
+    QFile::setPermissions(to, QFile::ReadOwner | QFile::WriteOwner); // sumbernya bisa bertanda baca-saja
+    const auto file = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(to).utf16()), GENERIC_WRITE,
+                                  FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return false;
+    const bool written = FlushFileBuffers(file);
+    CloseHandle(file);
+    return written;
 }
 
-void prune(const QString &folder)
+// Terbaru dulu. Tanggal yang belum terjadi berasal dari jam komputer yang pernah salah, jadi ditaruh paling akhir.
+QStringList dailyFiles(const QString &folder, const QString &today)
 {
-    const auto files = dailyFiles(folder);
+    auto files = QDir(folder).entryList({kDailyPattern}, QDir::Files, QDir::Name | QDir::Reversed);
+    const auto limit = dailyName(today);
+    std::stable_partition(files.begin(), files.end(), [&](const QString &name) { return name <= limit; });
+    return files;
+}
+
+// Yang baru ditulis selalu urutan pertama, jadi tidak pernah ikut terhapus walau jam komputernya mundur.
+void prune(const QString &folder, const QString &today)
+{
+    const auto files = dailyFiles(folder, today);
     for (qsizetype i = BackupService::kKeep; i < files.size(); ++i)
         QFile::remove(QDir(folder).filePath(files[i]));
 }
@@ -95,12 +130,12 @@ Result<void> BackupService::write(const QString &source, const QString &destinat
 
 Result<BackupOutcome> BackupService::runDaily(const BackupSettings &settings)
 {
-    const auto name = u"KasirStok_"_s + dayKey(m_clock.now()) + u".db"_s;
+    const auto today = dayKey(m_clock.now()), name = dailyName(today);
     BackupOutcome outcome;
     outcome.path = QDir(folder()).filePath(name);
     if (const auto written = write(databasePath(), outcome.path); !written.ok())
         return written.error();
-    prune(folder());
+    prune(folder(), today);
 
     if (settings.extraFolder.isEmpty())
         return outcome;
@@ -116,14 +151,14 @@ Result<BackupOutcome> BackupService::runDaily(const BackupSettings &settings)
     const auto copy = QDir(extra).filePath(name);
     const auto temporary = copy + u".tmp"_s;
     QFile::remove(temporary);
-    const bool good = QDir().mkpath(extra) && QFile::copy(outcome.path, temporary) && Database::probe(temporary).ok()
+    const bool good = QDir().mkpath(extra) && copyToDisk(outcome.path, temporary) && Database::probe(temporary).ok()
         && replaceFile(temporary, copy);
     if (!good) {
         QFile::remove(temporary);
         outcome.extraWarning = failedAt(extra);
         return outcome;
     }
-    prune(extra);
+    prune(extra, today);
     return outcome;
 }
 
@@ -169,7 +204,7 @@ Result<BackupInfo> BackupService::inspect(const QString &file) const
 QList<BackupInfo> BackupService::daily() const
 {
     QList<BackupInfo> list;
-    for (const auto &name : dailyFiles(folder())) {
+    for (const auto &name : dailyFiles(folder(), dayKey(m_clock.now()))) {
         BackupInfo info;
         info.path = QDir(folder()).filePath(name);
         info.madeAt = QFileInfo(info.path).lastModified();
@@ -183,6 +218,20 @@ std::optional<BackupInfo> BackupService::latestHealthy() const
     for (const auto &candidate : daily()) {
         if (const auto info = inspect(candidate.path); info.ok())
             return info.value();
+    }
+    return {};
+}
+
+Result<void> BackupService::setAsideDaily()
+{
+    const QDir here(folder());
+    for (const auto &backup : daily()) {
+        const auto day = QFileInfo(backup.path).completeBaseName().section(u'_', 1);
+        QString path = here.filePath(u"toko-lama_"_s + day + u".db"_s);
+        for (int i = 2; QFile::exists(path); ++i)
+            path = here.filePath(u"toko-lama_"_s + day + u'_' + QString::number(i) + u".db"_s);
+        if (!replaceFile(backup.path, path))
+            return failedAt(folder(), u"cadangan toko lama tidak bisa disisihkan"_s);
     }
     return {};
 }
@@ -214,9 +263,8 @@ Result<void> BackupService::restore(const QString &file)
 
     // 1. Salin dulu dan periksa salinannya. Data sekarang belum disentuh.
     QFile::remove(incoming);
-    if (!QDir().mkpath(folder()) || !QFile::copy(file, incoming))
+    if (!QDir().mkpath(folder()) || !copyToDisk(file, incoming))
         return giveUp(u"tidak bisa menyalin cadangan"_s);
-    QFile::setPermissions(incoming, QFile::ReadOwner | QFile::WriteOwner); // flashdisk bisa memberi tanda baca-saja
     if (const auto checked = Database::probe(incoming); !checked.ok())
         return giveUp(checked.error().detail);
 
@@ -251,8 +299,8 @@ Result<void> BackupService::restore(const QString &file)
     if (!good) {
         for (const auto &suffix : {u""_s, u"-wal"_s, u"-shm"_s})
             QFile::remove(current + suffix);
-        replaceFile(old, current);
-        return giveUp(u"database hasil pemulihan tidak bisa dibuka"_s);
+        // Kalau ini pun gagal, recoverInterrupted() mengembalikannya waktu aplikasi dibuka lagi.
+        return giveUp(replaceFile(old, current) ? u"database hasil pemulihan tidak bisa dibuka"_s : u"data semula masih di .lama"_s);
     }
     if (damaged)
         replaceFile(old, freshPath(u"rusak"_s));
@@ -266,8 +314,8 @@ void BackupService::recoverInterrupted(const QString &dataDir)
     const auto old = current + u".lama"_s;
     // Terputus sebelum file baru terpasang: kembalikan yang lama. Sesudahnya: file baru sudah diperiksa,
     // dan data lama ada di sebelum-pulih_*.db.
-    if (!QFile::exists(current) && QFile::exists(old))
-        replaceFile(old, current);
+    if (!QFile::exists(current) && QFile::exists(old) && !replaceFile(old, current))
+        return; // satu-satunya salinan data toko: jangan dihapus
     QFile::remove(old);
     QFile::remove(current + u".baru"_s);
 }

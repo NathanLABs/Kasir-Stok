@@ -26,6 +26,7 @@ struct BackupOutcome
 //   KasirStok.db                                   data toko
 //   cadangan/KasirStok_2026-12-23.db               harian, 30 terakhir
 //   cadangan/sebelum-pulih_..., rusak_...          pengaman saat memulihkan, tidak pernah dihapus aplikasi
+//   cadangan/toko-lama_2026-12-23.db               harian dari toko sebelumnya, tidak pernah dihapus aplikasi
 //   cadangan/sebelum-pembaruan_v1_2026-12-23.db    sebelum susunan database berubah
 class BackupService
 {
@@ -47,6 +48,8 @@ public:
     Result<BackupInfo> inspect(const QString &file) const; // memeriksa seluruh isi file tanpa mengubahnya
     QList<BackupInfo> daily() const;                       // terbaru dulu; hanya path dan madeAt
     std::optional<BackupInfo> latestHealthy() const;
+    // Beri nama lain untuk semua cadangan harian, supaya toko baru di komputer yang sama tidak menimpanya.
+    Result<void> setAsideDaily();
 
     // Database harus sudah ditutup. Data sekarang dicadangkan dulu, dan kembali kalau pemulihan gagal.
     Result<void> restore(const QString &file);

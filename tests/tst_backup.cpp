@@ -137,6 +137,42 @@ private slots:
         QCOMPARE(shop.backup.daily().first().path, shop.folder() + u"/KasirStok_2027-01-26.db"_s);
     }
 
+    // Baterai jam komputer yang habis membuat tanggalnya kembali ke tahun lama setiap dinyalakan.
+    void jamMundur_cadanganBaruTetapAda()
+    {
+        BackupShop shop;
+        QTemporaryDir other;
+        const BackupSettings target{other.path(), {}, {}};
+        for (int i = 0; i < 30; ++i) {
+            QVERIFY(shop.backup.runDaily(target).ok());
+            shop.clock.t = shop.clock.t.addDays(1);
+        }
+        shop.clock.t = QDateTime({2015, 1, 1}, {8, 0});
+        const auto made = shop.backup.runDaily(target);
+        QVERIFY(made.ok());
+        QVERIFY(!made.value().extraWarning);
+        QVERIFY(QFile::exists(made.value().path));
+        QVERIFY(QFile::exists(other.filePath(u"KasirStok_2015-01-01.db"_s)));
+        QCOMPARE(shop.files(shop.folder()).size(), 30);
+        QCOMPARE(shop.files(other.path()).size(), 30);
+    }
+
+    void jamPernahTerlaluMaju_bukanCadanganTerbaru()
+    {
+        BackupShop shop;
+        shop.clock.t = QDateTime({2099, 1, 1}, {8, 0});
+        QVERIFY(shop.backup.runDaily({}).ok());
+        shop.clock.t = QDateTime({2026, 12, 23}, {8, 0}); // jamnya dibetulkan
+        const auto today = shop.backup.runDaily({}).value().path;
+        QCOMPARE(shop.backup.daily().first().path, today);
+        QCOMPARE(shop.backup.latestHealthy()->path, today);
+        for (int i = 0; i < 30; ++i) {
+            shop.clock.t = shop.clock.t.addDays(1);
+            QVERIFY(shop.backup.runDaily({}).ok());
+        }
+        QVERIFY(!QFile::exists(shop.folder() + u"/KasirStok_2099-01-01.db"_s)); // yang janggal dihapus lebih dulu
+    }
+
     void gagalMenulis_yangLamaTidakDihapus()
     {
         BackupShop shop;
@@ -343,6 +379,25 @@ private slots:
         shop.reopenDb();
         QCOMPARE(shop.dump(), now);
         QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+    }
+
+    // Cadangannya utuh, tetapi hasil pemulihannya tidak bisa dipakai.
+    void pulihkanGagalSetelahDiganti_dataSemulaKembali()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        {
+            auto copy = Database::open(file);
+            QVERIFY(copy.ok());
+            QVERIFY(Query(*copy.value(), u"CREATE TRIGGER macet BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT, 'macet'); END"_s).ok());
+        }
+        shop.sell(shop.mockCart());
+        const auto now = shop.dump();
+        shop.closeDb();
+        QCOMPARE(shop.backup.restore(file).error().code, ErrorCode::RestoreFailed);
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), now);
     }
 
     void pulihkan_databaseSekarangRusak()

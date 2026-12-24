@@ -2,6 +2,7 @@
 add_library(ksapp STATIC
   appcontext.h appcontext.cpp
   backupscheduler.h backupscheduler.cpp
+  credits.h credits.cpp
   images.h images.cpp
   language.h language.cpp
   logging.h logging.cpp

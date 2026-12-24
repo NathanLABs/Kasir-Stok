@@ -75,10 +75,12 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
     connect(m_form, &ItemForm::closeRequested, this, [this] {
         if (!canLeave())
             return;
-        if (const auto id = m_list->table()->selected())
-            m_form->edit(*id);
+        const auto before = m_form->isNew() ? m_list->table()->selected() : std::nullopt;
+        if (before)
+            m_form->edit(*before); // barang yang dibuka sebelum menekan Tambah barang
         else
             m_form->clear();
+        m_list->table()->select(before);
     });
     connect(m_form, &ItemForm::saved, this, [this](qint64 id, bool isNew) {
         open(id);

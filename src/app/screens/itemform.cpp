@@ -78,6 +78,7 @@ QWidget *ItemForm::buildForm()
     m_barcodeField = new Field({}, m_barcode);
     m_low = new QtyEdit;
     m_low->setObjectName(u"form.low"_s);
+    m_low->setZeroAllowed(true); // nol: tidak diingatkan
     m_low->setPlaceholderText(u"0"_s);
     m_lowField = new Field({}, m_low);
     m_note = makeLabel({}, "soft");
@@ -311,11 +312,14 @@ void ItemForm::rebuildUnits()
 {
     for (auto *chip : std::exchange(m_unitChips, {}))
         delete chip;
-    const auto names = kind() == SellKind::Count
+    auto names = kind() == SellKind::Count
         ? QStringList{tr("pcs"), tr("bungkus"), tr("botol"), tr("renceng"), tr("tabung"), tr("galon"), tr("batang"), tr("Lainnya", "satuan")}
         : kind() == SellKind::Weight ? QStringList{tr("kg"), tr("ons"), tr("gram")}
                                      : QStringList{tr("liter"), tr("ml")};
     const bool canBeOther = kind() == SellKind::Count;
+    // Barang lama bisa memakai nama satuan dari bahasa lain. Namanya ditampilkan apa adanya, tidak diganti diam-diam.
+    if (!canBeOther && m_item && m_item->kind == kind() && !names.contains(m_unitName->text()))
+        names.prepend(m_unitName->text());
     int chosen = int(names.indexOf(m_unitName->text()));
     if (chosen < 0 || (canBeOther && chosen == names.size() - 1))
         chosen = canBeOther && m_item && !m_unitName->text().isEmpty() ? int(names.size()) - 1 : 0;

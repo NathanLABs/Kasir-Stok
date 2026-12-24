@@ -327,6 +327,52 @@ private slots:
         QCOMPARE(shelf.edit("form.name")->text(), u"Minyak goreng 1 L"_s);
     }
 
+    // Nama satuannya disimpan dalam bahasa waktu barangnya dibuat.
+    void satuanBahasaLain_tidakBerubah()
+    {
+        LanguageManager language;
+        for (const bool withStock : {false, true}) {
+            language.set(u"id"_s);
+            Shelf shelf;
+            auto &context = *shelf.shop.context;
+            const auto saved = context.catalog().saveItem({{}, u"Bawang merah"_s, shelf.shop.item("telur").categoryId, SellKind::Weight, 0,
+                                                           {ItemUnit{0, u"ons"_s, 1000, true, 4000, {}}}}, context.actor());
+            QVERIFY(saved.ok());
+            if (withStock)
+                QVERIFY(context.stock().receive(saved.value(), context.catalog().item(saved.value())->base().id, 5000, 15000, context.actor()).ok());
+            language.set(u"en"_s);
+            shelf.window.go(Page::Cashier);
+            shelf.window.go(Page::Items);
+            shelf.shop.ids.insert(u"bawang"_s, saved.value());
+            shelf.pick("bawang");
+            QVERIFY(shelf.units().contains(u"ons"_s));
+            typeInto(shelf.edit("form.price"), u"4500"_s);
+            shelf.save();
+            QCOMPARE(shelf.shop.item("bawang").base().price, 4500);
+            QCOMPARE(shelf.shop.item("bawang").base().name, u"ons"_s);
+        }
+    }
+
+    void ingatkanNol_berartiTidakDiingatkan()
+    {
+        Shelf shelf;
+        shelf.pick("mi");
+        typeInto(shelf.edit("form.low"), u"0"_s); // sama dengan contoh isiannya
+        shelf.save();
+        QCOMPARE(shelf.shop.item("mi").lowQty, 0);
+    }
+
+    void kembali_menutupBarangYangDibuka()
+    {
+        Shelf shelf;
+        shelf.pick("mi");
+        clickOn(shelf.button("form.back"));
+        QVERIFY(!shelf.edit("form.name")->isVisible());
+        QVERIFY(!shelf.table->selected());
+        shelf.pick("mi"); // bisa dibuka lagi
+        QVERIFY(shelf.edit("form.name")->isVisible());
+    }
+
     void kembali_menutupFormulirBaru()
     {
         Shelf shelf;

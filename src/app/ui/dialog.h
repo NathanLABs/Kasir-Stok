@@ -23,7 +23,8 @@ public:
     void addText(const QString &text);
     void addWidget(QWidget *widget);
     void addLayout(QLayout *layout);
-    // Tombol utama, dijalankan juga oleh Enter. Bawaannya menutup dialog dengan hasil "diterima".
+    // Tombol utama, dijalankan juga oleh Enter; DangerFill hanya dari isian yang diketik. Bawaannya menutup dialog dengan
+    // hasil "diterima".
     Button *addAction(const QString &label, Button::Kind kind = Button::Kind::Main);
     Button *addChoice(const QString &label, Button::Kind kind); // pilihan lain di antara tombol utama dan Kembali
     Button *back() const { return m_back; }

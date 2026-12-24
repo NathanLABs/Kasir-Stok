@@ -196,7 +196,9 @@ void Dialog::hideEvent(QHideEvent *event)
 void Dialog::keyPressEvent(QKeyEvent *event)
 {
     if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && m_action) {
-        if (m_action->isEnabled() && !event->isAutoRepeat())
+        // Yang membuang sesuatu tidak dijalankan Enter begitu saja, kecuali dari isian yang diketik, misalnya PIN.
+        const bool meant = !m_risky || qobject_cast<QLineEdit *>(focusWidget());
+        if (meant && m_action->isEnabled() && !event->isAutoRepeat())
             submit();
         return;
     }

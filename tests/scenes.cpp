@@ -547,6 +547,7 @@ void reports()
     save(window, u"laporan-30hari"_s);
     find<Segmented>(&window, u"report.view"_s)->button(1)->click();
     save(window, u"laporan-tabel"_s);
+    shootDialog(window, u"laporan-ekspor"_s, [&] { find<Button>(&window, u"report.export"_s)->click(); });
     shootDialog(window, u"laporan-tanggal"_s, [&] { find<Button>(&window, u"report.pick"_s)->click(); });
     find<Segmented>(&window, u"report.view"_s)->button(0)->click();
 }

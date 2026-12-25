@@ -2,12 +2,14 @@
 
 #include "app/dialogs/category.h"
 #include "app/dialogs/unsaved.h"
+#include "app/export/exportbutton.h"
 #include "app/screens/itemform.h"
 #include "app/ui/controls.h"
 #include "app/ui/emptystate.h"
 #include "app/ui/table.h"
 #include "app/ui/theme.h"
 #include "app/ui/toast.h"
+#include "core/reporttables.h"
 
 #include <QApplication>
 #include <QHBoxLayout>
@@ -24,6 +26,11 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
       m_search(new SearchField(SearchField::Look::Small, {}, this)), m_list(new TablePanel(this)), m_form(new ItemForm(context, this))
 {
     m_categories->setObjectName(u"items.categories"_s);
+    m_export = new ExportButton(m_context.exporter(), [this] {
+        const auto items = itemTable(m_context.catalog());
+        return ExportButton::Content{items.name, items.name, m_context.clock().now().date().toString(Qt::ISODate), {items}};
+    }, this);
+    m_export->setObjectName(u"items.export"_s);
     m_new->setObjectName(u"items.new"_s);
     m_search->edit()->setObjectName(u"items.search"_s);
     m_list->table()->setObjectName(u"items.table"_s);
@@ -34,6 +41,7 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
     head->addWidget(m_count);
     head->addStretch();
     head->addWidget(m_categories);
+    head->addWidget(m_export);
     head->addWidget(m_new);
     auto *tools = new QHBoxLayout;
     tools->setSpacing(8);
@@ -121,6 +129,7 @@ void ItemsScreen::retranslate()
     Screen::retranslate();
     m_title->setText(tr("Barang"));
     m_categories->setLabel(tr("Kategori", "tombol"));
+    m_export->retranslate();
     m_new->setLabel(tr("Tambah barang"));
     m_search->edit()->setPlaceholderText(tr("Cari nama atau barcode"));
     m_search->edit()->setAccessibleName(tr("Cari nama atau barcode"));

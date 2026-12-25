@@ -13,6 +13,7 @@ class BarChart;
 class Button;
 class DataTable;
 class EmptyState;
+class ExportButton;
 class FitLabel;
 class MethodBar;
 class Segmented;
@@ -58,6 +59,7 @@ private:
     DateRange m_range;
 
     QList<std::pair<Preset, Button *>> m_presets;
+    ExportButton *m_export;
     std::array<Figure, 4> m_figures;
     QLabel *m_chartTitle;
     Segmented *m_view;

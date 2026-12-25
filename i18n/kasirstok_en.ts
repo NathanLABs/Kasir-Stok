@@ -518,6 +518,33 @@
         </message>
     </context>
     <context>
+        <name>ExportDialog</name>
+        <message>
+            <source>Untuk dicetak atau dikirim</source>
+            <translation>To print or send</translation>
+        </message>
+        <message>
+            <source>Untuk diolah lagi</source>
+            <translation>To work on further</translation>
+        </message>
+        <message>
+            <source>Untuk program lain</source>
+            <translation>For other programs</translation>
+        </message>
+        <message>
+            <source>Untuk LibreOffice</source>
+            <translation>For LibreOffice</translation>
+        </message>
+        <message>
+            <source>Dibuka di browser</source>
+            <translation>Opens in a browser</translation>
+        </message>
+        <message>
+            <source>CSV cuma muat satu tabel. Isinya:</source>
+            <translation>A CSV file holds one table. Export:</translation>
+        </message>
+    </context>
+    <context>
         <name>HeldDialog</name>
         <message>
             <source>Transaksi yang ditahan</source>
@@ -1553,6 +1580,13 @@
         </message>
     </context>
     <context>
+        <name>TablePages</name>
+        <message>
+            <source>Halaman %1 dari %2</source>
+            <translation>Page %1 of %2</translation>
+        </message>
+    </context>
+    <context>
         <name>UnsavedDialog</name>
         <message>
             <source>Perubahan belum disimpan</source>
@@ -2097,6 +2131,25 @@
         <message>
             <source>Kembali</source>
             <translation>Back</translation>
+        </message>
+    </context>
+    <context>
+        <name>ks::ExportButton</name>
+        <message>
+            <source>%1 tersimpan di folder %2.</source>
+            <translation>%1 saved in the %2 folder.</translation>
+        </message>
+        <message>
+            <source>Menyimpan…</source>
+            <translation>Saving…</translation>
+        </message>
+        <message>
+            <source>Ekspor</source>
+            <translation>Export</translation>
+        </message>
+        <message>
+            <source>Ekspor %1</source>
+            <translation>Export %1</translation>
         </message>
     </context>
     <context>
@@ -2774,6 +2827,10 @@
             <translation>Cashier</translation>
         </message>
         <message>
+            <source>Sedang menyimpan file</source>
+            <translation>Saving the file</translation>
+        </message>
+        <message>
             <source>Sedang mencadangkan data toko</source>
             <translation>Backing up the shop data</translation>
         </message>
@@ -3245,6 +3302,18 @@
     </context>
     <context>
         <name>ks::ReportsScreen</name>
+        <message>
+            <source>Laporan %1</source>
+            <translation>Report %1</translation>
+        </message>
+        <message>
+            <source>Laporan</source>
+            <translation>Report</translation>
+        </message>
+        <message>
+            <source>%1 sampai %2</source>
+            <translation>%1 to %2</translation>
+        </message>
         <message>
             <source>Hari ini</source>
             <translation>Today</translation>

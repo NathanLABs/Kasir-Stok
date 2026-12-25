@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/export/exporter.h"
 #include "app/receipt/receiptprinter.h"
 #include "core/auth.h"
 #include "core/backup.h"
@@ -63,6 +64,7 @@ public:
     ReportService &reports() { return *m_reports; }
     BackupService &backup() { return *m_backup; }
     ReceiptPrinter &printer() { return m_printer; }
+    Exporter &exporter() { return m_exporter; }
     BackupScheduler &scheduler() { return *m_scheduler; }
 
     std::optional<User> user;
@@ -91,6 +93,7 @@ private:
     std::unique_ptr<ReturnService> m_returns;
     std::unique_ptr<ReportService> m_reports;
     ReceiptPrinter m_printer;
+    Exporter m_exporter;
     std::unique_ptr<BackupScheduler> m_scheduler;
 };
 

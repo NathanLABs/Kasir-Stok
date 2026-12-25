@@ -8,6 +8,7 @@ class QLabel;
 namespace ks {
 
 class Button;
+class ExportButton;
 class ItemForm;
 class SearchField;
 class TablePanel;
@@ -39,6 +40,7 @@ private:
     QLabel *m_title;
     QLabel *m_count;
     Button *m_categories;
+    ExportButton *m_export;
     Button *m_new;
     SearchField *m_search;
     QList<Button *> m_filters;

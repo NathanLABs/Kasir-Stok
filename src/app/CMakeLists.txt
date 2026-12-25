@@ -20,6 +20,7 @@ add_library(ksapp STATIC
   dialogs/correctdebt.h dialogs/correctdebt.cpp
   dialogs/customer.h dialogs/customer.cpp
   dialogs/discount.h dialogs/discount.cpp
+  dialogs/exportas.h dialogs/exportas.cpp
   dialogs/held.h dialogs/held.cpp
   dialogs/installment.h dialogs/installment.cpp
   dialogs/openshift.h dialogs/openshift.cpp

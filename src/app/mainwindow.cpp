@@ -309,8 +309,11 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->ignore();
         return;
     }
-    if (!m_quitting)
+    if (!m_quitting) {
+        if (auto &exporter = m_context.exporter(); exporter.busy())
+            BusyNotice(this, tr("Sedang menyimpan file")).waitWhile([&exporter] { return exporter.busy(); });
         backupBeforeClosing();
+    }
     QWidget::closeEvent(event);
 }
 

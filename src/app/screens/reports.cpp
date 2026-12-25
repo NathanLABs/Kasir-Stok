@@ -3,12 +3,14 @@
 #include "app/charts/barchart.h"
 #include "app/charts/methodbar.h"
 #include "app/dialogs/pickdate.h"
+#include "app/export/exportbutton.h"
 #include "app/language.h"
 #include "app/reasons.h"
 #include "app/ui/controls.h"
 #include "app/ui/emptystate.h"
 #include "app/ui/table.h"
 #include "app/ui/theme.h"
+#include "core/reporttables.h"
 
 #include <QHBoxLayout>
 #include <QPainter>
@@ -89,6 +91,13 @@ ReportsScreen::ReportsScreen(AppContext &context, QWidget *parent) : Screen(pare
         });
     }
     presets->addStretch();
+    m_export = new ExportButton(m_context.exporter(), [this] {
+        const auto from = m_range.from.toString(Qt::ISODate), to = m_range.to.toString(Qt::ISODate);
+        return ExportButton::Content{tr("Laporan %1").arg(uiRange(m_range.from, m_range.to)), tr("Laporan"), from == to ? to : tr("%1 sampai %2").arg(from, to),
+                                     reportTables(m_context.reports(), m_range, m_context.settings().shop())};
+    }, this);
+    m_export->setObjectName(u"report.export"_s);
+    presets->addWidget(m_export);
 
     auto *figures = new QHBoxLayout;
     figures->setSpacing(18);
@@ -212,6 +221,7 @@ void ReportsScreen::retranslate()
     const QString presets[] = {tr("Hari ini"), tr("7 hari"), tr("30 hari"), tr("Bulan ini"), tr("Pilih tanggal")};
     for (int i = 0; i < m_presets.size(); ++i)
         m_presets[i].second->setLabel(presets[i]);
+    m_export->retranslate();
     const QString figures[] = {tr("Omzet"), tr("Laba kotor"), tr("Transaksi"), tr("Rata-rata belanja")};
     for (size_t i = 0; i < m_figures.size(); ++i)
         m_figures[i].name->setText(figures[i]);

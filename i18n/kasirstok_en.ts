@@ -1949,6 +1949,10 @@
             <translation>Save anyway</translation>
         </message>
         <message>
+            <source>Pembayarannya belum selesai. Untuk menambah barang, tekan Esc dulu.</source>
+            <translation>The payment isn't finished yet. To add an item, press Esc first.</translation>
+        </message>
+        <message>
             <source>Transaksi %1 tersimpan</source>
             <translation>Sale %1 saved</translation>
         </message>

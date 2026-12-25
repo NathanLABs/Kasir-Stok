@@ -5,6 +5,7 @@
 #include "app/ui/controls.h"
 #include "app/ui/secondclick.h"
 #include "app/ui/theme.h"
+#include "app/ui/toast.h"
 #include "core/pricing.h"
 
 #include <QHBoxLayout>
@@ -151,6 +152,7 @@ QWidget *PaymentPanel::buildCash()
 
     m_received = new MoneyEdit;
     m_received->setObjectName(u"pay.received"_s);
+    m_received->installEventFilter(this);
     m_received->setStyleSheet(u"font-size: 28px; font-weight: 800"_s);
     auto *box = new InputFrame(m_received, InputFrame::Border::Strong);
     box->setFixedHeight(64);
@@ -370,6 +372,7 @@ void PaymentPanel::sync()
 
 void PaymentPanel::focusInput()
 {
+    m_stray = false;
     if (method() == PayMethod::Cash) {
         m_received->setFocus();
         m_received->selectAll(); // angka yang diketik berikutnya langsung menggantikan
@@ -431,8 +434,8 @@ void PaymentPanel::finish()
     focusInput();
 }
 
-// Scanner yang terlalu lambat untuk dikenali sampai ke sini sebagai ketikan. Enter-nya tidak boleh menyelesaikan
-// pembayaran QRIS atau transfer yang uangnya belum masuk.
+// Kasir bisa lupa bahwa pembayarannya masih terbuka, lalu mengetik nama barang dan Enter seperti biasa. Scanner yang
+// terlalu lambat untuk dikenali juga sampai ke sini sebagai ketikan. Enter yang seperti itu bukan persetujuan.
 bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
 {
     const bool pressed = event->type() == QEvent::KeyPress;
@@ -447,13 +450,26 @@ bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
             return true;
         }
     }
-    if (object == m_finish && pressed) {
+    if ((object == m_finish || object == m_received) && pressed) {
         const auto *key = static_cast<QKeyEvent *>(event);
-        const bool enter = key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter;
-        if (enter && m_typed.isValid() && !m_typed.hasExpired(kScannerPauseMs))
-            return true;
-        if (key->text().size() == 1 && key->text()[0].isLetterOrNumber())
-            m_typed.start();
+        const bool shortcut = key->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
+        const auto typed = key->text().size() == 1 && !shortcut ? key->text()[0] : QChar();
+        if (typed.isLetterOrNumber()) {
+            m_stray = typed.isLetter() || object == m_finish; // di isian uang, angka memang ditunggu
+            if (m_stray)
+                m_typed.start();
+            else
+                m_typed.invalidate();
+        } else if (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) {
+            if (m_stray) {
+                m_stray = false; // Enter berikutnya disengaja
+                m_typed.start();
+                toast(this, tr("Pembayarannya belum selesai. Untuk menambah barang, tekan Esc dulu."));
+                return true;
+            }
+            if (m_typed.isValid() && !m_typed.hasExpired(kScannerPauseMs))
+                return true; // akhiran kedua dari scanner yang sama
+        }
     }
     return QFrame::eventFilter(object, event);
 }

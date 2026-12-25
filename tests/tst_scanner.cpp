@@ -148,6 +148,53 @@ private slots:
         }
     }
 
+    // Kasir lupa bahwa pembayarannya masih terbuka: mengetik nama barang, melihat raknya sebentar, lalu Enter.
+    void ketikNamaBarang_saatMembayar_tidakMenyelesaikan()
+    {
+        for (const auto method : {Qt::Key_1, Qt::Key_2, Qt::Key_3}) {
+            Till till;
+            till.add("minyak");
+            till.shortcut(Qt::Key_F12);
+            till.shortcut(method, Qt::ControlModifier);
+            till.human(u"gula pasir"_s);
+            QTest::qWait(350);
+            till.press(Qt::Key_Return, u"\r"_s, 350);
+            QCOMPARE(till.sales(), 0);
+            QCOMPARE(toastText(&till.window), u"Pembayarannya belum selesai. Untuk menambah barang, tekan Esc dulu."_s);
+            QTest::qWait(350);
+            till.press(Qt::Key_Return, u"\r"_s, 350); // yang ini disengaja
+            QCOMPARE(till.sales(), 1);
+        }
+    }
+
+    // Huruf yang nyasar sebelum jumlah uangnya tidak menghalangi. Yang diketik terakhir yang menentukan.
+    void ketikHurufLaluUang_tetapBisaDiselesaikan()
+    {
+        Till till;
+        till.add("minyak");
+        till.shortcut(Qt::Key_F12);
+        till.human(u"rp50000"_s);
+        till.press(Qt::Key_Return, u"\r"_s, 200);
+        QCOMPARE(till.sales(), 1);
+        QCOMPARE(till.get<QLabel>("done.change")->text(), u"Rp28.000"_s);
+    }
+
+    // Uangnya sudah diketik, lalu pembeli menambah barang.
+    void ketikUangLaluNama_tidakMenyelesaikan()
+    {
+        Till till;
+        till.add("minyak");
+        till.shortcut(Qt::Key_F12);
+        till.human(u"50000"_s);
+        till.human(u"telur"_s);
+        QTest::qWait(350);
+        till.press(Qt::Key_Return, u"\r"_s, 350);
+        QCOMPARE(till.sales(), 0);
+        QCOMPARE(till.get<MoneyEdit>("pay.received")->text(), u"50.000"_s);
+        clickOn(till.get<Button>("pay.finish")); // tombolnya tetap bisa diklik
+        QCOMPARE(till.sales(), 1);
+    }
+
     // Di Riwayat, Enter dari scanner tidak boleh menekan tombol yang sedang aktif.
     void scan_diRiwayat_tidakMembatalkan()
     {

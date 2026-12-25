@@ -59,7 +59,8 @@ private:
     enum class PrintState { NotAsked, NoPrinter, Sending, Printed, Failed } m_printState = PrintState::NotAsked;
     std::optional<Error> m_printError;
     QElapsedTimer m_doneSince;
-    QElapsedTimer m_typed; // ketikan terakhir di atas tombol selesai
+    QElapsedTimer m_typed; // ketikan nyasar terakhir
+    bool m_stray = false;  // yang terakhir diketik bukan uang, misalnya nama barang
 
     QStackedWidget *m_pages;
     QLabel *m_title;

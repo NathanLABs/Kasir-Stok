@@ -234,10 +234,12 @@ void HistoryScreen::fill()
     // Hanya Pemilik yang melihat jumlah penjualan.
     m_summary->setVisible(m_context.isOwner());
     if (m_context.isOwner()) {
-        const auto summary = m_context.sales().daySummary(day);
-        auto line = tr("%n transaksi", nullptr, summary.count) + u", "_s + tr("omzet %1").arg(formatRupiah(summary.total, true));
+        const auto summary = m_context.reports().summary({date(), date()}); // angka yang sama dengan Laporan
+        auto line = tr("%n transaksi", nullptr, summary.sales) + u", "_s + tr("omzet %1").arg(formatRupiah(summary.revenue, true));
         if (summary.voided > 0)
             line += u", "_s + tr("%n batal", nullptr, summary.voided);
+        if (summary.returned > 0)
+            line += u", "_s + tr("retur %1").arg(formatRupiah(summary.returned, true));
         m_summary->setText(line);
     }
 

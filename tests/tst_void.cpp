@@ -205,19 +205,6 @@ private slots:
         QVERIFY(!r->voidedAt);
     }
 
-    void omzetHari_tanpaYangBatal()
-    {
-        Shop shop;
-        shop.seedMockItems();
-        shop.sell(shop.cart({{"mi", 1000}}));
-        const auto sale = shop.sell(shop.cart({{"gas", 1000}}));
-        QVERIFY(shop.sales->voidSale(sale.saleId, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner()).ok());
-        const auto sum = shop.sales->daySummary(u"2026-12-23"_s);
-        QCOMPARE(sum.count, 1);
-        QCOMPARE(sum.total, 3500);
-        QCOMPARE(sum.voided, 1);
-    }
-
     void kasbon_kembaliTepat()
     {
         CreditShop shop;

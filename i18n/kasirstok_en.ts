@@ -1410,6 +1410,10 @@
             </translation>
         </message>
         <message>
+            <source>retur %1</source>
+            <translation>returns %1</translation>
+        </message>
+        <message>
             <source>Struk %1</source>
             <translation>Receipt %1</translation>
         </message>

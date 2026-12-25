@@ -400,14 +400,4 @@ std::optional<Receipt> SaleService::receipt(qint64 saleId) const
     return r;
 }
 
-DaySummary SaleService::daySummary(const QString &day) const
-{
-    Query q(m_db, u"SELECT count(*) - count(v.sale_id), coalesce(sum(CASE WHEN v.sale_id IS NULL THEN s.total END), 0),"
-                  " count(v.sale_id) FROM sales s LEFT JOIN voids v ON v.sale_id = s.id WHERE s.day = ?"_s,
-            {day});
-    if (!q.next())
-        return {};
-    return {q.i32(0), q.i64(1), q.i32(2)};
-}
-
 } // namespace ks

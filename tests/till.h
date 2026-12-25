@@ -55,7 +55,7 @@ struct Till
     template <class T>
     T *get(const char *name) { return find<T>(&window, QString::fromLatin1(name)); }
     bool paying() { return get<ks::MoneyEdit>("pay.received")->isVisible(); }
-    qint64 sales() { return shop.context->sales().daySummary(QStringLiteral("2026-12-23")).count; }
+    qint64 sales() { return shop.context->reports().summary({{2026, 12, 23}, {2026, 12, 23}}).sales; }
 
     UiShop shop;
     ks::MainWindow window;

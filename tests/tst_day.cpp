@@ -149,7 +149,7 @@ private slots:
         QCOMPARE(byMethod[PayMethod::Cash], 253'000);
         QCOMPARE(byMethod[PayMethod::Qris], 34'000);
         QCOMPARE(byMethod[PayMethod::Transfer], 194'000);
-        QCOMPARE(context.sales().daySummary(u"2026-12-23"_s).total, 481'000);
+        QCOMPARE(context.reports().summary({{2026, 12, 23}, {2026, 12, 23}}).revenue, 481'000);
         const std::pair<const char *, Milli> left[] = {{"mi", 131'000},   {"telur", 12'000}, {"beras", 36'000}, {"minyak", 15'000},
                                                        {"gula", 19'000},  {"kopi", 13'000},  {"teh", 29'000},   {"gas", 6000},
                                                        {"galon", 7000},   {"deterjen", 9000}, {"sabun", 22'000}};

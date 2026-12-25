@@ -37,7 +37,7 @@ struct Till
     void key(Qt::Key k) { QTest::keyClick(QApplication::focusWidget() ? QApplication::focusWidget() : &window, k); }
     template <class T>
     T *get(const char *name) { return find<T>(&window, QString::fromLatin1(name)); }
-    qint64 sales() { return shop.context->sales().daySummary(u"2026-12-23"_s).count; }
+    qint64 sales() { return shop.context->reports().summary({{2026, 12, 23}, {2026, 12, 23}}).sales; }
 
     UiShop shop;
     MainWindow window;

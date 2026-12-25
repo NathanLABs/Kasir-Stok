@@ -159,13 +159,6 @@ struct Receipt
     QList<ReceiptReturn> returns; // paling lama dulu
 };
 
-struct DaySummary
-{
-    int count = 0;    // tanpa yang batal
-    Rupiah total = 0; // tanpa yang batal
-    int voided = 0;
-};
-
 QString receiptNumber(int number); // "0001"
 
 class SaleService
@@ -193,7 +186,6 @@ public:
     QList<SaleRow> list(const QString &day, const QString &text = {}) const; // terbaru dulu
     QDate lastDay() const; // tanggal transaksi paling akhir; bisa besok atau sesudahnya kalau jamnya pernah salah
     std::optional<Receipt> receipt(qint64 saleId) const;
-    DaySummary daySummary(const QString &day) const; // hanya untuk Pemilik
 
 private:
     Result<void> checkClock(const SaleOptions &options, const Actor &actor) const;

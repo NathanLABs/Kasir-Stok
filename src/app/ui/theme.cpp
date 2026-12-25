@@ -177,6 +177,10 @@ QColor color(Token token)
     case Token::DisabledText: return QColor(0x5d736a);
     case Token::GoDisabledBack: return QColor(0xc6d3cc);
     case Token::GoDisabledText: return QColor(0x3f564c);
+    case Token::PayCash: return QColor(0x23875c);
+    case Token::PayQris: return QColor(0x4295da);
+    case Token::PayTransfer: return QColor(0x6846b8);
+    case Token::PayDebt: return QColor(0xdd7426);
     }
     return {};
 }
@@ -215,6 +219,10 @@ QList<Pair> pairs()
         {c(Token::GoodText), c(Token::Good), 4.5, u"lencana lunas"_s},
         {c(Token::GoDisabledText), c(Token::GoDisabledBack), 4.5, u"tombol besar mati"_s},
         {c(Token::DisabledText), c(Token::DisabledBack), 4.5, u"tombol mati"_s},
+        {c(Token::PayCash), c(Token::White), 3.0, u"grafik dan tunai"_s},
+        {c(Token::PayQris), c(Token::White), 3.0, u"QRIS"_s},
+        {c(Token::PayTransfer), c(Token::White), 3.0, u"transfer"_s},
+        {c(Token::PayDebt), c(Token::White), 3.0, u"kasbon"_s},
         {c(Token::Border), c(Token::White), 3.0, u"garis isian"_s},
         {c(Token::Border), c(Token::Background), 3.0, u"garis isian di area kerja"_s},
         {c(Token::Focus), c(Token::White), 3.0, u"tanda fokus di lembar putih"_s},

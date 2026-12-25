@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/money.h"
+
 #include <QDate>
 #include <QLocale>
 #include <QObject>
@@ -38,6 +40,7 @@ QString uiDate(const QDate &date);      // "23 Desember 2026"
 QString uiShortDate(const QDate &date); // "23/12/2026"
 QString uiTime(const QDateTime &time);  // "14.07"
 QString uiDayMonth(const QDate &date, const QDate &today); // "23 Des"
+QString uiShortMoney(Rupiah amount); // "500 rb", "1,5 jt"
 QString uiDaysAgo(const QDate &date, const QDate &today);  // "hari ini", "kemarin", "3 hari lalu"
 
 } // namespace ks

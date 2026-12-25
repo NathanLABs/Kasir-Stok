@@ -35,6 +35,10 @@ enum class Token {
     DisabledText,
     GoDisabledBack,
     GoDisabledText,
+    PayCash,
+    PayQris,
+    PayTransfer,
+    PayDebt,
 };
 
 QColor color(Token token);

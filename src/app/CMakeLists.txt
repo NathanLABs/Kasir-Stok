@@ -12,6 +12,8 @@ add_library(ksapp STATIC
   smoke.h smoke.cpp
   sound.h sound.cpp
   startup.h startup.cpp
+  charts/barchart.h charts/barchart.cpp
+  charts/methodbar.h charts/methodbar.cpp
   dialogs/cashmove.h dialogs/cashmove.cpp
   dialogs/category.h dialogs/category.cpp
   dialogs/confirm.h dialogs/confirm.cpp

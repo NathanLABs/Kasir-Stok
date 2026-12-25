@@ -1,6 +1,6 @@
 #include "app/receipt/windowsprinting.h"
 
-#include "app/receipt/receiptpainter.h"
+#include "app/receipt/paperpainter.h"
 
 #include <QImage>
 #include <QPainter>
@@ -122,19 +122,19 @@ bool suits(const Canvas &canvas, const QSizeF &wanted)
 }
 
 // dikirim sebagai gambar hitam putih, biar hurufnya gak diubah driver
-QImage render(const ReceiptPainter &receipt, const Canvas &canvas)
+QImage render(const PaperPainter &paper, const Canvas &canvas)
 {
     const qreal dotsX = canvas.cap(LOGPIXELSX) / 25.4, dotsY = canvas.cap(LOGPIXELSY) / 25.4;
-    const qreal printable = ReceiptPainter::printableMm(receipt.paperMm());
+    const qreal printable = PaperPainter::printableMm(paper.paperMm());
     const qreal shrink = qMin(1.0, canvas.cap(HORZRES) / dotsX / printable);
-    const qreal margin = (receipt.paperMm() - printable) / 2;
-    QImage image(canvas.cap(HORZRES), qCeil(receipt.sizeMm().height() * dotsY * shrink), QImage::Format_RGB32);
+    const qreal margin = (paper.paperMm() - printable) / 2;
+    QImage image(canvas.cap(HORZRES), qCeil(paper.sizeMm().height() * dotsY * shrink), QImage::Format_RGB32);
     image.fill(Qt::white);
     QPainter p(&image);
     p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing | QPainter::SmoothPixmapTransform, false);
     p.translate(qRound((image.width() - printable * dotsX * shrink) / 2 - margin * dotsX * shrink), 0);
     p.scale(1, dotsY / dotsX);
-    receipt.paint(p, dotsX * shrink);
+    paper.paint(p, dotsX * shrink);
     return image;
 }
 
@@ -215,7 +215,7 @@ std::optional<DriverPage> chooseDriverPage(const QList<DriverPage> &offered, int
     constexpr qreal sameWidth = 1.5;
     std::optional<DriverPage> best;
     for (const auto &page : offered) {
-        if (page.mm.width() < ReceiptPainter::printableMm(paperMm) - 0.5)
+        if (page.mm.width() < PaperPainter::printableMm(paperMm) - 0.5)
             continue;
         if (!best) {
             best = page;
@@ -250,7 +250,7 @@ JobState judgeJob(quint32 job, quint32 printer, quint32 attributes)
     return JobState::Waiting;
 }
 
-std::optional<Error> printOnWindows(const ReceiptPainter &receipt, const QString &printerName, const QString &outputFile)
+std::optional<Error> printOnWindows(const PaperPainter &paper, const QString &printerName, const QString &outputFile)
 {
     const auto failed = [](const char *step) {
         return Error{ErrorCode::PrintFailed, {}, QStringLiteral("%1: %2").arg(QLatin1StringView(step)).arg(GetLastError())};
@@ -266,10 +266,10 @@ std::optional<Error> printOnWindows(const ReceiptPainter &receipt, const QString
     const auto base = defaultMode(printer.handle, name);
     std::vector<BYTE> mode = base;
     if (!base.empty()) {
-        mode = withCustomPaper(printer.handle, name, base, receipt.sizeMm());
+        mode = withCustomPaper(printer.handle, name, base, paper.sizeMm());
         const Canvas custom(name, mode);
-        if (!custom.dc || !suits(custom, receipt.sizeMm())) {
-            const auto page = chooseDriverPage(driverPages(name), receipt.paperMm(), receipt.sizeMm().height());
+        if (!custom.dc || !suits(custom, paper.sizeMm())) {
+            const auto page = chooseDriverPage(driverPages(name), paper.paperMm(), paper.sizeMm().height());
             mode = page ? withDriverPaper(printer.handle, name, base, page->id) : base;
         }
     }
@@ -277,8 +277,8 @@ std::optional<Error> printOnWindows(const ReceiptPainter &receipt, const QString
     if (!canvas.dc)
         return failed("CreateDC");
 
-    const auto image = render(receipt, canvas);
-    const auto title = receipt.title().toStdWString(), output = outputFile.toStdWString();
+    const auto image = render(paper, canvas);
+    const auto title = paper.title().toStdWString(), output = outputFile.toStdWString();
     DOCINFOW document{};
     document.cbSize = sizeof document;
     document.lpszDocName = title.c_str();

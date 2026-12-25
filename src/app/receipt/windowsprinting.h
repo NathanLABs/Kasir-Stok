@@ -9,7 +9,7 @@
 
 namespace ks {
 
-class ReceiptPainter;
+class PaperPainter;
 
 struct DriverPage
 {
@@ -24,6 +24,6 @@ enum class JobState { Waiting, Done, Trouble };
 JobState judgeJob(quint32 job, quint32 printer, quint32 attributes);
 
 // tunggu maksimal 8 detik, kosong = gak ada laporan gagal
-std::optional<Error> printOnWindows(const ReceiptPainter &receipt, const QString &printerName, const QString &outputFile = {});
+std::optional<Error> printOnWindows(const PaperPainter &paper, const QString &printerName, const QString &outputFile = {});
 
 } // namespace ks

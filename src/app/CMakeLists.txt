@@ -32,6 +32,7 @@ add_library(ksapp STATIC
   dialogs/voidsale.h dialogs/voidsale.cpp
   dialogs/zerostock.h dialogs/zerostock.cpp
   receipt/example.h receipt/example.cpp
+  receipt/paperpainter.h receipt/paperpainter.cpp
   receipt/receiptpainter.h receipt/receiptpainter.cpp
   receipt/receiptprinter.h receipt/receiptprinter.cpp
   receipt/receiptview.h receipt/receiptview.cpp

@@ -56,6 +56,7 @@ add_library(ksapp STATIC
   settings/peoplepage.h settings/peoplepage.cpp
   settings/receiptpage.h settings/receiptpage.cpp
   settings/shoppage.h settings/shoppage.cpp
+  ui/busynotice.h ui/busynotice.cpp
   ui/controls.h ui/controls.cpp
   ui/dialog.h ui/dialog.cpp
   ui/emptystate.h ui/emptystate.cpp

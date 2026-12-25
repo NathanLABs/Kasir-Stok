@@ -12,6 +12,8 @@
 #include "app/screens/setup.h"
 #include "app/screens/stockscreen.h"
 #include "app/ui/screen.h"
+#include "app/ui/busynotice.h"
+#include "app/ui/dialog.h"
 #include "app/ui/toast.h"
 #include "app/ui/welcome.h"
 
@@ -267,10 +269,38 @@ void MainWindow::retranslate()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (m_quitting || canLeave())
-        QWidget::closeEvent(event);
-    else
+    if (!m_quitting && !canLeave()) {
         event->ignore();
+        return;
+    }
+    if (!m_quitting)
+        backupBeforeClosing();
+    QWidget::closeEvent(event);
+}
+
+// Begitu jendelanya hilang, orang mengira semuanya sudah selesai dan mencabut flashdisknya.
+void MainWindow::backupBeforeClosing()
+{
+    auto &scheduler = m_context.scheduler();
+    const auto busy = [&] { return scheduler.isRunning(); };
+    while (scheduler.isRunning() || scheduler.wantsLastBackup()) {
+        BusyNotice notice(this, tr("Sedang mencadangkan data toko"),
+                          m_context.settings().backup().extraFolder.isEmpty() ? QString() : tr("Flashdisknya jangan dicabut dulu."));
+        notice.waitWhile(busy); // yang berkala, kalau kebetulan sedang berjalan
+        if (!scheduler.wantsLastBackup())
+            break;
+        scheduler.run();
+        notice.waitWhile(busy);
+        if (!scheduler.problem())
+            break;
+        Dialog dialog(this, tr("Cadangan terakhir belum lengkap"));
+        dialog.addText(errorText(*scheduler.problem()));
+        dialog.addAction(tr("Coba lagi"))->setObjectName(u"closing.retry"_s);
+        dialog.back()->setLabel(tr("Tutup aplikasi"));
+        if (dialog.exec() != QDialog::Accepted)
+            break;
+    }
+    scheduler.closed();
 }
 
 void MainWindow::changeEvent(QEvent *event)

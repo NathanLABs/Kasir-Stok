@@ -19,7 +19,9 @@ public:
     ~BackupScheduler() override;
 
     void onStart();  // kalau hari ini belum ada cadangan; setelah itu harinya diperiksa tiap menit
-    void onQuit();   // sekali lagi kalau ada perubahan atau yang terakhir bermasalah, dan menunggu sampai selesai
+    void onQuit();   // sekali lagi kalau perlu, dan menunggu sampai selesai
+    bool wantsLastBackup() const; // ada perubahan yang belum dicadangkan, atau yang terakhir bermasalah
+    void closed() { m_closed = true; } // cadangan penutupnya sudah dibuat selagi jendelanya masih terlihat
     void checkDay(); // cadangkan kalau harinya sudah berganti, atau yang terakhir gagal
     void run();      // sekarang juga
     void copyTo(const QString &folder); // salinan manual; hasilnya lewat copied()
@@ -47,6 +49,7 @@ private:
     qint64 m_lastChange = -1;  // banyaknya perubahan yang sudah ikut dicadangkan
     QDateTime m_retryAt;
     std::optional<Error> m_problem;
+    bool m_closed = false;
     QString m_ownFolder;
 };
 

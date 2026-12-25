@@ -43,6 +43,7 @@ private:
     void updateBadge();
     void lockIdleOwner();
     void tellBackupProblem();
+    void backupBeforeClosing(); // selagi jendelanya masih terlihat
     void dataReplaced(); // seluruh datanya diganti isi cadangan
     void retranslate();
 

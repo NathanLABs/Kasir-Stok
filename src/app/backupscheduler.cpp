@@ -102,12 +102,16 @@ void BackupScheduler::onQuit()
 {
     m_minute.stop();
     waitIdle();
-    if (!m_context.isOpen() || !m_context.auth().hasOwner())
-        return;
-    if (m_context.db().changeCount() == m_lastChange && !m_problem) // flashdisknya bisa sudah dipasang sekarang
+    if (m_closed || !wantsLastBackup())
         return;
     run();
     waitIdle();
+}
+
+bool BackupScheduler::wantsLastBackup() const
+{
+    // Kalau yang terakhir bermasalah, dicoba lagi: flashdisknya bisa sudah dipasang sekarang.
+    return m_context.isOpen() && m_context.auth().hasOwner() && (m_context.db().changeCount() != m_lastChange || m_problem);
 }
 
 } // namespace ks

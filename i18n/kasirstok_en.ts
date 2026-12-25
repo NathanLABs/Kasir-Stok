@@ -912,8 +912,8 @@
             <translation>The shop's data can't be opened</translation>
         </message>
         <message>
-            <source>Pemulihannya gagal karena file datanya sedang dipakai program lain. Data tokomu tetap ada di komputer ini. Buka lagi Kasir Stok untuk melanjutkan.</source>
-            <translation>The restore failed because another program is using the data file. Your shop's data is still on this computer. Open Kasir Stok again to continue.</translation>
+            <source>File datanya sedang dipakai program lain, jadi belum bisa dibuka. Data tokomu tetap ada di komputer ini. Buka lagi Kasir Stok untuk melihat hasilnya.</source>
+            <translation>Another program is using the data file, so it can't be opened yet. Your shop data is still on this computer. Open Kasir Stok again to see the result.</translation>
         </message>
         <message>
             <source>Tutup aplikasi</source>
@@ -2249,6 +2249,26 @@
             <source>Kasir</source>
             <comment>peran</comment>
             <translation>Cashier</translation>
+        </message>
+        <message>
+            <source>Sedang mencadangkan data toko</source>
+            <translation>Backing up the shop data</translation>
+        </message>
+        <message>
+            <source>Flashdisknya jangan dicabut dulu.</source>
+            <translation>Don't unplug the flash drive yet.</translation>
+        </message>
+        <message>
+            <source>Cadangan terakhir belum lengkap</source>
+            <translation>The last backup isn't complete</translation>
+        </message>
+        <message>
+            <source>Coba lagi</source>
+            <translation>Try again</translation>
+        </message>
+        <message>
+            <source>Tutup aplikasi</source>
+            <translation>Close app</translation>
         </message>
     </context>
     <context>

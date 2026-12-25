@@ -46,6 +46,9 @@ public:
 
     // Periksa seluruh isi file tanpa mengubahnya.
     static Result<DatabaseInfo> probe(const QString &path);
+    // Selesaikan penulisan yang terputus listrik (-journal yang tertinggal) di file milik sendiri. Sebelum itu, probe()
+    // yang hanya membaca akan ditolak.
+    static void settle(const QString &path);
     // Seperti DatabaseInfo::history, tanpa memeriksa isi filenya, jadi cepat. Kosong kalau tidak bisa dibaca.
     static std::optional<qint64> history(const QString &path);
     // Benar kalau newer adalah lanjutan dari older: barang dan perubahan stok terakhir di older ada juga di sana.

@@ -3,6 +3,9 @@
 
 #include <QDir>
 #include <QFile>
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
 #include <QTest>
 
 #include <atomic>
@@ -82,6 +85,31 @@ public:
 private:
     HANDLE m_file;
 };
+
+// Listrik mati selagi SQLite menulis tanpa WAL: sebagian halamannya sudah tertulis, dan -journal untuk membatalkannya
+// masih tertinggal.
+void cutPower(const QString &path)
+{
+    const auto crashed = path + u".mati"_s;
+    {
+        auto raw = QSqlDatabase::addDatabase(u"QSQLITE"_s, u"mati"_s);
+        raw.setDatabaseName(path);
+        QVERIFY(raw.open());
+        QSqlQuery q(raw);
+        for (const auto &sql : {u"PRAGMA journal_mode = DELETE"_s, u"PRAGMA cache_size = 5"_s, u"BEGIN IMMEDIATE"_s, u"CREATE TABLE sisa (isi)"_s,
+                                u"INSERT INTO sisa WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)"
+                                 " SELECT randomblob(900) FROM n"_s})
+            QVERIFY2(q.exec(sql), qPrintable(q.lastError().text()));
+        for (const auto &suffix : {u""_s, u"-journal"_s})
+            QVERIFY(QFile::copy(path + suffix, crashed + suffix));
+        q.exec(u"ROLLBACK"_s);
+    }
+    QSqlDatabase::removeDatabase(u"mati"_s);
+    for (const auto &suffix : {u""_s, u"-journal"_s}) {
+        QFile::remove(path + suffix);
+        QVERIFY(QFile::rename(crashed + suffix, path + suffix));
+    }
+}
 
 void spoil(const QString &path)
 {
@@ -673,6 +701,45 @@ private slots:
         shop.reopenDb();
         QCOMPARE(shop.dump(), before);
         QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db.*"_s).isEmpty());
+    }
+
+    // Listriknya mati tepat waktu file baru dibuka untuk pertama kali. Sebelum -journal itu dibatalkan, filenya tidak bisa
+    // diperiksa, dan aplikasinya jangan sampai mengira filenya dipegang program lain selamanya.
+    void terputus_jurnalTertinggal_dataSemulaKembali()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        shop.sell(shop.mockCart());
+        const auto before = shop.dump();
+        shop.closeDb();
+        QVERIFY(QFile::rename(shop.path(), shop.path() + u".lama"_s));
+        QVERIFY(QFile::copy(file, shop.path()));
+        cutPower(shop.path());
+        QVERIFY(shop.backup.recoverInterrupted());
+        QCOMPARE(shop.files(shop.dir.path(), u"KasirStok.db*"_s), QStringList{u"KasirStok.db"_s});
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
+    }
+
+    // -journal itu milik file cadangan yang sudah dibuang. Kalau tertinggal di sebelah data semula, SQLite menerapkannya ke
+    // sana dan merusaknya.
+    void terputus_jurnalFileLain_tidakMerusakDataSemula()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        const auto file = shop.backup.backupTo(shop.dir.filePath(u"m"_s)).value();
+        shop.sell(shop.mockCart());
+        const auto before = shop.dump();
+        shop.closeDb();
+        QVERIFY(QFile::rename(shop.path(), shop.path() + u".lama"_s));
+        QVERIFY(QFile::copy(file, shop.path()));
+        cutPower(shop.path());
+        QVERIFY(QFile::remove(shop.path()));
+        QVERIFY(shop.backup.recoverInterrupted());
+        QCOMPARE(shop.files(shop.dir.path(), u"KasirStok.db*"_s), QStringList{u"KasirStok.db"_s});
+        shop.reopenDb();
+        QCOMPARE(shop.dump(), before);
     }
 
     // Pemulihannya sudah selesai dan toko sudah berjualan lagi, tetapi .lama waktu itu tidak bisa dihapus.

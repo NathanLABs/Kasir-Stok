@@ -257,6 +257,14 @@ Result<DatabaseInfo> Database::probe(const QString &path)
     return DatabaseInfo{version.toInt(), items.toInt(), owners.toInt() > 0, number(lastSale), number(made), history.toLongLong(), shop.toString()};
 }
 
+void Database::settle(const QString &path)
+{
+    RawConnection raw(path, u"QSQLITE_BUSY_TIMEOUT=5000"_s);
+    QVariant ignored;
+    if (raw.isOpen())
+        raw.read(u"SELECT count(*) FROM sqlite_master"_s, ignored);
+}
+
 std::optional<qint64> Database::history(const QString &path)
 {
     RawConnection raw(path, kReadOnly);

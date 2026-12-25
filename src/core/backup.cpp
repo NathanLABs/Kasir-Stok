@@ -42,6 +42,23 @@ bool replaceFile(const QString &from, const QString &to)
     }
 }
 
+// Hapus file pendamping databasenya. Isinya hanya berlaku untuk database yang menulisnya: kalau tertinggal di sebelah
+// database lain, SQLite menerapkannya ke sana dan merusaknya. Jadi harus hilang sebelum filenya ditukar.
+bool removeCompanions(const QString &path)
+{
+    bool gone = true;
+    for (const auto &suffix : {u"-journal"_s, u"-wal"_s, u"-shm"_s}) {
+        for (int attempt = 1; QFile::exists(path + suffix) && !QFile::remove(path + suffix); ++attempt) {
+            if (attempt == 5) {
+                gone = false;
+                break;
+            }
+            Sleep(100);
+        }
+    }
+    return gone;
+}
+
 // Salin, dan tunggu sampai benar-benar tertulis di disknya. Flashdisk bisa dicabut begitu aplikasi bilang selesai.
 bool copyToDisk(const QString &from, const QString &to)
 {
@@ -350,6 +367,7 @@ Result<void> BackupService::restore(const QString &file)
     // 1. Salin dulu dan periksa salinannya. Data sekarang belum disentuh. SQLite yang menyalin, karena yang dipilih bisa
     // KasirStok.db dari komputer lama yang tidak sempat ditutup: penjualan terakhirnya masih di -wal di sebelahnya.
     QFile::remove(incoming);
+    removeCompanions(incoming);
     if (!QDir().mkpath(folder()))
         return giveUp(u"tidak bisa membuat folder cadangan"_s);
     if (const auto copied = Database::snapshot(file, incoming, toStored(info.value().madeAt), true); !copied.ok())
@@ -369,15 +387,17 @@ Result<void> BackupService::restore(const QString &file)
         }
     }
 
-    // 3. Tukar file. -wal lama harus hilang, karena isinya milik database yang lama.
+    // 3. Tukar file.
     for (const auto &leftover : {old, leftoverMark(old)}) { // tandanya tidak boleh berlaku untuk .lama yang baru
         if (QFile::exists(leftover) && !QFile::remove(leftover))
             return giveUp(u"sisa pemulihan sebelumnya masih dipegang program lain"_s);
     }
     if (QFile::exists(current) && !replaceFile(current, old))
         return giveUp(u"database masih dipakai program lain"_s);
-    for (const auto &suffix : {u"-wal"_s, u"-shm"_s})
-        QFile::remove(current + suffix);
+    if (!removeCompanions(current)) {
+        replaceFile(old, current); // masih miliknya sendiri
+        return giveUp(u"-wal masih dipakai program lain"_s);
+    }
     bool good = replaceFile(incoming, current);
 
     // 4. Buka sungguhan; cadangan dari versi lama ikut diperbarui di sini. Selama tanda cadangannya belum terhapus,
@@ -395,10 +415,10 @@ Result<void> BackupService::restore(const QString &file)
         }
     }
     if (!good) {
-        for (const auto &suffix : {u""_s, u"-wal"_s, u"-shm"_s})
-            QFile::remove(current + suffix);
+        QFile::remove(current);
         // Kalau ini pun gagal, recoverInterrupted() mengembalikannya waktu aplikasi dibuka lagi.
-        return giveUp(replaceFile(old, current) ? u"database hasil pemulihan tidak bisa dibuka"_s : u"data semula masih di .lama"_s);
+        const bool back = removeCompanions(current) && replaceFile(old, current);
+        return giveUp(back ? u"database hasil pemulihan tidak bisa dibuka"_s : u"data semula masih di .lama"_s);
     }
     // File rusaknya disimpan. Kalau sekarang belum bisa dipindahkan, recoverInterrupted() mencobanya lagi nanti.
     if ((!damaged || replaceFile(old, freshPath(u"rusak"_s))) && QFile::exists(old) && !QFile::remove(old)) {
@@ -410,8 +430,9 @@ Result<void> BackupService::restore(const QString &file)
 
 bool BackupService::recoverInterrupted() const
 {
-    const auto current = databasePath(), old = current + u".lama"_s;
-    QFile::remove(current + u".baru"_s);
+    const auto current = databasePath(), old = current + u".lama"_s, incoming = current + u".baru"_s;
+    QFile::remove(incoming);
+    removeCompanions(incoming);
     if (QFile::exists(leftoverMark(old))) {
         if (!QFile::exists(old) || QFile::remove(old))
             QFile::remove(leftoverMark(old));
@@ -419,14 +440,13 @@ bool BackupService::recoverInterrupted() const
     }
     if (!QFile::exists(old))
         return true;
-    const auto tidy = qScopeGuard([&] { // jejak dari memeriksa file lama
-        for (const auto &suffix : {u"-wal"_s, u"-shm"_s})
-            QFile::remove(old + suffix);
-    });
+    const auto tidy = qScopeGuard([&] { removeCompanions(old); }); // jejak dari memeriksa file lama
 
     if (!QFile::exists(current)) // terputus sebelum file baru terpasang
-        return replaceFile(old, current);
+        return removeCompanions(current) && replaceFile(old, current);
 
+    if (QFile::exists(current + u"-journal"_s)) // terputus waktu file baru dibuka untuk pertama kali
+        Database::settle(current);
     const auto locked = [](const Result<DatabaseInfo> &probed) {
         return !probed.ok() && probed.error().code == ErrorCode::DatabaseUnavailable;
     };
@@ -443,9 +463,7 @@ bool BackupService::recoverInterrupted() const
         if (usable ? before.ok() && before.value().hasOwner : now.ok() || before.ok()) {
             if (!now.ok() && (!QDir().mkpath(folder()) || !replaceFile(current, freshPath(u"rusak"_s))))
                 return false;
-            for (const auto &suffix : {u"-wal"_s, u"-shm"_s}) // milik file yang diganti
-                QFile::remove(current + suffix);
-            return replaceFile(old, current);
+            return removeCompanions(current) && replaceFile(old, current);
         }
     }
 

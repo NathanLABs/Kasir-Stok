@@ -489,6 +489,14 @@
             <source>Gambar tidak bisa dibaca. Pakai file PNG atau JPG.</source>
             <translation>The image can't be read. Use a PNG or JPG file.</translation>
         </message>
+        <message>
+            <source>%1 sedang dibuka program lain. Tutup dulu, lalu coba lagi.</source>
+            <translation>%1 is open in another program. Close it first, then try again.</translation>
+        </message>
+        <message>
+            <source>%1 tidak bisa disimpan. Cek ruang disk dan foldernya.</source>
+            <translation>%1 couldn't be saved. Check the disk space and the folder.</translation>
+        </message>
     </context>
     <context>
         <name>ExampleReceipt</name>
@@ -594,22 +602,6 @@
     </context>
     <context>
         <name>Money</name>
-        <message>
-            <source>Tunai</source>
-            <translation>Cash</translation>
-        </message>
-        <message>
-            <source>QRIS</source>
-            <translation>QRIS</translation>
-        </message>
-        <message>
-            <source>Transfer</source>
-            <translation>Transfer</translation>
-        </message>
-        <message>
-            <source>Kasbon</source>
-            <translation>Credit</translation>
-        </message>
         <message>
             <source>Belanja %1</source>
             <translation>Sale %1</translation>
@@ -771,6 +763,25 @@
         <message>
             <source>Tambah</source>
             <translation>Add</translation>
+        </message>
+    </context>
+    <context>
+        <name>PayMethod</name>
+        <message>
+            <source>Tunai</source>
+            <translation>Cash</translation>
+        </message>
+        <message>
+            <source>QRIS</source>
+            <translation>QRIS</translation>
+        </message>
+        <message>
+            <source>Transfer</source>
+            <translation>Transfer</translation>
+        </message>
+        <message>
+            <source>Kasbon</source>
+            <translation>Credit</translation>
         </message>
     </context>
     <context>
@@ -964,6 +975,202 @@
         <message>
             <source>Total setelah retur</source>
             <translation>Total after returns</translation>
+        </message>
+    </context>
+    <context>
+        <name>ReportTable</name>
+        <message>
+            <source>Penjualan</source>
+            <translation>Sale</translation>
+        </message>
+        <message>
+            <source>Batal</source>
+            <comment>transaksi</comment>
+            <translation>Voided</translation>
+        </message>
+        <message>
+            <source>Retur</source>
+            <translation>Return</translation>
+        </message>
+        <message>
+            <source>Hitungan</source>
+            <translation>By count</translation>
+        </message>
+        <message>
+            <source>Timbangan</source>
+            <translation>By weight</translation>
+        </message>
+        <message>
+            <source>Takaran</source>
+            <translation>By volume</translation>
+        </message>
+        <message>
+            <source>Ringkasan</source>
+            <translation>Summary</translation>
+        </message>
+        <message>
+            <source>Keterangan</source>
+            <translation>Details</translation>
+        </message>
+        <message>
+            <source>Nilai</source>
+            <translation>Value</translation>
+        </message>
+        <message>
+            <source>Toko</source>
+            <translation>Shop</translation>
+        </message>
+        <message>
+            <source>Dari</source>
+            <translation>From</translation>
+        </message>
+        <message>
+            <source>Sampai</source>
+            <translation>To</translation>
+        </message>
+        <message>
+            <source>Omzet</source>
+            <translation>Revenue</translation>
+        </message>
+        <message>
+            <source>Laba kotor</source>
+            <translation>Gross profit</translation>
+        </message>
+        <message>
+            <source>Uang retur</source>
+            <translation>Returned</translation>
+        </message>
+        <message>
+            <source>Transaksi</source>
+            <translation>Sales</translation>
+        </message>
+        <message>
+            <source>Transaksi batal</source>
+            <translation>Voided sales</translation>
+        </message>
+        <message>
+            <source>Rata-rata belanja</source>
+            <translation>Average sale</translation>
+        </message>
+        <message>
+            <source>Omzet per bulan</source>
+            <translation>Revenue per month</translation>
+        </message>
+        <message>
+            <source>Omzet per hari</source>
+            <translation>Revenue per day</translation>
+        </message>
+        <message>
+            <source>Bulan</source>
+            <translation>Month</translation>
+        </message>
+        <message>
+            <source>Tanggal</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Cara bayar</source>
+            <translation>Payment</translation>
+        </message>
+        <message>
+            <source>Jumlah</source>
+            <translation>Amount</translation>
+        </message>
+        <message>
+            <source>Barang terjual</source>
+            <translation>Items sold</translation>
+        </message>
+        <message>
+            <source>Barang</source>
+            <translation>Item</translation>
+        </message>
+        <message>
+            <source>Banyaknya</source>
+            <translation>Quantity</translation>
+        </message>
+        <message>
+            <source>Satuan</source>
+            <translation>Unit</translation>
+        </message>
+        <message>
+            <source>Daftar transaksi</source>
+            <translation>Transactions</translation>
+        </message>
+        <message>
+            <source>Jam</source>
+            <translation>Time</translation>
+        </message>
+        <message>
+            <source>Nomor</source>
+            <translation>Number</translation>
+        </message>
+        <message>
+            <source>Jenis</source>
+            <translation>Type</translation>
+        </message>
+        <message>
+            <source>Pelanggan</source>
+            <translation>Customer</translation>
+        </message>
+        <message>
+            <source>Kasir</source>
+            <translation>Cashier</translation>
+        </message>
+        <message>
+            <source>Total</source>
+            <translation>Total</translation>
+        </message>
+        <message>
+            <source>Nama</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Kategori</source>
+            <translation>Category</translation>
+        </message>
+        <message>
+            <source>Cara jual</source>
+            <translation>Sold by</translation>
+        </message>
+        <message>
+            <source>Harga modal</source>
+            <translation>Cost</translation>
+        </message>
+        <message>
+            <source>Harga jual</source>
+            <translation>Price</translation>
+        </message>
+        <message>
+            <source>Stok awal</source>
+            <translation>Opening stock</translation>
+        </message>
+        <message>
+            <source>Barcode</source>
+            <translation>Barcode</translation>
+        </message>
+        <message>
+            <source>Ingatkan sisa</source>
+            <translation>Remind at</translation>
+        </message>
+        <message>
+            <source>Kemasan</source>
+            <translation>Pack</translation>
+        </message>
+        <message>
+            <source>Isi kemasan</source>
+            <translation>Pack size</translation>
+        </message>
+        <message>
+            <source>Harga kemasan</source>
+            <translation>Pack price</translation>
+        </message>
+        <message>
+            <source>Barcode kemasan</source>
+            <translation>Pack barcode</translation>
+        </message>
+        <message>
+            <source>Daftar barang</source>
+            <translation>Items</translation>
         </message>
     </context>
     <context>
@@ -1471,8 +1678,8 @@
             <translation>Made with</translation>
         </message>
         <message>
-            <source>Qt %1 (LGPL versi 3), SQLite (domain publik), dan huruf Plus Jakarta Sans (OFL 1.1). Qt dipasang sebagai file DLL terpisah, jadi boleh diganti dengan buatan sendiri yang cocok.</source>
-            <translation>Qt %1 (LGPL version 3), SQLite (public domain), and the Plus Jakarta Sans font (OFL 1.1). Qt is installed as separate DLL files, so you can replace it with a compatible build of your own.</translation>
+            <source>Qt %1 (LGPL versi 3), SQLite (domain publik), miniz (MIT), dan huruf Plus Jakarta Sans (OFL 1.1). Qt dipasang sebagai file DLL terpisah, jadi boleh diganti dengan buatan sendiri yang cocok.</source>
+            <translation>Qt %1 (LGPL version 3), SQLite (public domain), miniz (MIT), and the Plus Jakarta Sans font (OFL 1.1). Qt is installed as separate DLL files, so you can replace it with a compatible build of your own.</translation>
         </message>
         <message>
             <source>Kode sumber Qt: %1</source>
@@ -1908,7 +2115,7 @@
         </message>
         <message>
             <source>Daftar transaksi</source>
-            <translation>List of sales</translation>
+            <translation>Transactions</translation>
         </message>
         <message>
             <source>Jam</source>
@@ -1920,7 +2127,7 @@
         </message>
         <message>
             <source>Barang</source>
-            <translation>Items</translation>
+            <translation>Item</translation>
         </message>
         <message>
             <source>Cara bayar</source>
@@ -2136,15 +2343,15 @@
         </message>
         <message>
             <source>Hitungan</source>
-            <translation>Count</translation>
+            <translation>By count</translation>
         </message>
         <message>
             <source>Timbangan</source>
-            <translation>Weight</translation>
+            <translation>By weight</translation>
         </message>
         <message>
             <source>Takaran</source>
-            <translation>Volume</translation>
+            <translation>By volume</translation>
         </message>
         <message>
             <source>Nama satuan</source>
@@ -2336,7 +2543,7 @@
         </message>
         <message>
             <source>Barang</source>
-            <translation>Items</translation>
+            <translation>Item</translation>
         </message>
         <message>
             <source>Kategori</source>
@@ -2373,7 +2580,7 @@
         </message>
         <message>
             <source>Daftar barang</source>
-            <translation>List of items</translation>
+            <translation>Items</translation>
         </message>
         <message>
             <source>Nama barang</source>
@@ -3585,7 +3792,7 @@
         </message>
         <message>
             <source>Barang</source>
-            <translation>Items</translation>
+            <translation>Item</translation>
         </message>
         <message>
             <source>Perubahan</source>

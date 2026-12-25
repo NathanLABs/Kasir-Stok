@@ -11,7 +11,6 @@ QString returnReasonText(ReturnReason reason);
 QString correctionReasonText(CorrectionReason reason);
 QString moveReasonText(const StockMove &move);
 
-QString payMethodText(PayMethod method);
 QString debtText(const DebtEntry &entry);
 // "Kurang" "1.000", "Lebih" "500", atau "Selisih" "Pas"
 std::pair<QString, QString> differenceText(Rupiah difference);

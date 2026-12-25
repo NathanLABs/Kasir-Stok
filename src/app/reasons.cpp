@@ -101,21 +101,6 @@ QString moveReasonText(const StockMove &move)
     return MoveText::tr("Koreksi: %1").arg(reason == CorrectionReason::Other && !move.note.isEmpty() ? move.note : correctionReasonText(reason));
 }
 
-QString payMethodText(PayMethod method)
-{
-    switch (method) {
-    case PayMethod::Cash:
-        return MoneyText::tr("Tunai");
-    case PayMethod::Qris:
-        return MoneyText::tr("QRIS");
-    case PayMethod::Transfer:
-        return MoneyText::tr("Transfer");
-    case PayMethod::Debt:
-        return MoneyText::tr("Kasbon");
-    }
-    return {};
-}
-
 QString debtText(const DebtEntry &entry)
 {
     const auto number = entry.saleNumber ? receiptNumber(*entry.saleNumber) : QString();

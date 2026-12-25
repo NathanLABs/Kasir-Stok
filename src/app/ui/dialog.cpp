@@ -106,7 +106,7 @@ Button *Dialog::addAction(const QString &label, Button::Kind kind)
     m_action->setObjectName(u"dialog.action"_s);
     m_action->setFixedHeight(50);
     m_action->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    connect(m_action, &QPushButton::clicked, this, [this] { submit(); });
+    connect(m_action, &QPushButton::clicked, this, &Dialog::trySubmit);
     m_actions->insertWidget(0, m_action, 1);
     setTabOrder(m_action, m_back);
     return m_action;
@@ -193,13 +193,19 @@ void Dialog::hideEvent(QHideEvent *event)
     QDialog::hideEvent(event);
 }
 
+void Dialog::trySubmit()
+{
+    if (isVisible()) // Enter atau klik kedua bisa datang setelah dialognya tertutup, dan tidak boleh menyimpan sekali lagi
+        submit();
+}
+
 void Dialog::keyPressEvent(QKeyEvent *event)
 {
     if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && m_action) {
         // Yang membuang sesuatu tidak dijalankan Enter begitu saja, kecuali dari isian yang diketik, misalnya PIN.
         const bool meant = !m_risky || qobject_cast<QLineEdit *>(focusWidget());
         if (meant && m_action->isEnabled() && !event->isAutoRepeat())
-            submit();
+            trySubmit();
         return;
     }
     QDialog::keyPressEvent(event);

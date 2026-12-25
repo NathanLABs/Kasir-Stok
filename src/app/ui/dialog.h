@@ -42,6 +42,7 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
 
 private:
+    void trySubmit();
     void fit(); // tinggi menurut isi, dan tetap di tengah jendela
 
     QLabel *m_title;

@@ -414,6 +414,33 @@ private slots:
         QVERIFY(spy.isEmpty());
     }
 
+    void dialogTertutup_enterKeduaTidakMenyimpanLagi()
+    {
+        struct Counter : Dialog
+        {
+            using Dialog::Dialog;
+            void submit() override
+            {
+                ++saved;
+                accept();
+            }
+            int saved = 0;
+        };
+        Counter dialog(nullptr, u"Uji"_s);
+        auto *edit = new QLineEdit;
+        dialog.addWidget(edit);
+        auto *action = dialog.addAction(u"Simpan"_s);
+        edit->setFocus();
+        whenDialog([&](Dialog *) {
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClick(action, Qt::Key_Return);
+            action->click();
+        });
+        dialog.exec();
+        QCOMPARE(dialog.saved, 1);
+    }
+
     void gantiBahasa_tanpaBukaUlang()
     {
         UiShop shop;

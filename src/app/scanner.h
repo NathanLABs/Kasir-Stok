@@ -4,6 +4,7 @@
 #include <QPointer>
 #include <QTimer>
 
+#include <functional>
 #include <optional>
 
 class QKeyEvent;
@@ -53,6 +54,8 @@ public:
     explicit ScannerFilter(QObject *parent = nullptr);
 
     void setActive(bool active); // tidak aktif: scanner mengetik seperti keyboard biasa
+    // Isian yang menerima huruf yang diketik selagi kursornya di tombol. Boleh kosong.
+    void setTypingTarget(std::function<QLineEdit *()> target) { m_target = std::move(target); }
 
 signals:
     void scanned(const QString &code);
@@ -78,6 +81,7 @@ private:
 
     ScanDetector m_detector;
     QTimer m_patience;
+    std::function<QLineEdit *()> m_target;
     std::optional<Before> m_before;
     bool m_active = false;
 };

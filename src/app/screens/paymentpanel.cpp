@@ -262,6 +262,7 @@ QWidget *PaymentPanel::buildDonePage()
     m_reprint = new Button;
     m_reprint->setObjectName(u"done.reprint"_s);
     m_reprint->setFixedHeight(50);
+    m_reprint->installEventFilter(this);
     layout->addWidget(m_reprint);
     layout->addStretch();
     connect(m_reprint, &QPushButton::clicked, this, [this] {
@@ -442,11 +443,10 @@ bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
     if ((object == m_finish || object == m_new) && (pressed || event->type() == QEvent::KeyRelease)
         && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Space)
         return true; // spasi di tengah nama barang yang sedang diketik tidak menekan tombolnya; Enter tetap bisa
-    if (object == m_new && pressed) {
+    if ((object == m_new || object == m_reprint) && pressed) {
         const auto text = static_cast<QKeyEvent *>(event)->text();
         if (text.size() == 1 && text[0].isLetterOrNumber()) { // kasir sudah mengetik barang pembeli berikutnya
-            if (m_doneSince.elapsed() >= kReadChangeMs)
-                emit typed(text);
+            emit typed(text);
             return true;
         }
     }

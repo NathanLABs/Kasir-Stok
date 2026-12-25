@@ -124,7 +124,10 @@ bool ScannerFilter::handle(QKeyEvent *event)
 void ScannerFilter::remember()
 {
     m_before.reset();
-    if (auto *edit = qobject_cast<QLineEdit *>(QApplication::focusWidget()))
+    auto *edit = qobject_cast<QLineEdit *>(QApplication::focusWidget());
+    if (!edit && m_target)
+        edit = m_target();
+    if (edit)
         m_before = Before{edit, edit->text(), edit->cursorPosition(), edit->selectionStart(), int(edit->selectedText().size())};
 }
 

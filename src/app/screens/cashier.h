@@ -25,6 +25,7 @@ public:
     void retranslate() override;
     bool acceptsScan() const override { return true; }
     void scan(const QString &code) override; // berbunyi kalau berhasil maupun gagal
+    QLineEdit *typingTarget() const override; // kolom cari, selagi kembaliannya tampil
 
     // Tambah satu barang seperti hasil klik atau scan. Timbangan menanyakan beratnya, barang habis menawarkan tambah stok.
     // false: keranjangnya tidak berubah.

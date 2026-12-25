@@ -206,7 +206,6 @@ private slots:
         till.press(Qt::Key_Return, u"\r"_s, 300);
         QVERIFY(till.get<Button>("done.new")->hasFocus());
         till.press(Qt::Key_Space, u" "_s, 50); // tertekan tidak sengaja: kembaliannya tetap tampil
-        till.press(Qt::Key_M, u"m"_s, 50);
         QVERIFY(till.get<Button>("done.new")->isVisible());
         QTest::qWait(700);
         till.press(Qt::Key_Space, u" "_s, 700);

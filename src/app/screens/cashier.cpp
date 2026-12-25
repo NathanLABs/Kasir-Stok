@@ -79,8 +79,8 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     connect(m_payment, &PaymentPanel::back, this, &CashierScreen::showCart);
     connect(m_payment, &PaymentPanel::next, this, &CashierScreen::showCart);
     connect(m_payment, &PaymentPanel::typed, this, [this](const QString &text) {
-        showCart();
-        m_search->edit()->setText(text);
+        m_search->edit()->setFocus(); // kembaliannya tetap tampil sampai barang berikutnya dipilih
+        m_search->edit()->insert(text);
     });
     connect(m_payment, &PaymentPanel::paid, this, [this] {
         apply(Cart::fresh(), -1);
@@ -151,6 +151,11 @@ bool CashierScreen::eventFilter(QObject *object, QEvent *event)
 bool CashierScreen::paying() const
 {
     return m_side->currentWidget() == m_payment && !m_payment->isDone();
+}
+
+QLineEdit *CashierScreen::typingTarget() const
+{
+    return m_side->currentWidget() == m_payment && m_payment->isDone() ? m_search->edit() : nullptr;
 }
 
 bool CashierScreen::showsSale(qint64 saleId) const
@@ -260,8 +265,11 @@ void CashierScreen::explainEmptyRack(const QString &searched)
 void CashierScreen::searchEntered()
 {
     const auto text = m_search->edit()->text().simplified();
-    if (text.isEmpty())
+    if (text.isEmpty()) {
+        if (typingTarget()) // ketikannya sudah dihapus lagi: sama seperti Transaksi baru
+            showCart();
         return;
+    }
     if (m_searchUsed) {
         m_search->edit()->clear();
         return;

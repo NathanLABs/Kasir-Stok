@@ -94,6 +94,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     m_idle.setInterval(kIdleOwnerMs);
     connect(&m_idle, &QTimer::timeout, this, &MainWindow::lockIdleOwner);
     qApp->installEventFilter(this);
+    m_scanner->setTypingTarget([this] { return screen(m_page)->typingTarget(); });
     connect(m_scanner, &ScannerFilter::scanned, this, [this](const QString &code) {
         if (screen(m_page)->acceptsScan())
             screen(m_page)->scan(code);

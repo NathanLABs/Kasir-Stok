@@ -4,6 +4,8 @@
 
 #include <functional>
 
+class QLineEdit;
+
 namespace ks {
 
 // Satu layar penuh.
@@ -16,6 +18,7 @@ public:
     virtual void refresh() {} // baca ulang data, dipanggil setiap kali layar dibuka
     virtual bool acceptsScan() const { return false; } // salah: hasil scan diabaikan dengan pesan
     virtual void scan(const QString &) {}
+    virtual QLineEdit *typingTarget() const { return nullptr; } // lihat ScannerFilter::setTypingTarget
     virtual bool isDirty() const { return false; } // ada isian yang belum disimpan
     virtual bool canLeave() { return true; } // false: pengguna masih ingin membereskan isiannya
     virtual void retranslate() // pasang ulang teks setelah bahasa diganti

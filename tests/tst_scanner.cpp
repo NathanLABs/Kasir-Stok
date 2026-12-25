@@ -236,14 +236,38 @@ private slots:
 
     void scan_saatKembalianTampil_mulaiTransaksiBaru()
     {
+        for (const int pause : {0, 700}) { // langsung, dan setelah kembaliannya dibaca
+            Till till;
+            till.add("minyak");
+            till.shortcut(Qt::Key_F12);
+            till.shortcut(Qt::Key_Return);
+            QCOMPARE(till.sales(), 1);
+            QTest::qWait(pause);
+            till.scan(till.barcode("mi"));
+            QCOMPARE(till.lines().size(), 1);
+            QCOMPARE(till.lines()[0].itemId, till.shop.id("mi"));
+            QVERIFY(till.get<Button>("cart.pay")->isVisible());
+            QCOMPARE(till.search->text(), QString()); // angka pertamanya tidak tertinggal
+            till.press(Qt::Key_Return, u"\r"_s, 900);
+            QCOMPARE(till.lines().size(), 1);
+        }
+    }
+
+    // Kasir sudah mengetik begitu transaksinya selesai, dan dua huruf pertamanya hampir bersamaan.
+    void ketik_saatKembalianTampil_hurufnyaLengkap()
+    {
         Till till;
-        till.add("minyak");
+        till.add("sabun");
         till.shortcut(Qt::Key_F12);
         till.shortcut(Qt::Key_Return);
-        QCOMPARE(till.sales(), 1);
-        till.scan(till.barcode("mi"));
-        QCOMPARE(till.lines().size(), 1);
-        QCOMPARE(till.lines()[0].itemId, till.shop.id("mi"));
+        till.press(Qt::Key_G, u"g"_s, 100);
+        till.press(Qt::Key_U, u"u"_s, 25);
+        till.press(Qt::Key_L, u"l"_s, 90);
+        till.press(Qt::Key_A, u"a"_s, 90);
+        QTest::qWait(150);
+        QCOMPARE(till.search->text(), u"gula"_s);
+        QVERIFY(till.get<QLabel>("done.change")->isVisible()); // kembaliannya masih terbaca sampai barangnya dipilih
+        till.press(Qt::Key_Escape, {}, 300);
         QVERIFY(till.get<Button>("cart.pay")->isVisible());
     }
 

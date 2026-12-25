@@ -576,6 +576,14 @@ void reports()
     shootDialog(window, u"laporan-ekspor"_s, [&] { find<Button>(&window, u"report.export"_s)->click(); });
     shootDialog(window, u"laporan-tanggal"_s, [&] { find<Button>(&window, u"report.pick"_s)->click(); });
     find<Segmented>(&window, u"report.view"_s)->button(0)->click();
+    const auto gold = addLongItem(shop, {{0, u"kepingan emas 24 karat"_s, 1000, true, 98'765'400, {}}}, SellKind::Count, u"emas"_s);
+    for (const auto method : {PayMethod::Cash, PayMethod::Qris, PayMethod::Transfer}) {
+        Cart big = Cart::fresh();
+        big.lines << CartLine{gold, context.catalog().item(gold)->base().id, 1000};
+        (void)context.sales().finalize(big, {method, 98'765'400}, {98'765'400}, {shop.cashier().id});
+    }
+    window.go(Page::Reports);
+    save(window, u"laporan-besar"_s);
 }
 
 void register_()

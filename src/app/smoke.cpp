@@ -3,6 +3,8 @@
 #include "app/backupscheduler.h"
 #include "app/mainwindow.h"
 #include "app/receipt/receiptpainter.h"
+#include "core/importfile.h"
+#include "core/reporttables.h"
 
 #include <QApplication>
 #include <QDir>
@@ -31,6 +33,47 @@ QStringList loadedModules()
             names << QString::fromWCharArray(path);
     }
     return names;
+}
+
+// kasbon, cicilan, retur, laporan, ekspor, impor, lalu tutup kasir
+QString tryBooks(AppContext &context, const QDir &folder, qint64 saleId, qint64 itemId)
+{
+    const auto actor = context.actor();
+    const auto buyer = context.customers().save({0, u"Pelanggan Uji"_s}, actor);
+    if (!buyer.ok())
+        return u"pelanggan"_s;
+    Cart cart = Cart::fresh();
+    cart.lines << CartLine{itemId, context.catalog().item(itemId)->base().id, 4000};
+    if (const auto credit = context.sales().finalize(cart, {PayMethod::Debt, 4000, buyer.value()}, {14'000}, actor); !credit.ok() || credit.value().debt != 10'000)
+        return u"kasbon"_s;
+    if (const auto paid = context.customers().payInstallment(buyer.value(), 3000, PayMethod::Cash, actor); !paid.ok() || paid.value() != 7000)
+        return u"cicilan"_s;
+    const auto line = context.returns().lines(saleId).value(0).saleLineId;
+    if (const auto back = context.returns().save({saleId, {{line, 1000}}, ReturnReason::WrongItem}, actor); !back.ok() || back.value().cash != 3500)
+        return u"retur"_s;
+
+    const auto today = context.clock().now().date();
+    const DateRange range{today, today};
+    if (context.reports().summary(range).revenue != 17'500)
+        return u"laporan"_s;
+    const auto tables = reportTables(context.reports(), range, context.settings().shop());
+    const auto items = itemTable(context.catalog());
+    const ExportJob jobs[] = {{folder.filePath(u"laporan.pdf"_s), FileFormat::Pdf, u"Laporan"_s, tables, {}, u"id"_s},
+                              {folder.filePath(u"laporan.xlsx"_s), FileFormat::Xlsx, u"Laporan"_s, tables, {}, u"id"_s},
+                              {folder.filePath(u"barang.xlsx"_s), FileFormat::Xlsx, items.name, {items}, {}, u"id"_s}};
+    for (const auto &job : jobs) {
+        if (const auto error = writeExport(job))
+            return u"ekspor: "_s + error->detail;
+    }
+    QFile written(jobs[2].path);
+    const auto rows = written.open(QIODevice::ReadOnly) ? readSheet(written.readAll(), jobs[2].path) : Result<QList<SheetRow>>(ErrorCode::ImportUnreadable);
+    if (!rows.ok() || context.importer().plan(rows.value()).value().count(ImportRow::Status::Existing) != 1)
+        return u"impor"_s;
+
+    const auto counted = context.shifts().count(10'500, actor);
+    if (!counted.ok() || counted.value().difference != 0 || !context.shifts().close(10'500, counted.value().expected, {}, actor).ok())
+        return u"tutup kasir"_s;
+    return context.shifts().open(0, actor).ok() ? QString() : u"buka kasir lagi"_s;
 }
 
 QString trySelling(AppContext &context, const QDir &folder)
@@ -68,6 +111,8 @@ QString trySelling(AppContext &context, const QDir &folder)
         return u"penjualan"_s;
     if (const auto pdf = saveReceiptPdf(*context.sales().receipt(sold.value().saleId), 58, folder.filePath(u"struk.pdf"_s)); !pdf.ok())
         return u"PDF: "_s + pdf.error().detail;
+    if (const auto problem = tryBooks(context, folder, sold.value().saleId, item.value()); !problem.isEmpty())
+        return problem;
 
     MainWindow window(context);
     window.resize(1366, 688);

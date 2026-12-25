@@ -162,6 +162,8 @@ private slots:
             QCOMPARE(till.sales(), 0);
             QCOMPARE(toastText(&till.window), u"Pembayarannya belum selesai. Untuk menambah barang, tekan Esc dulu."_s);
             QTest::qWait(350);
+            till.press(Qt::Key_Return, u"\r"_s, 350, true); // jarinya masih menekan Enter yang sama
+            QCOMPARE(till.sales(), 0);
             till.press(Qt::Key_Return, u"\r"_s, 350); // yang ini disengaja
             QCOMPARE(till.sales(), 1);
         }

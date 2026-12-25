@@ -461,6 +461,8 @@ bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
             else
                 m_typed.invalidate();
         } else if (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) {
+            if (key->isAutoRepeat())
+                return true; // Enter yang masih tertekan bukan persetujuan
             if (m_stray) {
                 m_stray = false; // Enter berikutnya disengaja
                 m_typed.start();

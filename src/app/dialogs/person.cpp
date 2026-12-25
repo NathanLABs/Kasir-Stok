@@ -15,7 +15,6 @@ class PersonDialog : public Dialog
 {
     Q_DECLARE_TR_FUNCTIONS(PersonDialog)
 public:
-    // user kosong: kasir baru
     PersonDialog(QWidget *parent, AppContext &context, const std::optional<User> &user)
         : Dialog(parent, user ? tr("Ganti PIN %1").arg(user->name) : tr("Tambah kasir")), m_context(context), m_user(user), m_pin(new PinEdit),
           m_again(new PinEdit)

@@ -14,17 +14,16 @@ class Button;
 class MoneyEdit;
 class Segmented;
 
-// Lembar kanan layar Kasir saat membayar: cara bayar dan uang diterima, lalu kembalian.
 class PaymentPanel : public QFrame
 {
     Q_OBJECT
 public:
     explicit PaymentPanel(AppContext &context, QWidget *parent = nullptr);
 
-    void start(const Cart &cart, Rupiah total); // selalu mulai dari Tunai dengan isian kosong
-    void choose(PayMethod method);               // tidak ada akibatnya setelah tersimpan
-    void scanRefused();                          // karakter pertamanya sempat dikira ketikan kasir
-    bool isDone() const;                         // sudah tersimpan dan menampilkan kembalian
+    void start(const Cart &cart, Rupiah total);
+    void choose(PayMethod method);
+    void scanRefused();
+    bool isDone() const;
     qint64 saleId() const { return m_result ? m_result->saleId : 0; }
     void retranslate();
 
@@ -32,11 +31,11 @@ protected:
     bool eventFilter(QObject *object, QEvent *event) override;
 
 signals:
-    void paid(const ks::SaleResult &result); // sudah tersimpan
-    void refused(const ks::Error &error);    // ada yang harus dibereskan di keranjang
+    void paid(const ks::SaleResult &result);
+    void refused(const ks::Error &error);
     void back();
-    void next(); // transaksi baru
-    void typed(const QString &text); // kembaliannya masih tampil, dan barang berikutnya sudah mulai diketik
+    void next();
+    void typed(const QString &text);
 
 private:
     QWidget *buildPayPage();
@@ -45,12 +44,12 @@ private:
     QWidget *buildCredit();
     QWidget *buildDonePage();
     PayMethod method() const;
-    void sync(); // kembalian, tombol, dan bagian yang terlihat
+    void sync();
     void focusInput();
-    void askCustomer(); // kasbon perlu nama pelanggannya
+    void askCustomer();
     void finish();
     void showDone(const SaleResult &result);
-    bool willPrint() const; // struk dicetak begitu transaksi tersimpan
+    bool willPrint() const;
     void printReceipt();
     void showPrintState();
 
@@ -62,9 +61,9 @@ private:
     enum class PrintState { NotAsked, NoPrinter, Sending, Printed, Failed } m_printState = PrintState::NotAsked;
     std::optional<Error> m_printError;
     QElapsedTimer m_doneSince;
-    QElapsedTimer m_typed; // ketikan nyasar terakhir
-    bool m_stray = false;  // yang terakhir diketik bukan uang, misalnya nama barang
-    std::optional<Customer> m_customer; // yang kasbon
+    QElapsedTimer m_typed;
+    bool m_stray = false;
+    std::optional<Customer> m_customer;
     QElapsedTimer m_pickedSince;
 
     QStackedWidget *m_pages;

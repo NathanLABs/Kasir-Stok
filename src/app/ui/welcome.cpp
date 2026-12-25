@@ -46,7 +46,7 @@ void Welcome::setDuration(int ms)
 
 void Welcome::showEvent(QShowEvent *event)
 {
-    m_timer.start(); // dihitung sejak benar-benar terlihat, bukan sejak dibuat
+    m_timer.start();
     raise();
     QWidget::showEvent(event);
 }
@@ -56,7 +56,6 @@ void Welcome::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     p.drawTiledPixmap(rect(), theme::blirik(devicePixelRatioF()));
-    // Tulisannya duduk di atas hijau polos, supaya bintik enamelnya tidak mengganggu.
     p.setPen(Qt::NoPen);
     p.setBrush(theme::color(theme::Token::Green));
     for (const auto *label : findChildren<QLabel *>()) {
@@ -75,7 +74,7 @@ bool Welcome::eventFilter(QObject *object, QEvent *event)
     if (object == parentWidget() && event->type() == QEvent::Resize)
         setGeometry(parentWidget()->rect());
     else if (event->type() == QEvent::KeyPress && isVisible())
-        hide(); // tidak ditahan: ketikan pertama tetap masuk ke layarnya
+        hide(); // ketikan pertama tetap masuk ke layarnya
     return QWidget::eventFilter(object, event);
 }
 

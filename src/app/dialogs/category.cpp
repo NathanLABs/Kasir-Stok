@@ -135,7 +135,7 @@ private:
         }
         m_items.removeAt(index);
         rebuild();
-        if (!m_names.isEmpty()) // bukan ke tombol Hapus di baris berikutnya
+        if (!m_names.isEmpty())
             m_names[qMin(index, int(m_names.size()) - 1)]->setFocus();
     }
 

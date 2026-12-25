@@ -56,7 +56,7 @@ protected:
             return;
         }
         if (needsOwner() && m_context.isOwner()) {
-            choice.approvedBy = m_context.user->id; // tetap berlaku walau kasir lain yang menyelesaikannya
+            choice.approvedBy = m_context.user->id;
         } else if (needsOwner()) {
             const auto owner = m_context.auth().verifyOwner(m_pin->text());
             if (!owner.ok()) {
@@ -82,7 +82,7 @@ private:
 
     AppContext &m_context;
     Rupiah m_subtotal;
-    Rupiah m_limit; // potongan terbesar tanpa izin Pemilik
+    Rupiah m_limit;
     MoneyEdit *m_value;
     PinEdit *m_pin = nullptr;
     QWidget *m_approval = nullptr;

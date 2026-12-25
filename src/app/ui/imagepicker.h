@@ -9,7 +9,6 @@ namespace ks {
 
 class Button;
 
-// Memilih gambar (logo atau QRIS) dengan pratinjau. Hasilnya selalu PNG yang sudah diperkecil.
 class ImagePicker : public QWidget
 {
     Q_OBJECT
@@ -18,12 +17,12 @@ public:
 
     QByteArray image() const { return m_png; }
     void setImage(const QByteArray &png);
-    bool load(const QString &file); // salah kalau bukan gambar; pesannya tampil di bawah tombol
+    bool load(const QString &file);
     void setTitle(const QString &title);
     void retranslate();
 
 signals:
-    void changed(); // hanya karena pengguna
+    void changed();
 
 private:
     void choose();

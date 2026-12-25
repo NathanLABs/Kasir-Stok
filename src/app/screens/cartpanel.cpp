@@ -14,7 +14,6 @@ namespace ks {
 
 using theme::Token;
 
-// Satu baris keranjang: nama, tombol kurang dan tambah, dan jumlah harganya.
 class CartRow : public QWidget
 {
     Q_OBJECT
@@ -25,7 +24,7 @@ public:
     {
         m_name->setFont(theme::font(15, 600));
         m_name->setStyleSheet(u"font-weight: 600"_s);
-        for (auto *label : {m_name, m_note}) { // yang panjang mengalah, supaya jumlah harganya selalu terlihat
+        for (auto *label : {m_name, m_note}) {
             label->setWordWrap(true);
             label->setMinimumWidth(1);
         }
@@ -54,7 +53,7 @@ public:
         layout->setContentsMargins(8, 5, 8, 5);
         layout->setSpacing(12);
         layout->addLayout(texts, 1);
-        layout->addWidget(m_box, 0, Qt::AlignVCenter); // tidak ikut meninggi kalau namanya beberapa baris
+        layout->addWidget(m_box, 0, Qt::AlignVCenter);
         layout->addWidget(m_amount);
 
         connect(m_minus, &QPushButton::clicked, panel, [=] { emit panel->stepped(index, -1); });

@@ -76,7 +76,7 @@ HistoryScreen::HistoryScreen(AppContext &context, QWidget *parent)
     connect(m_void, &QPushButton::clicked, this, &HistoryScreen::voidSale);
     connect(&m_context.printer(), &ReceiptPrinter::finished, this, [this](qint64 id) {
         if (isVisible() && m_receipt && m_receipt->saleId == id)
-            showSale(id); // cetakan berikutnya bisa menjadi Salinan
+            showSale(id);
     });
     HistoryScreen::retranslate();
 }
@@ -199,13 +199,13 @@ void HistoryScreen::setDay(Day day)
 
 void HistoryScreen::pickDate()
 {
-    // Transaksi bertanggal besok ada kalau jam komputernya pernah terlalu maju, dan tetap harus bisa dibuka.
+    // jam komputernya bisa pernah kemajuan
     const auto latest = std::max(m_context.clock().now().date(), m_context.sales().lastDay());
     if (const auto chosen = askDate(this, date(), latest)) {
         m_other = *chosen;
         setDay(Day::Other);
     } else {
-        fill(); // tombolnya kembali seperti semula
+        fill();
     }
 }
 
@@ -242,10 +242,9 @@ void HistoryScreen::fill()
         m_list->setRows(rows, tr("Transaksi tidak ditemukan"), tr("Coba nomor atau nama barang lain, atau ganti tanggalnya."));
     }
 
-    // Hanya Pemilik yang melihat jumlah penjualan.
     m_summary->setVisible(m_context.isOwner());
     if (m_context.isOwner()) {
-        const auto summary = m_context.reports().summary({date(), date()}); // angka yang sama dengan Laporan
+        const auto summary = m_context.reports().summary({date(), date()});
         auto line = tr("%n transaksi", nullptr, summary.sales) + u", "_s + tr("omzet %1").arg(formatRupiah(summary.revenue, true));
         if (summary.voided > 0)
             line += u", "_s + tr("%n batal", nullptr, summary.voided);
@@ -320,9 +319,9 @@ void HistoryScreen::reprint()
         return;
     }
     settings.paperMm = paperMm();
-    m_receipt->copy = !m_context.printer().isUnprinted(m_receipt->saleId); // bisa sudah dicetak sejak ditampilkan
+    m_receipt->copy = !m_context.printer().isUnprinted(m_receipt->saleId);
     m_context.printer().print(*m_receipt, settings);
-    ignoreSecondClick(); // klik dua kali bukan dua struk
+    ignoreSecondClick();
     toast(this, tr("Struk %1 dikirim ke printer.").arg(receiptNumber(m_receipt->number)));
 }
 

@@ -10,14 +10,14 @@ namespace ks {
 
 namespace {
 constexpr int kMinute = 60'000;
-constexpr int kRetrySeconds = 15 * 60; // disk yang penuh tidak perlu dicoba tiap menit
+constexpr int kRetrySeconds = 15 * 60;
 }
 
 BackupScheduler::BackupScheduler(AppContext &context) : m_context(context)
 {
     m_worker.moveToThread(&m_thread);
     m_thread.setObjectName(u"cadangan"_s);
-    m_thread.start(QThread::LowPriority); // penjualan didahulukan
+    m_thread.start(QThread::LowPriority);
     connect(&m_minute, &QTimer::timeout, this, &BackupScheduler::checkDay);
 }
 
@@ -30,8 +30,7 @@ BackupScheduler::~BackupScheduler()
 void BackupScheduler::onStart()
 {
     m_minute.start(kMinute);
-    // Flashdisknya bisa belum terpasang waktu cadangan tadi pagi dibuat, dan peringatannya hilang bersama aplikasi yang
-    // ditutup. Jadi kalau ada folder tambahan, cadangan hari ini dibuat lagi setiap aplikasinya dibuka.
+    // flashdisk bisa baru dicolok belakangan, jadi diulang tiap aplikasi dibuka
     if (m_context.isOpen() && m_context.settings().backup().extraFolder.isEmpty()) {
         const auto today = dayKey(m_context.clock().now());
         for (const auto &backup : m_context.backup().daily()) {
@@ -47,7 +46,7 @@ void BackupScheduler::checkDay()
     if (isRunning() || !m_context.isOpen() || !m_context.auth().hasOwner())
         return;
     const auto now = m_context.clock().now();
-    // Jam yang dibetulkan mundur membuat m_retryAt jauh di depan, jadi menunggunya dibatasi.
+    // jam bisa mundur, jangan nunggu kelamaan
     const bool waiting = m_retryAt.isValid() && now < m_retryAt && now.secsTo(m_retryAt) <= kRetrySeconds;
     if (m_lastDay == dayKey(now) || waiting)
         return;
@@ -92,14 +91,14 @@ void BackupScheduler::done(const Result<BackupOutcome> &outcome, const QString &
         qWarning("Cadangan harian gagal: %s", qPrintable(outcome.error().detail));
     }
     emit finished();
-    if (m_problem && (!before || before->code != m_problem->code)) // satu masalah cukup dikatakan sekali
+    if (m_problem && (!before || before->code != m_problem->code))
         emit notice(*m_problem);
 }
 
 void BackupScheduler::waitIdle()
 {
     QMetaObject::invokeMethod(&m_worker, [] {}, Qt::BlockingQueuedConnection);
-    QCoreApplication::sendPostedEvents(this); // hasilnya sudah dikirim, tinggal diterima
+    QCoreApplication::sendPostedEvents(this);
 }
 
 void BackupScheduler::onQuit()
@@ -114,7 +113,6 @@ void BackupScheduler::onQuit()
 
 bool BackupScheduler::wantsLastBackup() const
 {
-    // Kalau yang terakhir bermasalah, dicoba lagi: flashdisknya bisa sudah dipasang sekarang.
     return m_context.isOpen() && m_context.auth().hasOwner() && (m_context.db().changeCount() != m_lastChange || m_problem);
 }
 

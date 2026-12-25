@@ -17,7 +17,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Dihitung sejak Windows membuat prosesnya, termasuk memuat semua DLL.
 qint64 millisecondsSinceLaunch()
 {
     FILETIME created, exited, kernel, user, now;
@@ -31,7 +30,7 @@ qint64 millisecondsSinceLaunch()
 
 int main(int argc, char *argv[])
 {
-    // Installer melihat tanda ini untuk tahu bahwa aplikasinya sedang berjalan.
+    // dicek installer, biar tahu aplikasinya masih jalan
     CreateMutexW(nullptr, FALSE, L"KasirStok.Berjalan");
     QApplication app(argc, argv);
     QApplication::setApplicationName(u"Kasir Stok"_s);
@@ -63,7 +62,7 @@ int main(int argc, char *argv[])
     });
     window.start();
     window.showMaximized();
-    QTimer::singleShot(0, &window, [] { qInfo("Siap dalam %lld ms", millisecondsSinceLaunch()); }); // layarnya sudah tergambar
+    QTimer::singleShot(0, &window, [] { qInfo("Siap dalam %lld ms", millisecondsSinceLaunch()); });
     context->scheduler().onStart();
     backupWhenQuitting(*context, instance, window);
     return QApplication::exec();

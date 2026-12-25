@@ -60,7 +60,7 @@ public:
 protected:
     void submit() override
     {
-        // Alasan diperiksa sebelum PIN, supaya PIN yang sudah benar tidak perlu diketik dua kali.
+        // cek alasan dulu, baru PIN
         if (reason() == VoidReason::Other && m_note->text().simplified().isEmpty())
             return refuse(errorText({ErrorCode::NoteRequired}), m_note);
         auto approvedBy = m_context.user->id;

@@ -7,7 +7,6 @@
 
 namespace ks {
 
-// Rak barang: kotak berwarna menurut kategori. Jumlah kolomnya menyesuaikan lebar layar.
 class RackView : public QAbstractScrollArea
 {
     Q_OBJECT
@@ -17,9 +16,9 @@ public:
     void setCategoryColors(const QHash<qint64, int> &colors) { m_colors = colors; }
     void setItems(const QList<Item> &items);
     const QList<Item> &items() const { return m_items; }
-    void setCartQty(const QHash<qint64, Milli> &quantities); // lencana di pojok kotak
+    void setCartQty(const QHash<qint64, Milli> &quantities);
     int columns() const;
-    QRect tileRect(qint64 itemId) const; // di dalam viewport, kosong kalau tidak ada
+    QRect tileRect(qint64 itemId) const;
 
 signals:
     void picked(qint64 itemId);

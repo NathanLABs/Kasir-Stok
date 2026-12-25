@@ -6,15 +6,13 @@
 
 namespace ks {
 
-// Alasan yang dipilih pengguna, menurut bahasa aplikasi.
 QString voidReasonText(VoidReason reason);
 QString returnReasonText(ReturnReason reason);
 QString correctionReasonText(CorrectionReason reason);
-QString moveReasonText(const StockMove &move); // "Struk 0047", "Barang masuk", atau "Koreksi: Rusak"
+QString moveReasonText(const StockMove &move);
 
 QString payMethodText(PayMethod method);
-QString debtText(const DebtEntry &entry); // "Belanja 0045" atau "Cicilan tunai"
-// Apa yang harus dilakukan dengan uangnya waktu barang kembali. customer hanya untuk penjualan kasbon.
+QString debtText(const DebtEntry &entry);
 QString refundText(const Refund &refund, const QString &customer);
 
 } // namespace ks

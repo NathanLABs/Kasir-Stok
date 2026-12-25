@@ -9,7 +9,6 @@ namespace ks {
 class MoneyEdit;
 class Segmented;
 
-// Aturan jualan: pembulatan timbangan, batas diskon, dan bunyi scan.
 class CashierPage : public SettingsPage
 {
     Q_OBJECT

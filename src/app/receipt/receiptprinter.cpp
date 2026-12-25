@@ -15,8 +15,8 @@ ReceiptPrinter::ReceiptPrinter(QObject *parent)
 
 ReceiptPrinter::~ReceiptPrinter()
 {
-    m_thread.requestInterruption(); // yang sudah terkirim tidak perlu dipantau lagi
-    QMetaObject::invokeMethod(&m_worker, [this] { m_thread.quit(); }); // setelah semua yang masih mengantre
+    m_thread.requestInterruption();
+    QMetaObject::invokeMethod(&m_worker, [this] { m_thread.quit(); });
     m_thread.wait();
 }
 
@@ -31,7 +31,7 @@ void ReceiptPrinter::print(const Receipt &receipt, const ReceiptSettings &settin
         QMetaObject::invokeMethod(this, [this, receipt] { done(receipt, Error{ErrorCode::PrinterNotSet}); }, Qt::QueuedConnection);
         return;
     }
-    m_unprinted.remove(receipt.saleId); // sampai terbukti gagal, cetakan berikutnya adalah Salinan
+    m_unprinted.remove(receipt.saleId);
     emit sending(receipt, settings);
     QMetaObject::invokeMethod(&m_worker, [this, receipt, sender = m_sender, name = settings.printerName,
                                           painter = ReceiptPainter(receipt, settings.paperMm)] {

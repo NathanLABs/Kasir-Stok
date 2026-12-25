@@ -51,7 +51,7 @@ public:
         show();
         raise();
         m_timer.start(3400);
-        QAccessibleEvent event(this, QAccessible::Alert); // dibacakan pembaca layar
+        QAccessibleEvent event(this, QAccessible::Alert);
         QAccessible::updateAccessibility(&event);
     }
 

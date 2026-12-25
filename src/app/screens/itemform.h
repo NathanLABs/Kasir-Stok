@@ -20,7 +20,6 @@ class MoneyEdit;
 class QtyEdit;
 class Segmented;
 
-// Lembar kanan layar Barang: barang baru, atau barang yang sedang diubah.
 class ItemForm : public QFrame
 {
     Q_OBJECT
@@ -29,16 +28,16 @@ public:
 
     void startNew(const QString &barcode = {});
     void edit(qint64 id);
-    void clear(); // tidak ada barang yang dibuka
+    void clear();
 
     bool isOpen() const { return m_mode != Mode::Closed; }
     bool isNew() const { return m_mode == Mode::New; }
     bool isDirty() const;
     std::optional<qint64> itemId() const { return m_item ? std::optional(m_item->id) : std::nullopt; }
     QString itemName() const;
-    bool save(); // false: ada isian yang harus dibetulkan dulu
+    bool save();
 
-    bool wantsBarcode(const QString &code) const; // salah: barang lain, jadi yang ini disimpan atau dibuang dulu
+    bool wantsBarcode(const QString &code) const;
     void setBarcode(const QString &code);
     void toggleArchive();
     void refreshCategories();
@@ -59,13 +58,13 @@ private:
     void showKind(SellKind kind);
     void rebuildUnits();
     void rebuildPacks();
-    void sync(); // teks yang mengikuti satuan, untung, dan keadaan terkunci
+    void sync();
     void clearErrors();
-    void afterPrice(); // Enter di isian harga
+    void afterPrice();
     bool refuse(Field *field, QWidget *editor, const Error &error);
     bool refusePrice(QLineEdit *editor, const Error &error);
     bool confirmBelowCost(const ItemDraft &draft);
-    void editPack(int index); // -1: kemasan baru
+    void editPack(int index); // -1 = kemasan baru
     SellKind kind() const;
     QString unitName() const;
     Rupiah costOf(const ItemUnit &unit) const;
@@ -74,15 +73,15 @@ private:
     AppContext &m_context;
     Mode m_mode = Mode::Closed;
     std::optional<Item> m_item;
-    ItemDraft m_clean; // isian waktu dibuka
+    ItemDraft m_clean;
     QList<ItemUnit> m_packs;
-    QHash<SellKind, QList<ItemUnit>> m_otherPacks; // kemasan untuk cara jual yang tidak sedang dipilih
-    QHash<SellKind, QString> m_otherUnits;         // begitu juga nama satuannya
+    QHash<SellKind, QList<ItemUnit>> m_otherPacks;
+    QHash<SellKind, QString> m_otherUnits;
     SellKind m_shownKind = SellKind::Count;
     QString m_barcodeWanted;
     qint64 m_lastCategory = 0;
-    bool m_loading = false; // isiannya sedang diganti satu per satu
-    bool m_typedUnit = false; // satuannya pernah diketik sendiri, jadi bukan nama dari bahasa lain
+    bool m_loading = false;
+    bool m_typedUnit = false;
 
     QStackedWidget *m_pages;
     QScrollArea *m_scroll;

@@ -43,7 +43,7 @@ public:
 protected:
     void submit() override
     {
-        // Isian diperiksa sebelum PIN, supaya PIN yang sudah benar tidak perlu diketik dua kali.
+        // cek isian dulu, baru PIN
         if (m_amount->isBlank())
             return refuse({ErrorCode::AmountRequired}, m_amount);
         if (m_amount->value() == m_customer.debt)

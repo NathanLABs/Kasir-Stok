@@ -12,7 +12,7 @@ namespace ks {
 
 class ReceiptPainter;
 
-// Antrean cetak di belakang layar, satu per satu. Tidak pernah menahan penjualan.
+// antre di belakang, jualan gak nunggu printer
 class ReceiptPrinter : public QObject
 {
     Q_OBJECT
@@ -20,12 +20,12 @@ public:
     using Sender = std::function<std::optional<Error>(const ReceiptPainter &receipt, const QString &printerName)>;
 
     explicit ReceiptPrinter(QObject *parent = nullptr);
-    ~ReceiptPrinter() override; // menunggu sampai antreannya terkirim
+    ~ReceiptPrinter() override;
 
-    void setSender(Sender sender); // pengganti Windows, untuk tes
+    void setSender(Sender sender);
     void print(const Receipt &receipt, const ReceiptSettings &settings);
 
-    // Struk yang diketahui belum pernah keluar. Cetakan berikutnya bukan Salinan.
+    // belum pernah keluar, jadi bukan Salinan
     bool isUnprinted(qint64 saleId) const { return m_unprinted.contains(saleId); }
     void markUnprinted(qint64 saleId) { m_unprinted.insert(saleId); }
 
@@ -38,7 +38,7 @@ private:
 
     Sender m_sender;
     QThread m_thread;
-    QObject m_worker; // tinggal di m_thread
+    QObject m_worker;
     QSet<qint64> m_unprinted;
 };
 

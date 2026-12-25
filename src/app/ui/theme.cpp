@@ -190,7 +190,7 @@ QColor categoryColor(int index)
 QList<Pair> pairs()
 {
     const auto c = [](Token t) { return color(t); };
-    const QColor railSpeck(66, 122, 101); // hijau dengan bintik enamel paling terang
+    const QColor railSpeck(66, 122, 101);
     return {
         {c(Token::Ink), c(Token::White), 4.5, u"tulisan di lembar putih"_s},
         {c(Token::Ink), c(Token::Background), 4.5, u"tulisan di area kerja"_s},
@@ -228,7 +228,7 @@ QFont font(int pixels, int weight)
     QFont f(kFamily);
     f.setPixelSize(pixels);
     f.setWeight(QFont::Weight(weight));
-    f.setWordSpacing(pixels * 0.09); // spasi bawaan huruf ini terlalu rapat
+    f.setWordSpacing(pixels * 0.09);
     return f;
 }
 
@@ -249,7 +249,7 @@ QPixmap blirik(qreal ratio)
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
     p.setBrush(QColor(255, 255, 255, 38));
-    qint64 seed = 7; // benih dan rumus yang sama dengan mockup
+    qint64 seed = 7;
     const auto random = [&] {
         seed = seed * 16807 % 2147483647;
         return qreal(seed) / 2147483647;
@@ -259,7 +259,7 @@ QPixmap blirik(qreal ratio)
         const qreal u1 = random(), u2 = random(), v1 = random(), v2 = random();
         const qreal a = 0.5 + u1 * u2 * 3, b = 0.45 + v1 * v2 * 2.2, turn = random() * 180;
         for (const int dx : {-kSide, 0, kSide}) {
-            for (const int dy : {-kSide, 0, kSide}) { // menyambung di keempat sisi
+            for (const int dy : {-kSide, 0, kSide}) {
                 p.save();
                 p.translate(x + dx, y + dy);
                 p.rotate(turn);

@@ -6,7 +6,7 @@ class QWinEventNotifier;
 
 namespace ks {
 
-// Satu aplikasi untuk satu folder data. Aplikasi kedua membangunkan yang pertama lalu menutup diri.
+// satu aplikasi per folder data
 class SingleInstance : public QObject
 {
     Q_OBJECT
@@ -15,10 +15,10 @@ public:
     ~SingleInstance() override;
 
     bool isFirst() const { return m_first; }
-    void release(); // aplikasi berikutnya boleh berjalan
+    void release();
 
 signals:
-    void activated(); // ada yang mencoba membuka aplikasi lagi
+    void activated();
 
 private:
     void *m_mutex = nullptr;

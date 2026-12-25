@@ -19,7 +19,6 @@ class SearchField;
 class Segmented;
 class TablePanel;
 
-// Barang masuk, koreksi, dan riwayat stok. Hanya untuk Pemilik.
 class StockScreen : public Screen
 {
     Q_OBJECT
@@ -31,7 +30,7 @@ public:
     bool isDirty() const override;
     bool canLeave() override;
     bool acceptsScan() const override { return true; }
-    void scan(const QString &code) override; // memilih barangnya, beserta satuan yang punya barcode itu
+    void scan(const QString &code) override;
 
 private:
     enum class Mode { Receive, Correct, History };
@@ -46,22 +45,22 @@ private:
     void loadMore();
     void showMoves();
     void choose(qint64 itemId, std::optional<qint64> unitId = {});
-    void reset(); // belum ada barang yang dipilih
-    void sync();  // teks yang mengikuti isian
+    void reset();
+    void sync();
     const ItemUnit &unit() const;
-    std::optional<Rupiah> totalCost() const; // kosong kalau belum diisi
+    std::optional<Rupiah> totalCost() const;
     bool save();
     bool receive();
     bool correct();
     bool refuse(QWidget *editor, const Error &error);
-    bool askAgain(QWidget *editor); // kursornya kembali ke isian itu
+    bool askAgain(QWidget *editor);
     void saved(const QString &message);
 
     AppContext &m_context;
     Mode m_mode = Mode::Receive;
     std::optional<Item> m_item;
     QList<StockMove> m_moves;
-    bool m_more = false; // masih ada yang lebih lama
+    bool m_more = false;
 
     QLabel *m_title;
     Segmented *m_modes;

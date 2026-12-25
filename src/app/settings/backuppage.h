@@ -9,7 +9,6 @@ namespace ks {
 
 class Button;
 
-// Keadaan cadangan, folder tambahan, dan pemulihan.
 class BackupPage : public SettingsPage
 {
     Q_OBJECT
@@ -20,7 +19,6 @@ public:
     void refresh() override;
     void retranslate() override;
 
-    // Dialog Windows, bisa diganti oleh tes.
     void setFolderChooser(std::function<QString()> chooser) { m_chooseFolder = std::move(chooser); }
     void setFileChooser(std::function<QString()> chooser) { m_chooseFile = std::move(chooser); }
 
@@ -33,7 +31,7 @@ private:
 
     std::function<QString()> m_chooseFolder;
     std::function<QString()> m_chooseFile;
-    bool m_asked = false; // cadangan yang sedang berjalan diminta lewat tombol
+    bool m_asked = false;
     QLabel *m_status;
     QLabel *m_where;
     QFrame *m_problemBox;

@@ -6,7 +6,6 @@ class QVBoxLayout;
 
 namespace ks {
 
-// Kasir, PIN, dan kode pemulihan.
 class PeoplePage : public SettingsPage
 {
     Q_OBJECT

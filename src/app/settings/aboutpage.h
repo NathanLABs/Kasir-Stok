@@ -4,7 +4,6 @@
 
 namespace ks {
 
-// Versi, pembuat, lisensi, dan letak datanya.
 class AboutPage : public SettingsPage
 {
     Q_OBJECT

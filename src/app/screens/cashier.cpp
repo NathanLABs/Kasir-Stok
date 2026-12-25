@@ -50,7 +50,7 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     searchRow->addWidget(m_search);
     middle->addLayout(searchRow);
     middle->addWidget(m_chips);
-    middle->addSpacing(-12); // rak sudah punya ruang sendiri untuk lencana jumlah
+    middle->addSpacing(-12);
     middle->addWidget(m_shelf, 1);
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -79,18 +79,18 @@ CashierScreen::CashierScreen(AppContext &context, QWidget *parent)
     connect(m_payment, &PaymentPanel::back, this, &CashierScreen::showCart);
     connect(m_payment, &PaymentPanel::next, this, &CashierScreen::showCart);
     connect(m_payment, &PaymentPanel::typed, this, [this](const QString &text) {
-        m_search->edit()->setFocus(); // kembaliannya tetap tampil sampai barang berikutnya dipilih
+        m_search->edit()->setFocus();
         m_search->edit()->insert(text);
     });
     connect(m_payment, &PaymentPanel::paid, this, [this] {
         apply(Cart::fresh(), -1);
-        m_search->edit()->clear(); // pembeli berikutnya mulai dari awal
-        showRack(); // stok di rak ikut turun
+        m_search->edit()->clear();
+        showRack();
         emit stockChanged();
     });
     connect(m_payment, &PaymentPanel::refused, this, [this](const Error &error) {
         showCart();
-        apply(m_cart, m_highlight); // tampilkan harga dan stok terbaru
+        apply(m_cart, m_highlight);
         toast(this, errorText(error));
     });
     addShortcuts();
@@ -132,14 +132,14 @@ void CashierScreen::addShortcuts()
     }
     add(Qt::Key_Escape, [this] {
         if (m_side->currentWidget() == m_panel)
-            m_search->edit()->clear(); // dari hasil pencarian kembali ke rak
+            m_search->edit()->clear();
         showCart();
     });
 }
 
 bool CashierScreen::eventFilter(QObject *object, QEvent *event)
 {
-    // Kolom cari yang kosong tidak memerlukan Del, jadi Del berlaku untuk baris keranjang.
+    // kolom cari kosong, jadi Del buat baris keranjang
     if (object == m_search->edit() && event->type() == QEvent::ShortcutOverride
         && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Delete && m_search->edit()->text().isEmpty()) {
         event->ignore();
@@ -175,7 +175,7 @@ void CashierScreen::refresh()
     for (const auto &item : m_context.catalog().frequent())
         m_frequent << item.id;
     showRack();
-    if (!m_unsaved) // kalau simpanannya gagal, yang benar hanya ada di layar
+    if (!m_unsaved)
         m_cart = m_context.drafts().loadActive().value_or(Cart::fresh());
     m_highlight = -1;
     apply(m_cart, m_highlight);
@@ -266,7 +266,7 @@ void CashierScreen::searchEntered()
 {
     const auto text = m_search->edit()->text().simplified();
     if (text.isEmpty()) {
-        if (typingTarget()) // ketikannya sudah dihapus lagi: sama seperti Transaksi baru
+        if (typingTarget())
             showCart();
         return;
     }
@@ -274,7 +274,7 @@ void CashierScreen::searchEntered()
         m_search->edit()->clear();
         return;
     }
-    // Barcode yang diketik sendiri, atau dari scanner yang terlalu lambat untuk dikenali, sama saja dengan scan.
+    // barcode yang diketik sendiri juga dianggap scan
     const bool digits = std::all_of(text.begin(), text.end(), [](QChar c) { return c.isDigit(); });
     if (m_context.catalog().findBarcode(text) || (digits && m_rack->items().isEmpty())) {
         m_search->edit()->clear();
@@ -292,9 +292,9 @@ void CashierScreen::searchEntered()
 
 void CashierScreen::searchUsed()
 {
-    if (!m_rack->hasFocus()) // diklik; yang memakai Tab dan panah tetap di rak
+    if (!m_rack->hasFocus())
         m_search->edit()->setFocus();
-    m_search->edit()->selectAll(); // hasilnya masih tampil, tetapi ketikan berikutnya menggantikannya
+    m_search->edit()->selectAll();
     m_usedSearch = m_search->edit()->text();
     m_searchUsed = !m_usedSearch.isEmpty();
 }
@@ -315,7 +315,6 @@ void CashierScreen::scan(const QString &code)
         m_payment->scanRefused();
         return refuse(tr("Selesaikan pembayaran dulu sebelum scan barang lain."));
     }
-    // Angka pertama scannya sempat masuk ke kolom cari, jadi m_searchUsed sudah tidak bisa dipakai di sini.
     if (searchingUnknown() || m_search->edit()->text() == m_usedSearch)
         m_search->edit()->clear();
 
@@ -332,7 +331,6 @@ void CashierScreen::scan(const QString &code)
     }
     if (hit->archived)
         return refuse(errorText({ErrorCode::ItemArchived, {item->name}}));
-    // Kalau perlu bertanya dulu, bunyinya mendahului dialog.
     const bool asks = item->stockQty <= 0 || (item->kind != SellKind::Count && item->unit(hit->unitId)->isBase);
     if (asks)
         beep(item->stockQty > 0 ? Beep::Ok : Beep::Fail);
@@ -408,12 +406,12 @@ void CashierScreen::apply(const Cart &cart, int highlight)
 {
     m_cart = cart;
     m_priced = m_context.sales().price(m_cart);
-    // Izin Pemilik berlaku untuk belanja sebesar waktu diizinkan. Kalau Pemilik sendiri yang menguranginya, izinnya ikut.
+    // izinnya cuma buat belanja sebesar tadi
     if (m_cart.discountApprovedBy && m_context.isOwner())
         m_cart.discountApprovedFor = qMin(m_cart.discountApprovedFor, m_priced.subtotal);
     const bool expired = m_cart.discountApprovedBy && m_priced.subtotal < m_cart.discountApprovedFor;
     if (expired || m_cart.discount > m_priced.subtotal || (m_cart.lines.isEmpty() && m_cart.discount > 0)) {
-        m_cart.discount = 0; // diskon lama tidak berlaku untuk keranjang yang lebih kecil
+        m_cart.discount = 0;
         m_cart.discountApprovedBy.reset();
         m_cart.discountApprovedFor = 0;
         m_priced = m_context.sales().price(m_cart);
@@ -446,7 +444,7 @@ void CashierScreen::step(int line, int direction)
     if (next.lines[line].qty <= 0) {
         next.lines.removeAt(line);
         apply(next, -1);
-        ignoreSecondClick(true); // tombolnya sekarang milik barang berikutnya
+        ignoreSecondClick(true);
         m_search->edit()->setFocus();
     } else if (direction < 0) {
         apply(next, line);
@@ -463,7 +461,6 @@ void CashierScreen::editLine(int line)
     const auto item = m_context.catalog().item(current.itemId);
     if (!item || !item->unit(current.unitId))
         return;
-    // Kalau satuannya diganti ke yang sudah ada di keranjang, kedua barisnya digabung.
     const auto candidate = [&](const QuantityChoice &choice) {
         Cart next = m_cart;
         next.lines[line] = {current.itemId, choice.unitId, choice.qty};
@@ -490,8 +487,8 @@ void CashierScreen::removeLine(int line)
     const auto discount = m_cart.discount;
     Cart next = m_cart;
     next.lines.removeAt(line);
-    apply(next, qMax(0, line - 1)); // sorotannya pindah, supaya terlihat baris mana yang dihapus berikutnya
-    if (m_cart.discount == discount && !m_unsaved) // pesan diskon yang gugur atau simpanan yang gagal lebih penting
+    apply(next, qMax(0, line - 1));
+    if (m_cart.discount == discount && !m_unsaved)
         toast(this, tr("%1 dihapus dari keranjang.").arg(name));
 }
 
@@ -513,7 +510,7 @@ void CashierScreen::openPayment()
 {
     if (m_side->currentWidget() == m_payment || m_cart.lines.isEmpty())
         return;
-    apply(m_cart, m_highlight); // harga dan stok terbaru
+    apply(m_cart, m_highlight);
     if (const auto ready = SaleService::check(m_priced); !ready.ok()) {
         toast(this, errorText(ready.error()));
         return;
@@ -534,7 +531,7 @@ void CashierScreen::hold()
 {
     if (m_cart.lines.isEmpty())
         return;
-    const auto label = askHoldLabel(this, m_cart.label); // yang pernah ditahan sudah punya nama
+    const auto label = askHoldLabel(this, m_cart.label);
     if (!label)
         return;
     if (const auto held = m_context.drafts().hold(m_cart, *label); !held.ok()) {
@@ -549,7 +546,7 @@ void CashierScreen::hold()
 
 void CashierScreen::openHeld()
 {
-    if (m_unsaved) // keranjang ini hanya ada di layar; simpan dulu supaya ikut ditahan waktu yang lain dibuka
+    if (m_unsaved)
         apply(m_cart, m_highlight);
     if (m_unsaved)
         return;
@@ -557,12 +554,12 @@ void CashierScreen::openHeld()
     if (token) {
         if (const auto cart = m_context.drafts().resume(*token)) {
             apply(*cart, -1);
-            m_search->edit()->clear(); // ketikan itu milik pembeli sebelumnya
+            m_search->edit()->clear();
             showCart();
             return;
         }
     }
-    apply(m_cart, m_highlight); // jumlah yang ditahan bisa berkurang karena ada yang dibuang
+    apply(m_cart, m_highlight);
 }
 
 } // namespace ks

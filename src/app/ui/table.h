@@ -19,7 +19,7 @@ struct TableCell
     enum class Look { Plain, Strong, Soft, Struck, Badge };
     QString text;
     Look look = Look::Plain;
-    QColor back = {}; // lencana
+    QColor back = {};
     QColor front = {};
 };
 
@@ -32,12 +32,11 @@ struct TableRow
 struct TableColumn
 {
     QString title;
-    int width = 0; // 0: mengisi sisanya
+    int width = 0;
     Qt::Alignment align = Qt::AlignLeft;
-    int hideBelow = 0; // disembunyikan kalau tabelnya lebih sempit dari ini
+    int hideBelow = 0;
 };
 
-// Daftar dengan satu baris terpilih. Baris dikenali dari nomornya, jadi pilihannya tetap walau isinya diperbarui.
 class DataTable : public QTableView
 {
     Q_OBJECT
@@ -46,9 +45,8 @@ public:
 
     void setColumns(const QList<TableColumn> &columns);
     void setRows(const QList<TableRow> &rows);
-    void select(std::optional<qint64> id); // tanpa sinyal; tidak ada yang terpilih kalau nomornya tidak ada
+    void select(std::optional<qint64> id);
     std::optional<qint64> selected() const;
-    // Daftar untuk memilih satu kali: tombol panah hanya menyorot, yang memilih adalah klik atau Enter.
     void setChooser(bool chooser) { m_chooser = chooser; }
 
     int rowCount() const;
@@ -57,7 +55,7 @@ public:
     int hoveredRow() const { return m_hover; }
 
 signals:
-    void picked(qint64 id); // dipilih pengguna dengan mouse atau keyboard
+    void picked(qint64 id);
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
@@ -76,14 +74,12 @@ private:
     int m_hover = -1;
     bool m_quiet = false;
     bool m_chooser = false;
-    bool m_handling = false;                           // Qt belum selesai menangani klik atau tombol ini
-    std::optional<std::optional<qint64>> m_afterInput; // pilihan yang diminta selama itu
+    bool m_handling = false;
+    std::optional<std::optional<qint64>> m_afterInput;
 };
 
-// Panah atas dan bawah di isian ini menggeser pilihan di tabelnya, tanpa meninggalkan isiannya.
 void steerWithArrows(QLineEdit *edit, DataTable *table);
 
-// Tabel di atas lembar putih, atau penjelasan kalau tidak ada isinya.
 class TablePanel : public QFrame
 {
     Q_OBJECT

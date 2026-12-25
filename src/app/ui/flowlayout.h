@@ -4,7 +4,6 @@
 
 namespace ks {
 
-// Menyusun isinya ke kanan, lalu turun baris kalau tidak muat.
 class FlowLayout : public QLayout
 {
 public:
@@ -22,7 +21,7 @@ public:
     void setGeometry(const QRect &rect) override;
 
 private:
-    int arrange(const QRect &rect, bool move) const; // mengembalikan tingginya
+    int arrange(const QRect &rect, bool move) const;
 
     QList<QLayoutItem *> m_items;
 };

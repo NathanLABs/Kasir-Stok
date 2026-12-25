@@ -7,12 +7,10 @@ class QLabel;
 
 namespace ks {
 
-// Kode pemulihan yang ditampilkan sekali, dengan centang bahwa kodenya sudah dicatat.
 class RecoveryCode : public QWidget
 {
     Q_OBJECT
 public:
-    // names: awalan nama objek, misalnya "setup." menghasilkan setup.code dan setup.codeNoted
     RecoveryCode(const QString &codeName, const QString &notedName, QWidget *parent = nullptr);
 
     void setCode(const QString &code);
@@ -28,7 +26,6 @@ private:
     QCheckBox *m_noted;
 };
 
-// Dialog untuk kode yang baru dibuat. Tidak bisa ditutup sebelum dicentang.
 void showNewRecoveryCode(QWidget *parent, const QString &code);
 
 } // namespace ks

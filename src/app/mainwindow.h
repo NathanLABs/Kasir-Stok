@@ -20,14 +20,14 @@ class MainWindow : public QWidget
 public:
     explicit MainWindow(AppContext &context, QWidget *parent = nullptr);
 
-    void start();                 // pengaturan awal kalau tokonya baru, selain itu layar PIN
-    void enter(const User &user); // setelah PIN benar
-    void go(Page page);           // diabaikan kalau pengguna tidak boleh membukanya, atau masih ada isian yang belum beres
-    void lock();                  // kembali ke layar PIN
+    void start();
+    void enter(const User &user);
+    void go(Page page);
+    void lock();
     Page current() const { return m_page; }
     Screen *screen(Page page) const;
 
-    // Pemilik yang diam selama ini kembali ke layar PIN. Kasir tidak pernah terkunci sendiri.
+    // cuma Pemilik yang dikunci otomatis
     int idleLimit() const { return m_idle.interval(); }
     void setIdleLimit(int ms);
 
@@ -38,17 +38,17 @@ protected:
 
 private:
     QList<Page> allowedPages() const;
-    bool canLeave() const; // layar yang sedang tampil boleh ditinggalkan
+    bool canLeave() const;
     void open(Page page);
     void updateBadge();
     void lockIdleOwner();
     void tellBackupProblem();
-    void backupBeforeClosing(); // selagi jendelanya masih terlihat
-    void dataReplaced(); // seluruh datanya diganti isi cadangan
+    void backupBeforeClosing();
+    void dataReplaced();
     void retranslate();
 
     AppContext &m_context;
-    QStackedWidget *m_pages; // pengaturan awal, login, atau ruang kerja
+    QStackedWidget *m_pages;
     SetupScreen *m_setup = nullptr;
     LoginScreen *m_login;
     QWidget *m_work;
@@ -58,8 +58,8 @@ private:
     QList<std::pair<Page, Screen *>> m_screens;
     Page m_page = Page::Cashier;
     QTimer m_idle;
-    std::optional<qint64> m_unfinished; // Pemilik yang terkunci selagi isiannya belum disimpan
-    bool m_quitting = false;            // Windows sedang dimatikan
+    std::optional<qint64> m_unfinished;
+    bool m_quitting = false;
 };
 
 } // namespace ks

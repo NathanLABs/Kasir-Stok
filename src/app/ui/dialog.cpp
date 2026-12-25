@@ -14,7 +14,7 @@ namespace ks {
 namespace {
 
 constexpr int kWidth = 470;
-constexpr int kShadow = 26; // ruang untuk bayangan di sekeliling dialog
+constexpr int kShadow = 26;
 
 class Scrim : public QWidget
 {
@@ -143,7 +143,7 @@ void Dialog::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
     const QRectF box = QRectF(rect()).adjusted(kShadow, kShadow, -kShadow, -kShadow);
-    for (int i = kShadow - 4; i > 0; i -= 3) { // bayangan lembut
+    for (int i = kShadow - 4; i > 0; i -= 3) {
         p.setBrush(QColor(10, 30, 22, 7));
         p.drawRoundedRect(box.adjusted(-i, -i + 4, i, i), 26 + i, 26 + i);
     }
@@ -169,7 +169,6 @@ void Dialog::showEvent(QShowEvent *event)
         if (!m_scrim)
             m_scrim = new Scrim(window);
     }
-    // Tanpa isian, Enter menjalankan tombol utama. Kalau tombol itu membuang sesuatu, Enter berarti kembali.
     if (m_action && m_action->isEnabled() && (!focusWidget() || focusWidget() == m_back))
         (m_risky ? m_back : m_action)->setFocus();
     fit();
@@ -200,14 +199,14 @@ void Dialog::hideEvent(QHideEvent *event)
 
 void Dialog::trySubmit()
 {
-    if (isVisible()) // Enter atau klik kedua bisa datang setelah dialognya tertutup, dan tidak boleh menyimpan sekali lagi
+    if (isVisible()) // Enter kedua bisa telat datang, jangan simpan dua kali
         submit();
 }
 
 void Dialog::keyPressEvent(QKeyEvent *event)
 {
     if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && m_action) {
-        // Yang membuang sesuatu tidak dijalankan Enter begitu saja, kecuali dari isian yang diketik, misalnya PIN.
+        // yang berbahaya gak jalan cuma karena Enter
         const bool meant = !m_risky || qobject_cast<QLineEdit *>(focusWidget());
         if (meant && m_action->isEnabled() && !event->isAutoRepeat())
             trySubmit();

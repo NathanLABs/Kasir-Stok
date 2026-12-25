@@ -12,7 +12,7 @@ using namespace Qt::StringLiterals;
 namespace ks {
 
 namespace {
-constexpr int kDots = 44; // tinggi baris titik PIN
+constexpr int kDots = 44;
 constexpr int kShortest = 4;
 constexpr int kLongest = 6;
 } // namespace
@@ -28,7 +28,7 @@ PinPad::PinPad(QWidget *parent) : QWidget(parent)
         auto *button = new Button(label, this, Button::Kind::Quick);
         button->setObjectName(name);
         button->setFixedSize(86, 54);
-        button->setFocusPolicy(Qt::NoFocus); // setelah diklik, keyboard tetap mengisi PIN
+        button->setFocusPolicy(Qt::NoFocus);
         grid->addWidget(button, row, column);
         return button;
     };
@@ -90,10 +90,10 @@ void PinPad::changed()
         emit edited();
 }
 
-// Enter atau Tab setelah karakter yang datang secepat scanner.
+// secepat ini berarti scanner
 bool PinPad::endsScan(const QKeyEvent *event)
 {
-    if (event->timestamp() == 0) // bukan dari Windows, jadi kecepatannya tidak diketahui
+    if (event->timestamp() == 0)
         return false;
     const auto verdict = m_detector.end(qint64(event->timestamp()));
     if (verdict == ScanDetector::Verdict::Scan) {
@@ -105,7 +105,6 @@ bool PinPad::endsScan(const QKeyEvent *event)
 
 bool PinPad::event(QEvent *event)
 {
-    // Tab biasanya memindahkan fokus sebelum sampai ke keyPressEvent().
     if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab && endsScan(static_cast<QKeyEvent *>(event)))
         return true;
     return QWidget::event(event);
@@ -119,7 +118,7 @@ void PinPad::keyPressEvent(QKeyEvent *event)
         return;
     if (text.size() == 1 && text[0].isPrint()) {
         m_detector.key(text[0], qint64(event->timestamp()));
-        (void)m_detector.expire(qint64(event->timestamp())); // angkanya tetap masuk; di sini tidak ada yang ditahan
+        (void)m_detector.expire(qint64(event->timestamp()));
     }
     if (text.size() == 1 && text[0] >= u'0' && text[0] <= u'9')
         push(text[0]);

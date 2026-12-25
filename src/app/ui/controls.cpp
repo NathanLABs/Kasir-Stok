@@ -75,7 +75,7 @@ void paintCap(QPainter &p, const QRect &rect, const QString &key)
 Button::Button(const QString &label, QWidget *parent, Kind kind) : QPushButton(parent), m_kind(kind)
 {
     setAutoDefault(false);
-    setFocusPolicy(Qt::TabFocus); // setelah diklik, keyboard tetap di isiannya: Enter berikutnya tidak menekan tombol ini lagi
+    setFocusPolicy(Qt::TabFocus);
     setCursor(Qt::PointingHandCursor);
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     if (kind == Kind::Chip || kind == Kind::SmallChip || kind == Kind::Segment || kind == Kind::QuietSegment || kind == Kind::Nav)
@@ -87,7 +87,7 @@ void Button::setLabel(const QString &label)
 {
     m_label = label;
     QString escaped = label;
-    setText(escaped.replace(u'&', u"&&"_s)); // supaya tidak menjadi pintasan Alt
+    setText(escaped.replace(u'&', u"&&"_s)); // biar & gak jadi pintasan Alt
     setAccessibleName(label);
     updateGeometry();
     update();
@@ -212,7 +212,7 @@ void Button::paintEvent(QPaintEvent *)
     }
 
     auto face = theme::font(look.pixels, look.weight);
-    face.setUnderline(m_kind == Kind::Number); // angka yang bisa diklik untuk diubah
+    face.setUnderline(m_kind == Kind::Number);
     const QFontMetrics metrics(face);
     const QSize cap = m_keyHint.isEmpty() ? QSize() : capSize(m_keyHint);
     const int gap = m_kind == Kind::Go ? 12 : 8;
@@ -269,7 +269,7 @@ void MoneyEdit::setValue(Rupiah value)
 
 void MoneyEdit::reformat()
 {
-    // Hitung angka di kiri kursor, supaya kursor tetap di tempatnya setelah titik ditambahkan.
+    // biar kursornya gak loncat pas titiknya nambah
     const auto isDigit = [](QChar c) { return c >= u'0' && c <= u'9'; };
     const QString before = text();
     int digitsLeft = 0;
@@ -305,7 +305,7 @@ QtyEdit::QtyEdit(QWidget *parent) : QLineEdit(parent)
 void QtyEdit::setValue(Milli value)
 {
     QString text = formatQty(value);
-    setText(text.remove(u'.')); // tanpa titik ribuan, karena titik berarti koma desimal saat dibaca lagi
+    setText(text.remove(u'.'));
 }
 
 PinEdit::PinEdit(QWidget *parent) : QLineEdit(parent)
@@ -389,7 +389,7 @@ int Segmented::current() const
 void Segmented::pick(int index)
 {
     const bool same = index == m_current;
-    setCurrent(index); // klik di pilihan yang sudah aktif mematikan tandanya, jadi selalu dipasang lagi
+    setCurrent(index);
     if (!same)
         emit changed(index);
 }
@@ -399,7 +399,7 @@ void Segmented::setCurrent(int index)
     m_current = qMax(0, index);
     for (int i = 0; i < m_buttons.size(); ++i) {
         m_buttons[i]->setChecked(i == index);
-        m_buttons[i]->setFocusPolicy(i == index ? Qt::TabFocus : Qt::NoFocus); // Tab berhenti sekali saja
+        m_buttons[i]->setFocusPolicy(i == index ? Qt::TabFocus : Qt::NoFocus);
     }
 }
 
@@ -413,7 +413,6 @@ void Segmented::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
-    // Quiet dipakai di atas lembar berwarna, jadi alasnya sedikit lebih gelap dari lembar itu.
     p.setBrush(m_look == Look::Quiet ? QColor(21, 51, 42, 28) : theme::color(Token::Background));
     p.drawRoundedRect(rect(), m_look == Look::Quiet ? 12 : 16, m_look == Look::Quiet ? 12 : 16);
 }
@@ -537,7 +536,7 @@ Field::Field(const QString &label, QWidget *editor, QWidget *parent)
     layout->addWidget(m_label);
     layout->addWidget(editor);
     layout->addWidget(m_error);
-    for (auto *text : {m_label, m_error}) // label bisa memuat nama satuan yang panjang
+    for (auto *text : {m_label, m_error})
         text->setWordWrap(true);
     m_error->hide();
     m_label->setBuddy(editor);
@@ -602,14 +601,13 @@ void setPanel(QFrame *frame, const char *panel)
 
 ComboBox::ComboBox(QWidget *parent) : QComboBox(parent)
 {
-    // Lebarnya menurut tempatnya, bukan menurut isinya: nama printer jaringan bisa sangat panjang.
     setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     setMinimumContentsLength(8);
 }
 
 void ComboBox::wheelEvent(QWheelEvent *event)
 {
-    event->ignore(); // diteruskan ke daftar yang bisa digulir di belakangnya
+    event->ignore();
 }
 
 QScrollArea *makeScroll(QWidget *content, QWidget *parent)
@@ -620,7 +618,6 @@ QScrollArea *makeScroll(QWidget *content, QWidget *parent)
     area->setFocusPolicy(Qt::NoFocus);
     if (content)
         setScrollContent(area, content);
-    // Qt hanya menggulir untuk Tab. Isian yang dituju Enter, atau yang ditolak waktu disimpan, juga harus terlihat.
     QObject::connect(qApp, &QApplication::focusChanged, area, [area](QWidget *, QWidget *now) {
         if (now && area->widget() && area->widget()->isAncestorOf(now) && QGuiApplication::mouseButtons() == Qt::NoButton)
             reveal(now);
@@ -633,13 +630,13 @@ void reveal(QWidget *widget)
     QScrollArea *area = nullptr;
     for (auto *parent = widget->parentWidget(); parent && !area; parent = parent->parentWidget()) {
         if (qobject_cast<Field *>(parent))
-            widget = parent; // label dan pesannya ikut
+            widget = parent;
         area = qobject_cast<QScrollArea *>(parent);
     }
     if (!area)
         return;
     QTimer::singleShot(0, area, [area, widget = QPointer(widget)] {
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest); // pesan yang baru muncul mendapat tempatnya dulu
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
         if (!widget || !widget->isVisible())
             return;
         // ensureWidgetVisible cuma ngejar kursornya
@@ -650,15 +647,15 @@ void reveal(QWidget *widget)
 
 void setScrollContent(QScrollArea *area, QWidget *content)
 {
-    if (auto *old = area->takeWidget()) { // bisa dipanggil dari tombol di dalamnya
+    if (auto *old = area->takeWidget()) {
         old->hide();
-        old->setEnabled(false); // klik yang masih mengantre tidak berbuat apa-apa lagi
+        old->setEnabled(false);
         old->setObjectName({});
         for (auto *child : old->findChildren<QWidget *>())
             child->setObjectName({});
         old->deleteLater();
     }
-    area->setWidget(content); // Qt menyalakan latar abu-abu di sini
+    area->setWidget(content);
     content->setAutoFillBackground(false);
     area->viewport()->setAutoFillBackground(false);
 }

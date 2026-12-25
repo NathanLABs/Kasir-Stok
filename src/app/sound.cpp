@@ -14,12 +14,12 @@ namespace ks {
 namespace {
 
 constexpr int kRate = 22050;
-constexpr int kFade = kRate * 6 / 1000; // naik dan turun perlahan supaya tidak meletup
+constexpr int kFade = kRate * 6 / 1000; // fade sedikit biar gak meletup
 constexpr double kVolume = 0.45;
 
 struct Tone
 {
-    double hertz; // 0: diam
+    double hertz;
     int ms;
 };
 
@@ -47,7 +47,7 @@ void put(QByteArray &data, T value)
 
 void playOnSpeaker(Beep beep)
 {
-    // Dimainkan di belakang layar, jadi datanya harus tetap ada setelah fungsi ini selesai.
+    // datanya harus tetap ada selama bunyi
     static const QByteArray ok = beepWave(Beep::Ok);
     static const QByteArray fail = beepWave(Beep::Fail);
     const auto &wave = beep == Beep::Ok ? ok : fail;
@@ -69,8 +69,8 @@ QByteArray beepWave(Beep beep)
     put(wave, quint32(36 + data.size()));
     wave += "WAVEfmt ";
     put(wave, quint32(16));
-    put(wave, quint16(1)); // PCM
-    put(wave, quint16(1)); // satu saluran
+    put(wave, quint16(1));
+    put(wave, quint16(1));
     put(wave, quint32(kRate));
     put(wave, quint32(kRate * 2));
     put(wave, quint16(2));

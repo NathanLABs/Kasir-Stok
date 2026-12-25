@@ -12,8 +12,6 @@
 
 namespace ks {
 
-// Tombol dengan bentuk dari mockup. Menggambar teksnya sendiri, sehingga "&" di nama barang tampil
-// apa adanya, dan bisa membawa tanda pintasan seperti [F12].
 class Button : public QPushButton
 {
     Q_OBJECT
@@ -28,8 +26,8 @@ public:
     void setKeyHint(const QString &hint);
     void setKind(Kind kind);
     void setChipColor(const QColor &color);
-    void setLocked(bool locked); // tanda gembok: perlu PIN Pemilik
-    bool isElided() const;       // tulisannya tidak muat
+    void setLocked(bool locked);
+    bool isElided() const;
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override { return sizeHint(); }
@@ -48,25 +46,23 @@ private:
     bool m_locked = false;
 };
 
-// Isian uang yang menulis titik ribuan sendiri.
 class MoneyEdit : public QLineEdit
 {
     Q_OBJECT
 public:
     explicit MoneyEdit(QWidget *parent = nullptr);
 
-    Rupiah value() const; // 0 kalau kosong
+    Rupiah value() const;
     bool isBlank() const { return text().isEmpty(); }
     void setValue(Rupiah value);
 
 protected:
-    void keyPressEvent(QKeyEvent *event) override; // selain angka diabaikan, supaya tidak menghapus yang tersorot
+    void keyPressEvent(QKeyEvent *event) override;
 
 private:
     void reformat();
 };
 
-// Isian banyaknya barang. Titik dan koma sama-sama koma desimal untuk Timbangan dan Takaran.
 class QtyEdit : public QLineEdit
 {
     Q_OBJECT
@@ -83,7 +79,7 @@ private:
     bool m_zeroAllowed = false;
 };
 
-// Daftar pilihan yang tidak berubah karena roda mouse, supaya menggulir formulir tidak mengganti isinya.
+// scroll mouse gak ganti pilihan
 class ComboBox : public QComboBox
 {
     Q_OBJECT
@@ -94,7 +90,6 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
 };
 
-// Isian PIN: hanya angka, paling banyak enam, dan tidak pernah terlihat.
 class PinEdit : public QLineEdit
 {
     Q_OBJECT
@@ -102,7 +97,6 @@ public:
     explicit PinEdit(QWidget *parent = nullptr);
 };
 
-// Tombol besar berisi judul dan penjelasan, untuk memilih satu dari beberapa jalan.
 class ChoiceButton : public Button
 {
     Q_OBJECT
@@ -118,23 +112,22 @@ private:
     QString m_description;
 };
 
-// Pilihan berjajar, satu yang aktif. Bisa dipindah dengan tombol panah.
 class Segmented : public QWidget
 {
     Q_OBJECT
 public:
-    enum class Look { Bold, Quiet }; // Quiet: kecil, dan pilihan aktifnya putih
+    enum class Look { Bold, Quiet };
     explicit Segmented(QWidget *parent = nullptr, Look look = Look::Bold);
 
-    void setOptions(const QStringList &labels); // pilihan aktif dipertahankan
+    void setOptions(const QStringList &labels);
     int current() const;
-    void setCurrent(int index); // tanpa sinyal
+    void setCurrent(int index);
     Button *button(int index) const;
     int count() const { return int(m_buttons.size()); }
 
 signals:
-    void changed(int index); // hanya karena pengguna, dan hanya kalau pilihannya berganti
-    void clicked();          // diklik, walau pilihannya tetap; tidak dikirim untuk tombol panah
+    void changed(int index);
+    void clicked();
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -148,7 +141,6 @@ private:
     int m_current = 0;
 };
 
-// Tanda pintasan kecil, misalnya [F2].
 class KeyCap : public QWidget
 {
 public:
@@ -162,7 +154,6 @@ private:
     QString m_key;
 };
 
-// Bingkai untuk isian yang ditemani ikon atau label. Garisnya menebal saat isiannya aktif.
 class InputFrame : public QFrame
 {
     Q_OBJECT
@@ -180,7 +171,6 @@ private:
     Border m_border;
 };
 
-// Kolom cari dengan ikon dan tanda pintasan.
 class SearchField : public InputFrame
 {
     Q_OBJECT
@@ -189,7 +179,6 @@ public:
     SearchField(Look look, const QString &keyHint = {}, QWidget *parent = nullptr);
 };
 
-// Angka besar yang mengecil sendiri kalau ruangnya tidak cukup.
 class FitLabel : public QLabel
 {
     Q_OBJECT
@@ -207,14 +196,13 @@ private:
     int m_weight;
 };
 
-// Label di atas isian, dengan tempat untuk pesan kesalahan di bawahnya.
 class Field : public QWidget
 {
     Q_OBJECT
 public:
     Field(const QString &label, QWidget *editor, QWidget *parent = nullptr);
     void setLabel(const QString &label);
-    void setError(const QString &text); // kosong: hapus
+    void setError(const QString &text);
     QString error() const;
 
 private:
@@ -223,18 +211,14 @@ private:
     QWidget *m_editor;
 };
 
-// Teks biasa. role: title, heading, caption, soft, note, strong, error (lihat theme.cpp).
-// Isinya selalu ditampilkan apa adanya, tidak pernah sebagai HTML.
 QLabel *makeLabel(const QString &text, const char *role = nullptr, QWidget *parent = nullptr);
 QFrame *makePanel(const char *panel, QWidget *parent = nullptr);
-void setPanel(QFrame *frame, const char *panel); // ganti warnanya
+void setPanel(QFrame *frame, const char *panel);
 
-// Lokasi folder dengan tempat ganti baris yang tidak terlihat setelah setiap garis miring.
 QString breakablePath(const QString &path);
 
-// Daftar yang bisa digulir ke bawah, berlatar apa pun yang ada di belakangnya.
 QScrollArea *makeScroll(QWidget *content = nullptr, QWidget *parent = nullptr);
-void reveal(QWidget *widget); // gulir sampai isian ini terlihat utuh, kalau ada di dalam penggulung
+void reveal(QWidget *widget);
 void setScrollContent(QScrollArea *area, QWidget *content);
 
 } // namespace ks

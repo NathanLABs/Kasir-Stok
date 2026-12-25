@@ -6,7 +6,6 @@ namespace ks {
 
 class Segmented;
 
-// Bahasa aplikasi, langsung berlaku.
 class LanguagePage : public SettingsPage
 {
     Q_OBJECT

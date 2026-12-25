@@ -14,14 +14,13 @@ class EmptyState;
 class SearchField;
 class TablePanel;
 
-// Pelanggan dan sisa kasbonnya di kiri; riwayat, cicilan, dan koreksi satu pelanggan di kanan.
 class DebtsScreen : public Screen
 {
     Q_OBJECT
 public:
     explicit DebtsScreen(AppContext &context, QWidget *parent = nullptr);
 
-    void refresh() override; // semua pelanggan, dan yang pertama terbuka
+    void refresh() override;
     void retranslate() override;
 
 private:
@@ -35,7 +34,7 @@ private:
     void correct();
 
     AppContext &m_context;
-    std::optional<Customer> m_customer; // yang sedang tampil
+    std::optional<Customer> m_customer;
 
     QLabel *m_title;
     Button *m_new;

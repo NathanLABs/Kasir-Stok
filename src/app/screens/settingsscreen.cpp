@@ -95,7 +95,7 @@ void SettingsScreen::open(int index)
         m_stack->setCurrentIndex(index);
         current()->refresh();
         static_cast<QScrollArea *>(m_stack->currentWidget())->verticalScrollBar()->setValue(0);
-        m_nav[index]->setFocus(); // bukan ke tombol pertama di bagian itu, supaya Enter tidak menjalankannya
+        m_nav[index]->setFocus();
     }
     for (int i = 0; i < m_nav.size(); ++i)
         m_nav[i]->setChecked(i == m_stack->currentIndex());

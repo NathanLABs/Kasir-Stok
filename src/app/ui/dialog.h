@@ -10,8 +10,7 @@ class QVBoxLayout;
 
 namespace ks {
 
-// Dialog putih bersudut besar di atas latar yang digelapkan. Tombol penutupnya selalu "Kembali",
-// karena "Batal" mudah tertukar dengan Batalkan transaksi.
+// tombol tutupnya "Kembali", soalnya "Batal" ketuker sama Batalkan transaksi
 class Dialog : public QDialog
 {
     Q_OBJECT
@@ -24,12 +23,10 @@ public:
     void addText(const QString &text);
     void addWidget(QWidget *widget);
     void addLayout(QLayout *layout);
-    // Tombol utama, dijalankan juga oleh Enter; DangerFill hanya dari isian yang diketik. Bawaannya menutup dialog dengan
-    // hasil "diterima".
     Button *addAction(const QString &label, Button::Kind kind = Button::Kind::Main);
-    Button *addChoice(const QString &label, Button::Kind kind); // pilihan lain di antara tombol utama dan Kembali
+    Button *addChoice(const QString &label, Button::Kind kind);
     Button *back() const { return m_back; }
-    void preferBack() { m_risky = true; } // Enter berarti kembali, untuk peringatan yang tidak boleh terlewat
+    void preferBack() { m_risky = true; }
     void setError(const QString &text);
     QString error() const;
     void done(int result) override;
@@ -44,17 +41,17 @@ protected:
 
 private:
     void trySubmit();
-    void fit(); // tinggi menurut isi, dan tetap di tengah jendela
+    void fit();
 
     QLabel *m_title;
     QVBoxLayout *m_content;
     QHBoxLayout *m_actions;
     QLabel *m_error;
     Button *m_action = nullptr;
-    bool m_risky = false; // tombol utamanya membuang atau membatalkan sesuatu
+    bool m_risky = false;
     Button *m_back;
     QPointer<QWidget> m_scrim;
-    QPointer<QWidget> m_opener; // yang memegang fokus sebelum dialog dibuka
+    QPointer<QWidget> m_opener;
 };
 
 } // namespace ks

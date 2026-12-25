@@ -6,8 +6,8 @@
 namespace ks {
 
 namespace {
-constexpr qreal kDots = 4.7;  // titik layar per milimeter kertas
-constexpr int kShadow = 10;   // ruang untuk bayangan di sekeliling kertas
+constexpr qreal kDots = 4.7;
+constexpr int kShadow = 10;
 }
 
 ReceiptView::ReceiptView(QWidget *parent) : QWidget(parent)
@@ -18,7 +18,7 @@ ReceiptView::ReceiptView(QWidget *parent) : QWidget(parent)
 void ReceiptView::setReceipt(const Receipt &receipt, int paperMm)
 {
     m_painter.emplace(receipt, paperMm);
-    setAccessibleDescription(m_painter->lines().join(u'\n')); // dibacakan pembaca layar
+    setAccessibleDescription(m_painter->lines().join(u'\n'));
     setFixedSize(sizeHint());
     update();
 }
@@ -50,7 +50,6 @@ void ReceiptView::paintEvent(QPaintEvent *)
         p.drawRoundedRect(paper.adjusted(-i, 3 - i, i, i), i, i);
     }
     p.fillRect(paper, Qt::white);
-    // Digambar dengan titik layar yang sebenarnya, supaya hurufnya tetap tajam di layar yang diperbesar.
     const qreal ratio = devicePixelRatioF();
     p.translate(paper.topLeft());
     p.scale(1 / ratio, 1 / ratio);

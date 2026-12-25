@@ -40,7 +40,6 @@ void EnamelPanel::paintEvent(QPaintEvent *)
     const int margin = m_steps.isEmpty() ? 64 : 36;
     const QRect area = rect().adjusted(margin, margin, -margin, -margin);
 
-    // Tulisan duduk di atas hijau polos, supaya bintiknya tidak mengganggu.
     const auto write = [&](const QRect &box, const QFont &font, const QString &text, int flags) {
         p.setFont(font);
         const QRect used = p.boundingRect(box, flags, text);

@@ -22,7 +22,7 @@ using theme::Token;
 
 namespace {
 
-constexpr int kPriceWidth = 124; // muat sampai 999.999.999; harga yang kehilangan digit depannya terbaca sebagai harga lain
+constexpr int kPriceWidth = 124;
 
 bool sameUnits(const QList<ItemUnit> &a, const QList<ItemUnit> &b)
 {
@@ -81,7 +81,7 @@ QWidget *ItemForm::buildForm()
     m_barcodeField = new Field({}, m_barcode);
     m_low = new QtyEdit;
     m_low->setObjectName(u"form.low"_s);
-    m_low->setZeroAllowed(true); // nol: tidak diingatkan
+    m_low->setZeroAllowed(true);
     m_low->setPlaceholderText(u"0"_s);
     m_lowField = new Field({}, m_low);
     m_note = makeLabel({}, "soft");
@@ -136,12 +136,11 @@ QWidget *ItemForm::buildForm()
         sync();
     });
     connect(m_kind, &Segmented::changed, this, [this](int index) {
-        // Isi dus dalam pcs tidak berlaku untuk kiloan. Disimpan dulu, siapa tahu hanya salah pilih.
         m_otherPacks[m_shownKind] = m_packs;
         m_otherUnits[m_shownKind] = unitName();
         m_packs = m_otherPacks.take(SellKind(index));
         {
-            const QSignalBlocker quiet(m_unitName); // baris kemasan yang lama masih ada sampai showKind()
+            const QSignalBlocker quiet(m_unitName);
             m_unitName->setText(m_otherUnits.take(SellKind(index)));
         }
         m_typedUnit = true;
@@ -149,7 +148,7 @@ QWidget *ItemForm::buildForm()
         m_typedUnit = false;
     });
     connect(m_addPack, &QPushButton::clicked, this, [this] { editPack(-1); });
-    // Enter pindah ke isian berikutnya, supaya scan barcode atau Enter yang tertekan tidak menyimpan.
+    // Enter cuma pindah isian, soalnya scanner juga kirim Enter
     connect(m_name, &QLineEdit::returnPressed, m_price, qOverload<>(&QWidget::setFocus));
     connect(m_price, &QLineEdit::returnPressed, this, &ItemForm::afterPrice);
     connect(m_barcode, &QLineEdit::returnPressed, m_low, qOverload<>(&QWidget::setFocus));
@@ -187,7 +186,7 @@ QWidget *ItemForm::buildUnits()
     m_baseUnit = makeLabel({}, "strong");
     m_baseUnit->setWordWrap(true);
     m_baseNote = makeLabel({}, "soft");
-    m_baseNote->setWordWrap(true); // dua baris kalau nama kemasan dan untungnya panjang
+    m_baseNote->setWordWrap(true);
     m_baseProfit = makeLabel({}, "soft");
     m_baseProfit->setObjectName(u"form.profit.0"_s);
     m_baseProfit->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -238,7 +237,7 @@ void ItemForm::retranslate()
     m_save->setLabel(tr("Simpan barang"));
     m_back->setLabel(tr("Kembali"));
     if (isOpen()) {
-        const auto current = draft(); // yang sudah diketik tidak hilang waktu bahasanya diganti
+        const auto current = draft();
         const auto clean = m_clean;
         load(current);
         m_clean = clean;
@@ -295,7 +294,7 @@ void ItemForm::clear()
 void ItemForm::load(const ItemDraft &draft)
 {
     const auto &base = draft.units.first();
-    m_loading = true; // baris kemasan yang lama masih ada sampai showKind() di bawah
+    m_loading = true;
     m_packs = draft.units.sliced(1);
     m_otherPacks.clear();
     m_otherUnits.clear();
@@ -338,7 +337,6 @@ void ItemForm::rebuildUnits()
         : kind() == SellKind::Weight ? QStringList{tr("kg"), tr("ons"), tr("gram")}
                                      : QStringList{tr("liter"), tr("ml")};
     const bool canBeOther = kind() == SellKind::Count;
-    // Barang lama bisa memakai nama satuan dari bahasa lain. Namanya ditampilkan apa adanya, tidak diganti diam-diam.
     if (!canBeOther && m_item && m_item->kind == kind() && !names.contains(m_unitName->text()))
         names.prepend(m_unitName->text());
     int chosen = int(names.indexOf(m_unitName->text()));
@@ -374,14 +372,14 @@ void ItemForm::rebuildPacks()
             widget->hide();
             widget->setEnabled(false);
             widget->setObjectName({});
-            widget->deleteLater(); // bisa dipanggil dari tombol di barisnya sendiri
+            widget->deleteLater();
         }
     }
     m_grid->removeWidget(m_addPack);
     for (int i = 0; i < m_packs.size(); ++i) {
         auto *name = new Button(m_packs[i].name, nullptr, Button::Kind::Link);
         name->setObjectName(u"form.pack.%1"_s.arg(i + 1));
-        name->setMinimumWidth(52); // nama yang panjang disingkat, supaya isian harganya tetap utuh
+        name->setMinimumWidth(52);
         name->setToolTip(m_packs[i].name.toHtmlEscaped());
         connect(name, &QPushButton::clicked, this, [this, i] { editPack(i); });
         auto *size = makeLabel({}, "soft");
@@ -447,7 +445,7 @@ void ItemForm::sync()
     for (int i = 0; i < m_kind->count(); ++i)
         m_kind->button(i)->setEnabled(!archived && (!locked || i == m_kind->current()));
     for (auto *chip : m_unitChips)
-        chip->setEnabled(!archived && (!locked || kind() == SellKind::Count)); // 12,5 kg tidak boleh menjadi 12,5 gram
+        chip->setEnabled(!archived && (!locked || kind() == SellKind::Count)); // 12,5 kg jangan jadi 12,5 gram
     m_locked->setVisible(locked && !archived);
 
     m_baseUnit->setText(unit);
@@ -605,19 +603,17 @@ bool ItemForm::wantsBarcode(const QString &code) const
 
 void ItemForm::afterPrice()
 {
-    // Barcode yang sudah terisi dilewati, supaya scan barang berikutnya tidak menggantikannya.
     (m_barcode->text().isEmpty() ? static_cast<QLineEdit *>(m_barcode) : m_low)->setFocus();
 }
 
 void ItemForm::setBarcode(const QString &code)
 {
     m_barcode->setText(code);
-    // Ketahuan sekarang, bukan setelah semua isian lain selesai diketik.
     if (const auto hit = m_context.catalog().findBarcode(code); hit && !hit->archived && hit->itemId != itemId().value_or(0)) {
         if (const auto owner = m_context.catalog().item(hit->itemId))
             m_barcodeField->setError(errorText({ErrorCode::BarcodeTaken, {owner->name}}));
     } else if (m_barcode->hasFocus()) {
-        m_low->setFocus(); // scan berikutnya milik barang lain, jadi tidak menggantikan yang ini
+        m_low->setFocus();
     }
 }
 

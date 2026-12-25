@@ -35,7 +35,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     : QWidget(parent), m_context(context), m_pages(new QStackedWidget(this)), m_login(new LoginScreen(context)),
       m_work(new QWidget), m_rail(new Rail(m_work)), m_scanner(new ScannerFilter(this)), m_stack(new QStackedWidget(m_work))
 {
-    setMinimumSize(1280, 640); // layar 1280x720 dikurangi taskbar dan judul jendela
+    setMinimumSize(1280, 640); // 1280x720 dikurangi taskbar
     auto *outer = new QHBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
     outer->addWidget(m_pages);
@@ -62,7 +62,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
                     return;
                 if (m_page == Page::History)
                     toast(this, errorText(*error));
-                else if (const auto receipt = m_context.sales().receipt(id)) // kasirnya sudah pindah ke pembeli berikutnya
+                else if (const auto receipt = m_context.sales().receipt(id))
                     toast(this, tr("Struk %1 belum tercetak. Cetak ulang lewat Riwayat.").arg(receiptNumber(receipt->number)));
             });
             screen = cashier;
@@ -93,7 +93,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             lock();
     });
     connect(&m_context.scheduler(), &BackupScheduler::notice, this, &MainWindow::tellBackupProblem);
-    // Setelah ini Qt masih menutup jendelanya. Pertanyaan tidak akan terlihat, dan hanya menahan komputernya.
+    // Windows lagi dimatikan, jangan nanya apa-apa
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_quitting = true; });
     m_idle.setSingleShot(true);
     m_idle.setInterval(kIdleOwnerMs);
@@ -150,7 +150,6 @@ void MainWindow::enter(const User &user)
     m_pages->setCurrentWidget(m_work);
     m_rail->setPages(allowedPages());
     retranslate();
-    // Pemilik yang sama melanjutkan isiannya. Kalau ada orang lain di antaranya, stoknya bisa sudah berubah.
     if (std::exchange(m_unfinished, std::nullopt) == user.id) {
         m_scanner->setActive(true);
         m_rail->setCurrent(m_page);
@@ -168,7 +167,7 @@ void MainWindow::enter(const User &user)
 void MainWindow::tellBackupProblem()
 {
     const auto &problem = m_context.scheduler().problem();
-    if (problem && m_context.isOwner()) // kasir tidak bisa membereskannya
+    if (problem && m_context.isOwner())
         toast(this, errorText(*problem));
 }
 
@@ -198,7 +197,6 @@ void MainWindow::lockIdleOwner()
 {
     if (!m_context.isOwner())
         return;
-    // Dialog yang ditinggal terbuka ditutup dulu. Kode pemulihan yang belum dicatat tidak bisa ditutup, jadi ditunggu.
     while (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
         dialog->reject();
         if (QApplication::activeModalWidget() == dialog) {
@@ -229,7 +227,7 @@ void MainWindow::open(Page page)
     auto *target = screen(page);
     target->refresh();
     m_stack->setCurrentWidget(target);
-    m_scanner->setActive(true); // di semua layar, supaya Enter dari scanner tidak menekan tombol yang sedang aktif
+    m_scanner->setActive(true); // semua layar, biar Enter dari scanner gak nekan tombol
     m_rail->setCurrent(page);
     updateBadge();
 }
@@ -278,7 +276,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     QWidget::closeEvent(event);
 }
 
-// Begitu jendelanya hilang, orang mengira semuanya sudah selesai dan mencabut flashdisknya.
+// begitu jendelanya hilang, flashdisknya suka langsung dicabut
 void MainWindow::backupBeforeClosing()
 {
     auto &scheduler = m_context.scheduler();
@@ -286,7 +284,7 @@ void MainWindow::backupBeforeClosing()
     while (scheduler.isRunning() || scheduler.wantsLastBackup()) {
         BusyNotice notice(this, tr("Sedang mencadangkan data toko"),
                           m_context.settings().backup().extraFolder.isEmpty() ? QString() : tr("Flashdisknya jangan dicabut dulu."));
-        notice.waitWhile(busy); // yang berkala, kalau kebetulan sedang berjalan
+        notice.waitWhile(busy);
         if (!scheduler.wantsLastBackup())
             break;
         scheduler.run();

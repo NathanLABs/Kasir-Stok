@@ -11,7 +11,6 @@ class Button;
 class ReceiptView;
 class Segmented;
 
-// Printer, lebar kertas, dan cetak otomatis, dengan pratinjau struknya di samping.
 class ReceiptPage : public SettingsPage
 {
     Q_OBJECT
@@ -23,7 +22,7 @@ public:
     bool isDirty() const override;
     bool save() override;
 
-    void setPrinterList(std::function<QStringList()> list) { m_printers = std::move(list); } // untuk tes
+    void setPrinterList(std::function<QStringList()> list) { m_printers = std::move(list); }
 
 private:
     ReceiptSettings chosen() const;

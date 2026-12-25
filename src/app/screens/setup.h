@@ -19,7 +19,7 @@ class ImagePicker;
 class RecoveryCode;
 class Segmented;
 
-// Pengaturan awal. Tidak ada yang disimpan sampai langkah terakhir, lalu semuanya disimpan sekaligus.
+// baru disimpan di langkah terakhir
 class SetupScreen : public Screen
 {
     Q_OBJECT
@@ -27,7 +27,7 @@ public:
     explicit SetupScreen(AppContext &context, QWidget *parent = nullptr);
 
     void retranslate() override;
-    void chooseBackup(const QString &file); // periksa file cadangan dan tampilkan ringkasannya
+    void chooseBackup(const QString &file);
 
 signals:
     void finished(const ks::User &owner);
@@ -50,8 +50,8 @@ private:
 
     AppContext &m_context;
     Step m_step = Language;
-    QString m_code;       // disiapkan sekali, supaya yang dicatat pengguna tidak berubah
-    QString m_backupFile; // kosong kalau belum ada yang sah
+    QString m_code;       // dibuat sekali, jangan berubah setelah dicatat
+    QString m_backupFile;
     EnamelPanel *m_panel;
     QStackedWidget *m_pages;
     Button *m_back;

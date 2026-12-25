@@ -12,7 +12,6 @@ class ItemForm;
 class SearchField;
 class TablePanel;
 
-// Daftar barang di kiri dan formulirnya di kanan. Hanya untuk Pemilik.
 class ItemsScreen : public Screen
 {
     Q_OBJECT
@@ -22,18 +21,18 @@ public:
     void refresh() override;
     void retranslate() override;
     bool isDirty() const override;
-    bool canLeave() override; // bertanya kalau ada perubahan yang belum disimpan
+    bool canLeave() override;
     bool acceptsScan() const override { return true; }
-    void scan(const QString &code) override; // membuka barangnya, atau formulir baru kalau belum ada
+    void scan(const QString &code) override;
 
     void startNew(const QString &barcode = {});
 
 private:
     void setFilter(ItemFilter filter);
     void fill();
-    void open(qint64 id); // tampilkan di daftar dan di formulir
+    void open(qint64 id);
     void categories();
-    void searchNext(); // selesai di formulir: yang berikutnya mencari atau scan barang lain
+    void searchNext();
 
     AppContext &m_context;
     ItemFilter m_filter = ItemFilter::All;

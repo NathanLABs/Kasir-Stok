@@ -12,14 +12,12 @@ namespace ks {
 
 class Button;
 
-// Lembar kanan layar Kasir: isi keranjang, diskon, dan total.
 class CartPanel : public QFrame
 {
     Q_OBJECT
 public:
     explicit CartPanel(QWidget *parent = nullptr);
 
-    // last: baris yang disorot dan digulir sampai terlihat, -1 kalau tidak ada
     void show(const PricedCart &cart, int last, int heldCount);
     void retranslate();
     using QFrame::show;
@@ -29,7 +27,7 @@ signals:
     void holdRequested();
     void heldRequested();
     void discountRequested();
-    void stepped(int line, int direction); // tombol tambah (+1) atau kurang (-1)
+    void stepped(int line, int direction);
     void qtyRequested(int line);
 
 private:

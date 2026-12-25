@@ -73,7 +73,6 @@ std::vector<BYTE> defaultMode(HANDLE printer, std::wstring &name)
     return mode;
 }
 
-// Biarkan driver memeriksa dan melengkapi permintaannya.
 void merge(HANDLE printer, std::wstring &name, std::vector<BYTE> &mode)
 {
     auto *dev = reinterpret_cast<DEVMODEW *>(mode.data());
@@ -122,8 +121,7 @@ bool suits(const Canvas &canvas, const QSizeF &wanted)
     return qAbs(paper.width() - wanted.width()) <= 12 && paper.height() >= wanted.height() - 1 && paper.height() <= wanted.height() + 10;
 }
 
-// Struk digambar dulu sebesar titik printer, hitam putih, baru dikirim. Dengan begitu driver tidak menghaluskan
-// atau mengganti hurufnya.
+// dikirim sebagai gambar hitam putih, biar hurufnya gak diubah driver
 QImage render(const ReceiptPainter &receipt, const Canvas &canvas)
 {
     const qreal dotsX = canvas.cap(LOGPIXELSX) / 25.4, dotsY = canvas.cap(LOGPIXELSY) / 25.4;
@@ -152,7 +150,7 @@ int lastInkedRow(const QImage &image)
 
 bool sendPage(HDC dc, const QImage &page)
 {
-    const auto bottomUp = page.flipped(Qt::Vertical); // sebagian driver printer tidak bisa membaca gambar dari atas ke bawah
+    const auto bottomUp = page.flipped(Qt::Vertical); // ada driver yang cuma bisa gambar bottom-up
     BITMAPINFO info{};
     info.bmiHeader.biSize = sizeof info.bmiHeader;
     info.bmiHeader.biWidth = bottomUp.width();
@@ -189,7 +187,7 @@ std::optional<Error> watch(HANDLE printer, DWORD job)
         const auto info = readInfo<JOB_INFO_1W>([&](BYTE *data, DWORD size, DWORD *needed) { return GetJobW(printer, job, 1, data, size, needed); },
                                                 jobBuffer);
         if (!info)
-            return {}; // sudah keluar dari antrean: selesai
+            return {};
         const auto device = readInfo<PRINTER_INFO_2W>(
             [&](BYTE *data, DWORD size, DWORD *needed) { return GetPrinterW(printer, 2, data, size, needed); }, printerBuffer);
         switch (judgeJob(info->Status, device ? device->Status : 0, device ? device->Attributes : 0)) {
@@ -199,9 +197,9 @@ std::optional<Error> watch(HANDLE printer, DWORD job)
             troubled = 0;
             break;
         case JobState::Trouble:
-            if (++troubled < 2) // satu laporan bisa hanya sekejap
+            if (++troubled < 2)
                 break;
-            // Jangan ditinggal di antrean: kalau printernya hidup lagi, struknya keluar dua kali.
+            // hapus dari antrean, biar gak keluar dua kali pas printernya nyala
             SetJobW(printer, job, 0, nullptr, JOB_CONTROL_DELETE);
             return Error{ErrorCode::PrintFailed, {},
                          QStringLiteral("status %1/%2/%3").arg(info->Status, 0, 16).arg(device ? device->Status : 0, 0, 16).arg(device ? device->Attributes : 0, 0, 16)};
@@ -288,7 +286,6 @@ std::optional<Error> printOnWindows(const ReceiptPainter &receipt, const QString
     const int job = StartDocW(canvas.dc, &document);
     if (job <= 0)
         return failed("StartDoc");
-    // Kertas driver bisa lebih pendek dari struknya; sisanya diteruskan di halaman berikutnya.
     const int pageHeight = canvas.cap(VERTRES), inked = lastInkedRow(image) + 1;
     for (int y = 0; y < inked; y += pageHeight) {
         const auto page = image.copy(0, y, image.width(), qMin(pageHeight, image.height() - y));

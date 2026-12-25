@@ -52,7 +52,7 @@ protected:
         if (const auto id = m_list->table()->selected())
             choose(*id);
         else
-            create(); // namanya belum ada di daftar
+            create();
     }
 
 private:
@@ -67,7 +67,7 @@ private:
         else
             m_list->setRows(rows, tr("Pelanggan tidak ditemukan"), tr("Tekan Enter untuk menambah %1.").arg(text));
         m_list->table()->select(rows.isEmpty() ? std::nullopt : std::optional(rows.first().id));
-        m_pick->setLabel(rows.isEmpty() ? tr("Pelanggan baru") : tr("Pilih")); // satu tombol saja kalau tidak ada yang bisa dipilih
+        m_pick->setLabel(rows.isEmpty() ? tr("Pelanggan baru") : tr("Pilih"));
         m_new->setVisible(!rows.isEmpty());
     }
 
@@ -81,7 +81,6 @@ private:
     void create()
     {
         const auto known = m_context.customers().list(m_search->edit()->text());
-        // Kalau yang dicari sudah ada, tombol Pelanggan baru berarti orang lain dengan nama yang mirip.
         chosen = editCustomer(this, m_context, {0, known.isEmpty() ? m_search->edit()->text().simplified() : QString()});
         if (chosen)
             accept();

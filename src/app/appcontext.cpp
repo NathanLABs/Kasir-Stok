@@ -48,7 +48,7 @@ Result<void> AppContext::openServices()
     if (!db.ok())
         return db.error();
     m_db = db.take();
-    Query(*m_db, u"DELETE FROM settings WHERE key = 'backup.made'"_s); // yang sudah dipakai berjualan bukan cadangan lagi
+    Query(*m_db, u"DELETE FROM settings WHERE key = 'backup.made'"_s);
     m_settings = std::make_unique<Settings>(*m_db);
     m_auth = std::make_unique<AuthService>(*m_db, *m_clock, m_pinRounds);
     m_catalog = std::make_unique<CatalogService>(*m_db, *m_clock, *m_auth);
@@ -104,11 +104,10 @@ Result<void> AppContext::restore(const QString &file)
 {
     if (const auto usable = m_backup->inspect(file); !usable.ok())
         return usable.error();
-    m_scheduler->waitIdle(); // file yang sedang dicadangkan tidak bisa diganti
+    m_scheduler->waitIdle();
     closeServices();
     auto restored = m_backup->restore(file);
-    // Kalau file barunya dipegang program lain, pemulihan yang gagal bisa meninggalkannya terpasang. Data semula harus
-    // kembali dulu; selama belum bisa, tidak ada yang dibuka. Tanpa filenya, membuka berarti membuat toko kosong.
+    // kalau gagal, data semula harus balik dulu. jangan sampai kebuka toko kosong
     const bool present = (restored.ok() || m_backup->recoverInterrupted()) && QFile::exists(m_backup->databasePath());
     if (const auto opened = present ? openServices() : Result<void>(ErrorCode::DatabaseUnavailable); !opened.ok()) {
         user.reset();
@@ -117,7 +116,7 @@ Result<void> AppContext::restore(const QString &file)
     m_scheduler->databaseReopened();
     if (restored.ok()) {
         user.reset();
-        m_scheduler->run(); // cadangan hari ini masih berisi data yang baru saja diganti
+        m_scheduler->run();
     }
     return restored;
 }

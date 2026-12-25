@@ -127,7 +127,7 @@ QString debtText(const DebtEntry &entry)
         return MoneyText::tr("Retur %1").arg(number);
     case DebtKind::Refund:
         return MoneyText::tr("Cicilan dikembalikan");
-    case DebtKind::Correction: // yang menunjuk ke transaksi: barangnya kembali, jadi koreksinya dihitung lagi
+    case DebtKind::Correction:
         return entry.saleNumber ? MoneyText::tr("Koreksi %1 dihitung lagi").arg(number) : MoneyText::tr("Koreksi");
     }
     return {};

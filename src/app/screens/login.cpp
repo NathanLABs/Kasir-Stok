@@ -113,12 +113,12 @@ LoginScreen::LoginScreen(AppContext &context, QWidget *parent)
 
 void LoginScreen::resizeEvent(QResizeEvent *event)
 {
-    m_panel->setGeometry(0, 0, width() - 480, height()); // sampai ke bawah sudut bulat lembar putih
+    m_panel->setGeometry(0, 0, width() - 480, height());
     Screen::resizeEvent(event);
     fitPeople();
 }
 
-// Papan PIN selalu utuh. Kalau tidak muat, jaraknya dirapatkan dulu, lalu deretan namanya yang digulir.
+// papan PIN harus utuh, yang digulir daftar namanya
 void LoginScreen::fitPeople()
 {
     const int wanted = m_users->layout()->heightForWidth(kSheet - 2 * kSide);
@@ -185,7 +185,7 @@ void LoginScreen::updateLock()
     m_pad->setEnabled(wait == 0);
     if (wait > 0) {
         if (!wasLocked)
-            setFocus(); // bukan ke tombol berikutnya, supaya Enter tidak membuka Lupa PIN
+            setFocus();
         m_message->setText(errorText({ErrorCode::PinLocked, {waitText(wait)}}));
         m_tick.start();
     } else {

@@ -4,6 +4,6 @@ class QWidget;
 
 namespace ks {
 
-void showShortcuts(QWidget *parent); // daftar pintasan layar Kasir
+void showShortcuts(QWidget *parent);
 
 } // namespace ks

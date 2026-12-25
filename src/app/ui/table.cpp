@@ -104,7 +104,6 @@ public:
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
         if (chosen || index.row() == m_table->hoveredRow()) {
-            // Bulat hanya di ujung kiri dan kanan baris.
             QPainterPath path;
             path.addRoundedRect(QRectF(box).adjusted(first ? 0 : -kRound * 2, 0, last ? 0 : kRound * 2, 0), kRound, kRound);
             p->setClipRect(box);
@@ -129,7 +128,6 @@ private:
             const int width = qMin(room.width(), metrics.horizontalAdvance(cell.text) + 18);
             const QRect badge(align & Qt::AlignRight ? room.right() - width + 1 : room.left(), room.center().y() - 11, width, 24);
             p.setPen(Qt::NoPen);
-            // Di baris terpilih, lencana hijau muda hampir tidak terlihat, jadi alasnya putih.
             p.setBrush(chosen && cell.back == theme::color(Token::Good) ? theme::color(Token::White) : cell.back);
             p.drawRoundedRect(badge, 8, 8);
             p.setFont(font);
@@ -175,7 +173,7 @@ DataTable::DataTable(QWidget *parent) : QTableView(parent), m_model(new Model(th
     connect(selectionModel(), &QItemSelectionModel::currentRowChanged, this, [this](const QModelIndex &current) {
         if (!m_quiet && !m_chooser && current.isValid())
             emit picked(m_model->rows[current.row()].id);
-        viewport()->update(); // garis di bawah baris terpilih ikut berubah
+        viewport()->update();
     });
 }
 
@@ -212,7 +210,7 @@ void DataTable::handle(const std::function<void()> &byQt)
     m_handling = true;
     byQt();
     m_handling = false;
-    if (m_afterInput) // Qt memasang sorotan barisnya setelah sinyalnya, jadi pilihan pendengarnya dipasang lagi
+    if (m_afterInput)
         select(*m_afterInput);
 }
 
@@ -235,7 +233,7 @@ void DataTable::keyPressEvent(QKeyEvent *event)
 
 void DataTable::focusInEvent(QFocusEvent *event)
 {
-    // Qt menandai baris pertama begitu tabelnya dicapai dengan Tab. Itu bukan pilihan pengguna.
+    // Qt nandain baris pertama pas di-Tab, itu bukan pilihan orang
     const bool none = !currentIndex().isValid();
     m_quiet = true;
     QTableView::focusInEvent(event);
@@ -317,7 +315,7 @@ void DataTable::setHover(int row)
 void DataTable::mouseMoveEvent(QMouseEvent *event)
 {
     setHover(rowAt(event->position().toPoint().y()));
-    if (!event->buttons()) // menyeret mouse tidak mengganti pilihan
+    if (!event->buttons())
         QTableView::mouseMoveEvent(event);
 }
 
@@ -355,7 +353,7 @@ private:
 
 void steerWithArrows(QLineEdit *edit, DataTable *table)
 {
-    new Steering(edit, table); // milik isiannya
+    new Steering(edit, table);
 }
 
 TablePanel::TablePanel(QWidget *parent)

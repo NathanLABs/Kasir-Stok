@@ -57,7 +57,7 @@ void PeoplePage::refresh()
         m_people->setEnabled(false);
         for (auto *child : m_people->findChildren<QWidget *>())
             child->setObjectName({});
-        m_people->deleteLater(); // bisa dipanggil dari tombol di dalamnya
+        m_people->deleteLater();
     }
     m_people = new QWidget;
     auto *rows = new QVBoxLayout(m_people);

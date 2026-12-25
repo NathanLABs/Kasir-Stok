@@ -29,7 +29,7 @@ public:
         calendar->setMaximumDate(latest);
         calendar->setSelectedDate(current);
         calendar->setMinimumHeight(310);
-        QTextCharFormat plain; // hari Sabtu dan Minggu tidak merah: merah berarti batal di aplikasi ini
+        QTextCharFormat plain; // merah cuma buat yang batal
         plain.setForeground(theme::color(theme::Token::Ink));
         calendar->setWeekdayTextFormat(Qt::Saturday, plain);
         calendar->setWeekdayTextFormat(Qt::Sunday, plain);

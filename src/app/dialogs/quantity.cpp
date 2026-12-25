@@ -85,7 +85,7 @@ protected:
 
 private:
     const ItemUnit &unit() const { return m_item.units[m_units->current()]; }
-    bool measured() const { return m_item.kind != SellKind::Count && unit().isBase; } // timbangan atau takaran, bukan kemasan
+    bool measured() const { return m_item.kind != SellKind::Count && unit().isBase; }
 
     void fail(const QString &text)
     {

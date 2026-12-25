@@ -6,7 +6,6 @@
 
 namespace ks {
 
-// Pratinjau struk di atas kertas putih, seukuran aslinya di layar.
 class ReceiptView : public QWidget
 {
     Q_OBJECT

@@ -70,14 +70,14 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
             return;
         if (canLeave())
             m_form->edit(id);
-        m_list->table()->select(m_form->itemId()); // kembali ke barang semula kalau tidak jadi pindah
+        m_list->table()->select(m_form->itemId());
     });
     connect(m_form, &ItemForm::closeRequested, this, [this] {
         if (!canLeave())
             return;
         const auto before = m_form->isNew() ? m_list->table()->selected() : std::nullopt;
         if (before)
-            m_form->edit(*before); // barang yang dibuka sebelum menekan Tambah barang
+            m_form->edit(*before);
         else
             m_form->clear();
         m_list->table()->select(before);
@@ -85,13 +85,13 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
     });
     connect(m_form, &ItemForm::saved, this, [this](qint64 id, bool isNew) {
         open(id);
-        searchNext(); // scan berikutnya tidak masuk ke barcode barang ini
+        searchNext();
         toast(this, isNew ? tr("Barang disimpan. Isi stok awalnya lewat menu Stok.")
                           : tr("Barang disimpan. Harga di transaksi lama tidak ikut berubah."));
         emit stockChanged();
     });
     connect(m_form, &ItemForm::archiveRequested, this, [this] {
-        if (canLeave()) // perubahan yang sudah diketik tidak hilang diam-diam
+        if (canLeave())
             m_form->toggleArchive();
     });
     connect(m_form, &ItemForm::archiveChanged, this, [this] {
@@ -188,7 +188,7 @@ void ItemsScreen::open(qint64 id)
 {
     m_form->edit(id);
     fill();
-    if (m_list->table()->selected() != id) { // tersaring dari daftar
+    if (m_list->table()->selected() != id) {
         const QSignalBlocker quiet(m_search->edit());
         m_search->edit()->clear();
         const auto item = m_context.catalog().item(id);
@@ -204,7 +204,7 @@ void ItemsScreen::startNew(const QString &barcode)
 void ItemsScreen::searchNext()
 {
     m_search->edit()->setFocus();
-    m_search->edit()->selectAll(); // ketikan berikutnya menggantikan pencarian yang lama
+    m_search->edit()->selectAll();
 }
 
 bool ItemsScreen::isDirty() const

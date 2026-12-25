@@ -15,7 +15,6 @@ class Button;
 class EnamelPanel;
 class PinPad;
 
-// Memilih nama lalu memasukkan PIN.
 class LoginScreen : public Screen
 {
     Q_OBJECT
@@ -42,7 +41,7 @@ private:
     EnamelPanel *m_panel;
     QVBoxLayout *m_column;
     QWidget *m_users;
-    QScrollArea *m_people; // tempat m_users
+    QScrollArea *m_people;
     PinPad *m_pad;
     QLabel *m_message;
     QList<std::pair<User, Button *>> m_buttons;

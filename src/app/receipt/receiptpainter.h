@@ -9,8 +9,7 @@ class QPainter;
 
 namespace ks {
 
-// Menyusun dan menggambar struk. Pratinjau, printer, dan PDF memakai penggambar yang sama, jadi hasilnya sama.
-// Semua teks sudah disusun di konstruktor, sehingga paint() boleh dipanggil dari utas lain.
+// dipakai bareng pratinjau, printer, dan PDF
 class ReceiptPainter
 {
 public:
@@ -18,19 +17,17 @@ public:
 
     static int printableMm(int paperMm) { return paperMm >= 80 ? 72 : 48; }
 
-    QString title() const { return m_title; } // "Struk 0047", untuk nama pekerjaan cetak dan PDF
+    QString title() const { return m_title; }
     int paperMm() const { return m_paperMm; }
-    QStringList lines() const; // semua tulisannya, menurut urutan di kertas
-    QSizeF sizeMm() const { return {qreal(m_paperMm), m_height}; } // selebar kertasnya, setinggi isinya
+    QStringList lines() const;
+    QSizeF sizeMm() const { return {qreal(m_paperMm), m_height}; }
 
-    // Menggambar mulai dari pojok kiri atas kertas. Kalau penghalusan huruf dimatikan di painter, hasilnya
-    // hanya hitam dan putih.
     void paint(QPainter &painter, qreal dotsPerMm) const;
 
 private:
     struct Style
     {
-        int size; // 40 per milimeter
+        int size;
         int weight;
     };
     struct Text
@@ -61,8 +58,8 @@ private:
     void returned(const Receipt &receipt);
 
     int m_paperMm;
-    qreal m_left;  // tepi kiri area cetak
-    qreal m_width; // lebar area cetak
+    qreal m_left;
+    qreal m_width;
     qreal m_height = 0;
     QString m_title;
     QList<Text> m_texts;
@@ -72,7 +69,6 @@ private:
     QRectF m_logoBox;
 };
 
-// Satu halaman PDF sebesar struknya.
 Result<void> saveReceiptPdf(const Receipt &receipt, int paperMm, const QString &path);
 
 } // namespace ks

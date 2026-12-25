@@ -1,4 +1,3 @@
-# ksapp: semua layar. Dipisah dari main.cpp supaya bisa diuji.
 add_library(ksapp STATIC
   appcontext.h appcontext.cpp
   backupscheduler.h backupscheduler.cpp

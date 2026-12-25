@@ -10,7 +10,6 @@ namespace ks {
 class Button;
 class SettingsPage;
 
-// Daftar bagian di kiri dan isinya di kanan. Hanya untuk Pemilik.
 class SettingsScreen : public Screen
 {
     Q_OBJECT

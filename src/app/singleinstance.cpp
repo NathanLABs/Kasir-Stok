@@ -25,7 +25,7 @@ SingleInstance::SingleInstance(const QString &dataDir, QObject *parent) : QObjec
         auto *notifier = new QWinEventNotifier(m_event, this);
         connect(notifier, &QWinEventNotifier::activated, this, &SingleInstance::activated);
     } else {
-        AllowSetForegroundWindow(ASFW_ANY); // izinkan jendela pertama maju ke depan
+        AllowSetForegroundWindow(ASFW_ANY);
         SetEvent(m_event);
     }
 }

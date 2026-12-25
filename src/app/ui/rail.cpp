@@ -72,7 +72,6 @@ private:
     int m_badge = 0;
 };
 
-// Nama pengguna di kiri bawah; diklik untuk berganti pengguna.
 class RailUser : public QAbstractButton
 {
 public:
@@ -154,10 +153,9 @@ void Rail::setPages(const QList<Page> &pages)
         button->setObjectName(u"rail.%1"_s.arg(int(page)));
         connect(button, &QAbstractButton::clicked, this, [this, page] {
             for (const auto &[other, b] : m_buttons)
-                b->setChecked(b->isChecked() && other == page); // layar yang menentukan, lewat setCurrent
+                b->setChecked(b->isChecked() && other == page);
             emit picked(page);
         });
-        // Tutup kasir ada di bawah, di atas nama penggunanya.
         m_layout->insertWidget(page == Page::Shift ? m_layout->count() - 1 : int(m_buttons.size()), button);
         m_buttons << std::pair(page, button);
     }

@@ -5,8 +5,6 @@
 
 namespace ks {
 
-// Tulisan pembuka setiap aplikasi dibuka: aplikasinya gratis, dan siapa pembuatnya. Hilang sendiri, atau begitu ada
-// tombol yang ditekan. Ketikannya tetap sampai ke layar di belakangnya.
 class Welcome : public QWidget
 {
     Q_OBJECT

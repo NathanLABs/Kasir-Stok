@@ -6,12 +6,11 @@
 
 namespace ks {
 
-enum class Beep { Ok, Fail }; // satu nada tinggi pendek, atau dua nada turun
+enum class Beep { Ok, Fail };
 
-QByteArray beepWave(Beep beep); // berkas WAV di memori
-void playBeep(Beep beep);       // tidak menunggu bunyinya selesai
+QByteArray beepWave(Beep beep);
+void playBeep(Beep beep);
 
-// Mengganti pemutarnya. Tes memakainya supaya komputer tidak ikut berbunyi.
 void setBeepPlayer(std::function<void(Beep)> player);
 
 } // namespace ks

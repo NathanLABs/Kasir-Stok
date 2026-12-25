@@ -17,13 +17,12 @@ using theme::Token;
 namespace {
 
 constexpr int kGap = 12;
-constexpr int kTop = 12;   // ruang untuk lencana jumlah yang keluar dari kotak
+constexpr int kTop = 12;
 constexpr int kRight = 10;
 constexpr int kBottom = 4;
 constexpr int kNarrowest = 186;
 constexpr int kShortest = 112;
 
-// Paling banyak dua baris; sisanya diganti titik tiga. Mengembalikan tinggi yang terpakai.
 int drawName(QPainter &p, const QRect &box, const QString &text)
 {
     const auto font = theme::font(15, 700);
@@ -47,7 +46,7 @@ int drawName(QPainter &p, const QRect &box, const QString &text)
 
 RackView::RackView(QWidget *parent) : QAbstractScrollArea(parent)
 {
-    setFocusPolicy(Qt::TabFocus); // klik tidak memindahkan keyboard dari kolom cari
+    setFocusPolicy(Qt::TabFocus);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     viewport()->setMouseTracking(true);
     viewport()->setAutoFillBackground(false);
@@ -56,8 +55,7 @@ RackView::RackView(QWidget *parent) : QAbstractScrollArea(parent)
 
 int RackView::columns() const
 {
-    // Menurut lebar seluruhnya, bukan viewport: kalau tidak, penggulung mengurangi kolom, lalu kolom yang
-    // berkurang membuat penggulung tetap diperlukan.
+    // pakai lebar penuh. kalau viewport, scrollbar-nya muncul hilang terus
     return qMax(3, (width() - kRight + kGap) / (kNarrowest + kGap));
 }
 
@@ -236,7 +234,7 @@ void RackView::mousePressEvent(QMouseEvent *event)
 
 void RackView::mouseDoubleClickEvent(QMouseEvent *event)
 {
-    mousePressEvent(event); // klik cepat dua kali berarti dua barang
+    mousePressEvent(event);
 }
 
 void RackView::mouseReleaseEvent(QMouseEvent *event)

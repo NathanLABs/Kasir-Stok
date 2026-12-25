@@ -14,7 +14,7 @@ LanguagePage::LanguagePage(AppContext &context) : SettingsPage(context), m_choic
 {
     m_choice->setObjectName(u"language.choice"_s);
     m_choice->setMaximumWidth(420);
-    m_choice->setOptions({u"Bahasa Indonesia"_s, u"English"_s}); // nama bahasanya sendiri tidak diterjemahkan
+    m_choice->setOptions({u"Bahasa Indonesia"_s, u"English"_s});
     auto *note = makeLabel({}, "soft");
     note->setWordWrap(true);
     auto *page = new QVBoxLayout(this);

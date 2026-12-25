@@ -15,17 +15,15 @@ class SearchField;
 class Segmented;
 class TablePanel;
 
-// Transaksi per hari di kiri, dan struknya di kanan: cetak ulang, PDF, dan pembatalan.
 class HistoryScreen : public Screen
 {
     Q_OBJECT
 public:
     explicit HistoryScreen(AppContext &context, QWidget *parent = nullptr);
 
-    void refresh() override; // kembali ke hari ini
+    void refresh() override;
     void retranslate() override;
 
-    // Tempat menyimpan PDF. Bawaannya dialog Windows; tes menggantinya.
     void setPathChooser(std::function<QString(const QString &suggested)> chooser) { m_choosePath = std::move(chooser); }
 
 private:
@@ -43,12 +41,12 @@ private:
     void returnGoods();
     void explain();
     int paperMm() const;
-    QString printProblem() const; // kosong kalau printernya sudah dipilih
+    QString printProblem() const;
 
     AppContext &m_context;
     Day m_day = Day::Today;
     QDate m_other;
-    std::optional<Receipt> m_receipt; // yang sedang tampil
+    std::optional<Receipt> m_receipt;
     std::function<QString(const QString &)> m_choosePath;
 
     Button *m_today;

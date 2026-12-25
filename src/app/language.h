@@ -7,7 +7,6 @@
 
 namespace ks {
 
-// Bahasa aplikasi. Teks sumbernya Indonesia; bahasa Inggris dipasang sebagai terjemahan.
 class LanguageManager : public QObject
 {
     Q_OBJECT
@@ -15,15 +14,14 @@ public:
     explicit LanguageManager(QObject *parent = nullptr);
     ~LanguageManager() override;
 
-    static LanguageManager *instance(); // kosong kalau belum dibuat
-    void set(const QString &code); // "id" atau "en", langsung berlaku di semua layar yang terbuka
+    static LanguageManager *instance();
+    void set(const QString &code);
     QString code() const;
 
-    // Pilihan tersimpan, atau menurut bahasa Windows kalau belum pernah dipilih.
     static QString initial(const QString &saved, const QLocale &system);
 
 private:
-    // Menu klik kanan di isian berasal dari Qt, yang tidak punya terjemahan Indonesia.
+    // menu klik kanan bawaan Qt gak ada bahasa Indonesianya
     class QtTexts : public QTranslator
     {
     public:
@@ -35,11 +33,11 @@ private:
     QtTexts m_indonesian;
 };
 
-QString uiLanguage();                   // "id" atau "en"
+QString uiLanguage();
 QString uiDate(const QDate &date);      // "23 Desember 2026"
 QString uiShortDate(const QDate &date); // "23/12/2026"
-QString uiTime(const QDateTime &time);  // "14.07" atau "14:07"
-QString uiDayMonth(const QDate &date, const QDate &today); // "23 Des", atau "23 Des 2025" kalau tahunnya lain
-QString uiDaysAgo(const QDate &date, const QDate &today);  // "hari ini", "kemarin", "3 hari lalu", lalu tanggalnya
+QString uiTime(const QDateTime &time);  // "14.07"
+QString uiDayMonth(const QDate &date, const QDate &today); // "23 Des"
+QString uiDaysAgo(const QDate &date, const QDate &today);  // "hari ini", "kemarin", "3 hari lalu"
 
 } // namespace ks

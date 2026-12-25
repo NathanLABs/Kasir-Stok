@@ -12,26 +12,22 @@ class QLineEdit;
 
 namespace ks {
 
-// Membedakan scanner dari orang yang mengetik, hanya dari waktunya: scanner mengirim karakternya dalam 35 milidetik dan
-// menutupnya dengan Enter atau Tab. Scanner yang tersendat di tengah kode tetap satu scan. Tidak mengenal layar.
+// scanner ketahuan dari kecepatan ketiknya
 class ScanDetector
 {
 public:
     enum class Verdict {
-        Pass,    // ketikan biasa
-        Swallow, // tahan dulu, mungkin bagian dari scan
-        Scan     // selesai; isinya di code()
+        Pass,
+        Swallow,
+        Scan
     };
 
     Verdict key(QChar c, qint64 ms);
-    Verdict end(qint64 ms); // Enter atau Tab
+    Verdict end(qint64 ms);
     QString code() const { return m_code; }
 
-    // Karakter yang ditahan dan ternyata bukan scan, termasuk karakter pertamanya. Hanya diberikan sekali.
-    // Panggil setelah key() dan end(), dan setelah menunggu kPatienceMs.
     QString expire(qint64 ms);
 
-    // Benar kalau karakter terakhir memulai deretan baru: sebelumnya sudah diam lebih lama dari kPatienceMs.
     bool startsBurst() const { return m_burst.size() == 1; }
 
     static constexpr int kFastMs = 35;
@@ -41,25 +37,22 @@ public:
 private:
     bool within(qint64 ms, int limit) const { return ms >= m_last && ms - m_last <= limit; }
 
-    QString m_series; // yang cepat berturut-turut
-    QString m_burst;  // semuanya sejak terakhir diam; berisi seluruh kodenya kalau ternyata scan
-    qsizetype m_longest = 0; // deretan cepat terpanjang di dalamnya
+    QString m_series;
+    QString m_burst;
+    qsizetype m_longest = 0;
     QString m_rejected;
     QString m_code;
     qint64 m_last = 0;
     bool m_justScanned = false;
 };
 
-// Mengubah ketikan scanner menjadi satu sinyal, di jendela mana pun kursornya berada. Isian yang sedang aktif
-// tidak ikut terisi, dan Enter dari scanner tidak menekan tombol apa pun.
 class ScannerFilter : public QObject
 {
     Q_OBJECT
 public:
     explicit ScannerFilter(QObject *parent = nullptr);
 
-    void setActive(bool active); // tidak aktif: scanner mengetik seperti keyboard biasa
-    // Isian yang menerima huruf yang diketik selagi kursornya di tombol. Boleh kosong.
+    void setActive(bool active);
     void setTypingTarget(std::function<QLineEdit *()> target) { m_target = std::move(target); }
 
 signals:
@@ -69,7 +62,7 @@ protected:
     bool eventFilter(QObject *object, QEvent *event) override;
 
 private:
-    struct Before // isian sebelum karakter pertama
+    struct Before
     {
         QPointer<QLineEdit> edit;
         QString text;
@@ -78,7 +71,7 @@ private:
         int selectionLength = 0;
     };
 
-    bool handle(QKeyEvent *event); // true: tidak diteruskan ke isian
+    bool handle(QKeyEvent *event);
     void remember();
     void restore(const std::optional<Before> &before);
     void giveBack(const QString &typed);
@@ -88,7 +81,7 @@ private:
     QTimer m_patience;
     std::function<QLineEdit *()> m_target;
     std::optional<Before> m_before;
-    std::optional<Before> m_start; // sebelum karakter pertama deretannya
+    std::optional<Before> m_start;
     bool m_active = false;
 };
 

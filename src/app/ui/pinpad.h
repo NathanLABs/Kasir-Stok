@@ -8,7 +8,6 @@ namespace ks {
 
 class Button;
 
-// Papan angka untuk PIN. Menerima klik dan keyboard, dan tidak pernah menampilkan angkanya.
 class PinPad : public QWidget
 {
     Q_OBJECT
@@ -22,7 +21,7 @@ public:
 signals:
     void submitted(const QString &pin);
     void edited();
-    void scanned(); // yang mengetik ternyata scanner; angkanya dibuang dan tidak dihitung sebagai PIN
+    void scanned(); // ternyata scanner, angkanya dibuang
 
 protected:
     bool event(QEvent *event) override;

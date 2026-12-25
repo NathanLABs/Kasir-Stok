@@ -18,7 +18,7 @@ QtMessageHandler g_previous = nullptr;
 
 void rotate()
 {
-    const QString base = g_file.fileName().chopped(4); // tanpa ".log"
+    const QString base = g_file.fileName().chopped(4);
     g_file.close();
     QFile::remove(base + u".2.log"_s);
     QFile::rename(base + u".1.log"_s, base + u".2.log"_s);
@@ -53,7 +53,7 @@ Logging::Logging(const QString &dataDir, qint64 maxBytes)
         const QMutexLocker lock(&g_mutex);
         g_limit = maxBytes;
         g_file.setFileName(folder.filePath(u"kasirstok.log"_s));
-        (void)g_file.open(QIODevice::WriteOnly | QIODevice::Append); // tanpa log, aplikasi tetap berjalan
+        (void)g_file.open(QIODevice::WriteOnly | QIODevice::Append);
     }
     g_previous = qInstallMessageHandler(handler);
 }

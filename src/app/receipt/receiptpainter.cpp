@@ -19,12 +19,12 @@ namespace ks {
 
 namespace {
 
-constexpr qreal kUnits = 40; // ukuran huruf disusun dalam 1/40 milimeter
+constexpr qreal kUnits = 40; // 1/40 mm
 constexpr qreal kLine = 1.36;
-constexpr qreal kSafety = 0.97; // huruf di printer dibulatkan ke titik, jadi bisa sedikit lebih lebar dari hitungan
+constexpr qreal kSafety = 0.97;
 constexpr qreal kTop = 3;
 constexpr qreal kBottom = 5;
-constexpr qreal kGap = 1.7;      // di atas dan di bawah garis
+constexpr qreal kGap = 1.7;
 constexpr qreal kColumnGap = 1.6;
 
 struct ReceiptText
@@ -39,9 +39,8 @@ QFont designFont(int size, int weight)
     return font;
 }
 
-constexpr int kInk = 245; // lebih terang dari ini dianggap kertas kosong
+constexpr int kInk = 245;
 
-// Logo di atas kertas putih, tanpa pinggirnya yang kosong. Tidak ada isinya kalau tidak ada yang bisa dicetak.
 QImage trimmed(const QImage &logo)
 {
     QImage page(logo.size(), QImage::Format_RGB32);
@@ -61,8 +60,7 @@ QImage trimmed(const QImage &logo)
     return ink.isEmpty() ? QImage() : page.copy(ink);
 }
 
-// Logo menjadi titik hitam dan putih sebesar titik printer. Seperlima bagian yang paling gelap dijadikan hitam
-// penuh, supaya logo satu warna tercetak pekat dan bukan bintik abu-abu.
+// yang paling gelap dibuat hitam penuh, biar logonya gak bintik-bintik
 QImage blackAndWhite(const QImage &logo, const QSize &size)
 {
     auto gray = logo.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_Grayscale8);
@@ -212,8 +210,6 @@ void ReceiptPainter::centered(const QString &text, const Style &style)
     }
 }
 
-// Tulisan di kiri dan di kanan pada baris yang sama. Yang kiri dibungkus kalau panjang; yang kanan turun ke
-// barisnya sendiri kalau ruang untuk yang kiri tinggal sedikit.
 void ReceiptPainter::pair(const QString &left, const QString &right, const Style &style)
 {
     const auto rightStyle = shrinkToFit(right, style, m_width);
@@ -271,7 +267,6 @@ void ReceiptPainter::items(const QList<ReceiptLine> &lines)
     const auto quantity = [](const ReceiptLine &line) {
         return u"%1 %2 \u00d7 %3"_s.arg(formatQty(line.qty), line.unit, formatRupiah(line.unitPrice));
     };
-    // Kertas lebar cukup untuk nama, banyaknya, dan harga dalam satu baris, kecuali angkanya sangat besar.
     qreal quantityWidth = 0, amountWidth = 0;
     for (const auto &line : lines) {
         quantityWidth = qMax(quantityWidth, widthOf(quantity(line), kNormal));

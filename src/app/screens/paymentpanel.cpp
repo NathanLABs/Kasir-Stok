@@ -21,11 +21,10 @@ namespace ks {
 using theme::Token;
 
 namespace {
-constexpr int kReadChangeMs = 600; // kembalian tidak boleh hilang karena Enter atau klik yang tertekan dua kali
-constexpr int kScannerPauseMs = 300; // Enter secepat ini setelah angka berasal dari scanner, bukan dari orang
+constexpr int kReadChangeMs = 600; // biar kembaliannya gak langsung ketutup
+constexpr int kScannerPauseMs = 300; // secepat ini pasti dari scanner
 }
 
-// Gambar yang mengisi ruangnya tanpa berubah bentuk.
 class Picture : public QLabel
 {
     Q_OBJECT
@@ -139,7 +138,7 @@ QWidget *PaymentPanel::buildPayPage()
 
     connect(m_back, &QPushButton::clicked, this, &PaymentPanel::back);
     connect(m_method, &Segmented::changed, this, &PaymentPanel::sync);
-    connect(m_method, &Segmented::clicked, this, [this] { // yang memakai tombol panah tetap di deretannya
+    connect(m_method, &Segmented::clicked, this, [this] {
         focusInput();
         if (method() == PayMethod::Debt && !m_customer)
             askCustomer();
@@ -178,7 +177,7 @@ QWidget *PaymentPanel::buildCash()
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         connect(button, &QPushButton::clicked, this, [this, i] {
             if (i == 0)
-                m_received->clear(); // kosong berarti uang pas
+                m_received->clear(); // kosong = uang pas
             else
                 m_received->setValue(parseRupiah(m_quick[i]->label()).value_or(0));
             focusInput();
@@ -241,7 +240,7 @@ QWidget *PaymentPanel::buildCredit()
     auto *customer = makePanel("quiet");
     m_customerName = makeLabel({}, "strong");
     m_customerName->setWordWrap(true);
-    m_customerName->setMinimumWidth(1); // tombolnya tetap di tempatnya
+    m_customerName->setMinimumWidth(1);
     m_customerDebt = makeLabel({}, "note");
     m_customerDebt->setWordWrap(true);
     m_customerButton = new Button({}, nullptr, Button::Kind::White);
@@ -326,7 +325,7 @@ QWidget *PaymentPanel::buildDonePage()
     layout->addStretch();
     connect(m_reprint, &QPushButton::clicked, this, [this] {
         printReceipt();
-        ignoreSecondClick(); // klik dua kali bukan dua struk
+        ignoreSecondClick();
     });
     connect(&m_context.printer(), &ReceiptPrinter::finished, this, [this](qint64 id, const std::optional<Error> &error) {
         if (id != saleId() || !m_context.isOpen())
@@ -414,7 +413,7 @@ void PaymentPanel::askCustomer()
 {
     if (auto chosen = pickCustomer(this, m_context)) {
         m_customer = std::move(chosen);
-        m_pickedSince.start(); // Enter yang tertekan dua kali di dialognya tidak boleh menyimpan kasbon
+        m_pickedSince.start();
     }
     sync();
     focusInput();
@@ -471,7 +470,7 @@ void PaymentPanel::focusInput()
     m_stray = false;
     if (method() == PayMethod::Cash) {
         m_received->setFocus();
-        m_received->selectAll(); // angka yang diketik berikutnya langsung menggantikan
+        m_received->selectAll();
     } else if (method() == PayMethod::Debt) {
         if (m_customer) {
             m_down->setFocus();
@@ -490,7 +489,7 @@ void PaymentPanel::finish()
         return;
     if (!m_finish->isEnabled()) {
         if (method() == PayMethod::Cash && looksMistyped(m_due, m_received->value()))
-            focusInput(); // ketikan berikutnya menggantikan angka yang salah
+            focusInput();
         return;
     }
     m_busy = true;
@@ -539,17 +538,16 @@ void PaymentPanel::finish()
     focusInput();
 }
 
-// Kasir bisa lupa bahwa pembayarannya masih terbuka, lalu mengetik nama barang dan Enter seperti biasa. Scanner yang
-// terlalu lambat untuk dikenali juga sampai ke sini sebagai ketikan. Enter yang seperti itu bukan persetujuan.
+// kasir suka lupa layar bayarnya masih kebuka
 bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
 {
     const bool pressed = event->type() == QEvent::KeyPress;
     if ((object == m_finish || object == m_new) && (pressed || event->type() == QEvent::KeyRelease)
         && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Space)
-        return true; // spasi di tengah nama barang yang sedang diketik tidak menekan tombolnya; Enter tetap bisa
+        return true;
     if ((object == m_new || object == m_reprint) && pressed) {
         const auto text = static_cast<QKeyEvent *>(event)->text();
-        if (text.size() == 1 && text[0].isLetterOrNumber()) { // kasir sudah mengetik barang pembeli berikutnya
+        if (text.size() == 1 && text[0].isLetterOrNumber()) {
             emit typed(text);
             return true;
         }
@@ -559,22 +557,22 @@ bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
         const bool shortcut = key->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
         const auto typed = key->text().size() == 1 && !shortcut ? key->text()[0] : QChar();
         if (typed.isLetterOrNumber()) {
-            m_stray = typed.isLetter() || object == m_finish; // di isian uang, angka memang ditunggu
+            m_stray = typed.isLetter() || object == m_finish;
             if (m_stray)
                 m_typed.start();
             else
                 m_typed.invalidate();
         } else if (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) {
             if (key->isAutoRepeat() || (m_pickedSince.isValid() && !m_pickedSince.hasExpired(kReadChangeMs)))
-                return true; // Enter yang masih tertekan, atau tertekan dua kali di dialog sebelumnya, bukan persetujuan
+                return true;
             if (m_stray) {
-                m_stray = false; // Enter berikutnya disengaja
+                m_stray = false;
                 m_typed.start();
                 toast(this, tr("Pembayarannya belum selesai. Untuk menambah barang, tekan Esc dulu."));
                 return true;
             }
             if (m_typed.isValid() && !m_typed.hasExpired(kScannerPauseMs))
-                return true; // akhiran kedua dari scanner yang sama
+                return true;
         }
     }
     return QFrame::eventFilter(object, event);
@@ -590,7 +588,7 @@ void PaymentPanel::showDone(const SaleResult &result)
     m_doneLabel->setWordWrap(onCredit);
     m_doneChange->setText(formatRupiah(onCredit ? result.debt : result.change, true));
     m_doneText->setText((paid == PayMethod::Qris ? tr("QRIS %1 diterima") : tr("Transfer %1 diterima")).arg(formatRupiah(result.total, true)));
-    const bool number = paid == PayMethod::Cash || onCredit; // selain itu cukup kalimatnya
+    const bool number = paid == PayMethod::Cash || onCredit;
     m_doneLabel->setVisible(number);
     m_doneChange->setVisible(number);
     m_doneText->setVisible(!number);

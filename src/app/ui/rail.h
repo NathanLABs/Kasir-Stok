@@ -10,7 +10,6 @@ enum class Page { Cashier, History, Debts, Items, Stock, Reports, Settings, Shif
 
 class RailButton;
 
-// Menu kiri dengan pola enamel blirik. Hanya menampilkan halaman yang boleh dibuka pengguna.
 class Rail : public QWidget
 {
     Q_OBJECT
@@ -19,7 +18,7 @@ public:
 
     void setPages(const QList<Page> &pages);
     void setCurrent(Page page);
-    void setBadge(Page page, int count); // 0: tanpa angka
+    void setBadge(Page page, int count);
     int badge(Page page) const;
     void setUser(const QString &name, const QString &role);
     QStringList labels() const;

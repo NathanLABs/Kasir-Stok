@@ -8,30 +8,29 @@
 
 class QApplication;
 
-// Warna, huruf, dan gambar dari mockup "Rak barang".
 namespace ks::theme {
 
 enum class Token {
-    Green,       // warna utama
-    GreenDark,   // tombol utama saat disorot
-    Ink,         // tulisan
-    Soft,        // tulisan sekunder
-    Background,  // area kerja dan tombol biasa
-    Hover,       // tombol biasa saat disorot
+    Green,
+    GreenDark,
+    Ink,
+    Soft,
+    Background,
+    Hover,
     White,
-    Line,        // garis antarbaris
-    Border,      // garis kotak isian
-    Placeholder, // contoh isian
-    Halo,        // lingkar kotak isian yang aktif
-    Focus,       // tanda fokus keyboard
-    Selected,    // baris terpilih
+    Line,
+    Border,
+    Placeholder,
+    Halo,
+    Focus,
+    Selected,
     Red,
     RedDark,
-    Low,         // lencana stok menipis
-    Good,        // kembalian, lunas
+    Low,
+    Good,
     GoodText,
-    Warn,        // uang kurang, struk gagal
-    Tint,        // lembar struk
+    Warn,
+    Tint,
     DisabledBack,
     DisabledText,
     GoDisabledBack,
@@ -41,7 +40,6 @@ enum class Token {
 QColor color(Token token);
 QColor categoryColor(int index); // 0 sampai 7
 
-// Pasangan warna yang benar-benar dipakai, untuk diperiksa kontrasnya.
 struct Pair
 {
     QColor front;
@@ -52,8 +50,8 @@ struct Pair
 QList<Pair> pairs();
 
 QFont font(int pixels, int weight = QFont::Normal);
-QFont numberFont(int pixels, int weight = QFont::Normal); // semua angka sama lebar, untuk kolom
-QPixmap blirik(qreal ratio);                              // pola enamel 150x150 untuk menu kiri
+QFont numberFont(int pixels, int weight = QFont::Normal);
+QPixmap blirik(qreal ratio);
 
 enum class Icon { Cart, Receipt, Notebook, Box, Shelf, Chart, Sliders, Drawer, Scan, Search, Lock, Close };
 QPixmap icon(Icon icon, const QColor &color, int size, qreal ratio);

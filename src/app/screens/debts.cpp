@@ -20,7 +20,7 @@ using namespace Qt::StringLiterals;
 namespace ks {
 
 namespace {
-constexpr int kEntries = 200; // yang lebih lama jarang dicari, dan membuat layarnya lambat
+constexpr int kEntries = 200;
 }
 
 DebtsScreen::DebtsScreen(AppContext &context, QWidget *parent)

@@ -10,7 +10,6 @@ class Button;
 class Field;
 class ImagePicker;
 
-// Nama, alamat, dan gambar yang tampil di struk dan pembayaran QRIS.
 class ShopPage : public SettingsPage
 {
     Q_OBJECT

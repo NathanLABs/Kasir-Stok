@@ -17,7 +17,6 @@ namespace ks {
 
 class BackupScheduler;
 
-// Isian pengaturan awal.
 struct NewShop
 {
     ShopInfo info;
@@ -26,31 +25,27 @@ struct NewShop
     QString ownerName;
     QString ownerPin;
     QString recoveryCode;
-    QString cashierName; // kosong: belum ada kasir
+    QString cashierName;
     QString cashierPin;
     ReceiptSettings receipt;
     QString language;
     QStringList categories;
 };
 
-// Semua layanan untuk satu toko yang sedang terbuka.
 class AppContext
 {
 public:
     ~AppContext();
-    static QString defaultDataDir(); // %LOCALAPPDATA%\KasirStok, atau KASIRSTOK_DATA_DIR
+    static QString defaultDataDir(); // %LOCALAPPDATA%/KasirStok, atau KASIRSTOK_DATA_DIR
 
     static Result<std::unique_ptr<AppContext>> open(const QString &dataDir, std::unique_ptr<Clock> clock = nullptr,
                                                     int pinRounds = 600'000);
 
-    // Simpan semua isian pengaturan awal sekaligus, atau tidak sama sekali. Mengembalikan Pemiliknya.
     Result<User> createShop(const NewShop &shop);
 
-    // Ganti seluruh data dengan isi cadangan. Kalau berhasil, semua orang harus masuk lagi memakai PIN
-    // di cadangan itu; kalau gagal, data semula tetap terbuka.
     Result<void> restore(const QString &file);
 
-    // Salah kalau datanya tidak bisa dibuka lagi setelah pemulihan gagal. Aplikasinya harus ditutup.
+    // false = datanya gak bisa dibuka lagi, aplikasinya harus ditutup
     bool isOpen() const { return m_db != nullptr; }
 
     const QString &dataDir() const { return m_dataDir; }
@@ -70,7 +65,7 @@ public:
     ReceiptPrinter &printer() { return m_printer; }
     BackupScheduler &scheduler() { return *m_scheduler; }
 
-    std::optional<User> user; // yang sedang masuk
+    std::optional<User> user;
     Actor actor(std::optional<qint64> approvedBy = {}) const { return {user ? user->id : 0, approvedBy}; }
     bool isOwner() const { return user && user->role == Role::Owner; }
 
@@ -96,7 +91,7 @@ private:
     std::unique_ptr<ReturnService> m_returns;
     std::unique_ptr<ReportService> m_reports;
     ReceiptPrinter m_printer;
-    std::unique_ptr<BackupScheduler> m_scheduler; // selesai lebih dulu dari yang lain
+    std::unique_ptr<BackupScheduler> m_scheduler;
 };
 
 } // namespace ks

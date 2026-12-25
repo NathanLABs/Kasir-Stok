@@ -21,7 +21,6 @@ struct Startup
     Q_DECLARE_TR_FUNCTIONS(Startup)
 };
 
-// Lokasi cadangan yang dipilih, atau kosong untuk menutup aplikasi.
 QString askBackup(BackupService &backup, QWidget *parent, const QString &problem)
 {
     Dialog dialog(parent, Startup::tr("Data toko rusak"));
@@ -44,7 +43,7 @@ QString askBackup(BackupService &backup, QWidget *parent, const QString &problem
 
 enum class Missing { Restore, StartNew, Close };
 
-// Belum ada toko di datanya, padahal cadangannya ada: file datanya terhapus, bukan toko baru.
+// data kosong tapi cadangan ada = filenya kehapus
 Missing askMissing(const BackupInfo &healthy, QWidget *parent, const QString &problem)
 {
     Dialog dialog(parent, Startup::tr("Data toko tidak ditemukan"));
@@ -116,10 +115,9 @@ std::unique_ptr<AppContext> openWithRecovery(const QString &dataDir, QWidget *pa
 
 void backupWhenQuitting(AppContext &context, SingleInstance &instance, QWidget &window)
 {
-    // Bukan setelah exec(): waktu Windows dimatikan, prosesnya dihentikan begitu aboutToQuit selesai ditangani.
+    // jangan taruh setelah exec(), gak kejalan pas Windows dimatikan
     QObject::connect(qApp, &QCoreApplication::aboutToQuit, &window, [&] {
-        instance.release(); // aplikasinya sudah boleh dibuka lagi selagi cadangan terakhir ditulis
-        // Kalau lama, misalnya karena flashdisknya lambat, Windows menunggu dan menampilkan alasan ini.
+        instance.release();
         const auto handle = reinterpret_cast<HWND>(window.internalWinId());
         const auto reason = Startup::tr("Sedang mencadangkan data toko");
         ShutdownBlockReasonCreate(handle, reinterpret_cast<const wchar_t *>(reason.utf16()));

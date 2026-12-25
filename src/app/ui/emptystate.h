@@ -8,14 +8,13 @@ namespace ks {
 
 class Button;
 
-// Pengganti daftar yang masih kosong: keadaannya, lalu apa yang bisa dilakukan.
 class EmptyState : public QWidget
 {
     Q_OBJECT
 public:
     explicit EmptyState(QWidget *parent = nullptr);
 
-    void setContent(const QString &title, const QString &text, const QString &action = {}); // action kosong: tanpa tombol
+    void setContent(const QString &title, const QString &text, const QString &action = {});
 
 signals:
     void actionClicked();

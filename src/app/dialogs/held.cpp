@@ -51,7 +51,7 @@ private:
             texts->setSpacing(0);
             auto *title = makeLabel(name, "strong");
             title->setWordWrap(true);
-            title->setMinimumWidth(1); // tombolnya tetap di tempatnya
+            title->setMinimumWidth(1);
             texts->addWidget(title);
             texts->addWidget(makeLabel(tr("%1, %2 barang, %3").arg(uiTime(held[i].at), QString::number(cart.lines.size()),
                                                                  formatRupiah(m_context.sales().price(cart).total, true)),

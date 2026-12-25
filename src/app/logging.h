@@ -4,8 +4,7 @@
 
 namespace ks {
 
-// Tulis pesan ke log/kasirstok.log di folder data. Paling banyak tiga file, masing-masing berukuran terbatas.
-// PIN dan nama pelanggan tidak pernah ditulis ke log.
+// maksimal 3 file. jangan catat PIN atau nama pelanggan
 class Logging
 {
 public:

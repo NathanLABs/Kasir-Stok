@@ -33,7 +33,6 @@ QStringList loadedModules()
     return names;
 }
 
-// Satu hari jualan yang sangat pendek. Kosong kalau semuanya berhasil.
 QString trySelling(AppContext &context, const QDir &folder)
 {
     NewShop shop;
@@ -90,7 +89,7 @@ int runSmoke(const QString &dataDir)
 {
     const QDir folder(dataDir);
     if (qEnvironmentVariableIsEmpty("KASIRSTOK_DATA_DIR") || !folder.isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot))
-        return 2; // jangan pernah memakai data toko
+        return 2; // jangan pakai data toko asli
     QDir().mkpath(dataDir);
     auto context = AppContext::open(dataDir);
     if (!context.ok())

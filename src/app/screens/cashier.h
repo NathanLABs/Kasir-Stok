@@ -14,7 +14,6 @@ class PaymentPanel;
 class RackView;
 class SearchField;
 
-// Layar jualan: rak di tengah, keranjang di kanan.
 class CashierScreen : public Screen
 {
     Q_OBJECT
@@ -24,33 +23,32 @@ public:
     void refresh() override;
     void retranslate() override;
     bool acceptsScan() const override { return true; }
-    void scan(const QString &code) override; // berbunyi kalau berhasil maupun gagal
-    QLineEdit *typingTarget() const override; // kolom cari, selagi kembaliannya tampil
+    void scan(const QString &code) override;
+    QLineEdit *typingTarget() const override;
 
-    // Tambah satu barang seperti hasil klik atau scan. Timbangan menanyakan beratnya, barang habis menawarkan tambah stok.
-    // false: keranjangnya tidak berubah.
+    // false = keranjangnya gak berubah
     bool addUnit(qint64 itemId, qint64 unitId);
     void setCart(const Cart &cart);
-    void forgetCart(); // seluruh datanya baru saja diganti; keranjang berikutnya dibaca dari data yang baru
+    void forgetCart();
     const Cart &cart() const { return m_cart; }
-    bool showsSale(qint64 saleId) const; // hasil transaksi ini sedang tampil, termasuk keadaan struknya
+    bool showsSale(qint64 saleId) const;
 
 signals:
-    void addItemRequested(const QString &barcode); // Pemilik ingin mendaftarkan barcode yang belum dikenal
+    void addItemRequested(const QString &barcode);
 
 protected:
     bool eventFilter(QObject *object, QEvent *event) override;
 
 private:
     void addShortcuts();
-    bool paying() const; // lembar pembayaran terbuka dan belum tersimpan
-    bool searchingUnknown() const; // kolom cari masih berisi barcode yang tidak dikenal itu
+    bool paying() const;
+    bool searchingUnknown() const;
     void showRack();
     void explainEmptyRack(const QString &searched);
     void rebuildCategories();
     void searchEntered();
-    void searchUsed(); // barangnya sudah diambil dari hasil pencarian
-    bool change(const Cart &candidate, qint64 itemId, int highlight); // salah dan ada pesan kalau stoknya kurang
+    void searchUsed();
+    bool change(const Cart &candidate, qint64 itemId, int highlight);
     void apply(const Cart &cart, int highlight);
     void step(int line, int direction);
     void editLine(int line);
@@ -59,22 +57,22 @@ private:
     void hold();
     void openHeld();
     void openPayment();
-    void showCart(); // tutup lembar pembayaran
+    void showCart();
 
     AppContext &m_context;
     Cart m_cart;
     PricedCart m_priced;
     int m_highlight = -1;
-    bool m_unsaved = false; // simpanan terakhir gagal, misalnya karena disk penuh
-    bool m_searchUsed = false; // Enter berikutnya mengosongkan pencarian, tidak menambah barang
-    QString m_usedSearch;      // pencarian yang barangnya terakhir diambil
-    std::optional<qint64> m_category; // kosong: sering dibeli
-    QList<qint64> m_frequent;         // dihitung waktu layarnya dibuka, supaya kotaknya tidak berpindah selama jualan
-    QString m_unknownBarcode; // scan terakhir yang tidak dikenal
+    bool m_unsaved = false;
+    bool m_searchUsed = false;
+    QString m_usedSearch;
+    std::optional<qint64> m_category;
+    QList<qint64> m_frequent;
+    QString m_unknownBarcode;
     SearchField *m_search;
     QWidget *m_chips;
     QList<std::pair<std::optional<qint64>, Button *>> m_categoryButtons;
-    QStackedWidget *m_shelf; // rak, atau penjelasan kalau kosong
+    QStackedWidget *m_shelf;
     RackView *m_rack;
     EmptyState *m_empty;
     CartPanel *m_panel;

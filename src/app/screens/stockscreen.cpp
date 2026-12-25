@@ -33,7 +33,6 @@ QString change(const StockMove &move)
     return (move.qty > 0 ? u"+"_s : u"\u2212"_s) + amount(qAbs(move.qty), move.unitName);
 }
 
-// Hari ini cukup jamnya, tahun ini tanpa tahunnya.
 QString whenText(const QDateTime &at, const QDate &today)
 {
     if (at.date() == today)
@@ -83,7 +82,7 @@ StockScreen::StockScreen(AppContext &context, QWidget *parent)
     connect(m_search->edit(), &QLineEdit::returnPressed, this, &StockScreen::searchEntered);
     connect(m_choices->table(), &DataTable::picked, this, [this](qint64 id) {
         choose(id);
-        m_choices->table()->select({}); // kalau tidak jadi pindah, barangnya tidak tampak terpilih dan bisa diklik lagi
+        m_choices->table()->select({});
     });
     connect(m_history->table()->verticalScrollBar(), &QScrollBar::valueChanged, this, [this](int value) {
         if (m_more && value == m_history->table()->verticalScrollBar()->maximum())
@@ -210,7 +209,7 @@ QWidget *StockScreen::buildCorrect()
     auto *form = new QWidget;
     m_actual = new QtyEdit;
     m_actual->setObjectName(u"stock.actual"_s);
-    m_actual->setZeroAllowed(true); // semuanya habis, rusak, atau hilang
+    m_actual->setZeroAllowed(true);
     m_actual->setProperty("size", "large");
     m_actualField = new Field({}, m_actual);
     m_unitCost = new MoneyEdit;
@@ -443,7 +442,7 @@ void StockScreen::sync()
     QString effect, warning;
     if (m_item) {
         const auto &base = m_item->base().name;
-        m_qty->setKind(unit().isBase ? m_item->kind : SellKind::Count); // kemasan selalu utuh
+        m_qty->setKind(unit().isBase ? m_item->kind : SellKind::Count);
         m_costMode->setOptions({tr("Semuanya"), tr("Per %1").arg(unit().name)});
         m_actualField->setLabel(tr("Jumlah sebenarnya di rak (%1)").arg(base));
         m_unitCostField->setLabel(tr("Harga modal per %1").arg(base));
@@ -521,7 +520,6 @@ bool StockScreen::receive()
     const auto cost = totalCost();
     if (!cost)
         return refuse(m_cost, {ErrorCode::CostRequired});
-    // Isian yang salah dijelaskan oleh receive(); yang benar tetapi janggal ditanyakan dulu.
     if (m_context.stock().previewReceive(m_item->id, unit().id, *qty, *cost)
         && !confirmCost(this, *m_item, mulDivRound(*cost, 1000, mulDivRound(*qty, unit().factor, 1000))))
         return askAgain(m_cost);

@@ -140,7 +140,7 @@ void BackupPage::copyTo()
     const auto folder = m_chooseFolder();
     if (folder.isEmpty())
         return;
-    m_context.scheduler().copyTo(folder); // di belakang layar, karena flashdisk bisa lambat
+    m_context.scheduler().copyTo(folder); // di thread lain, flashdisk suka lambat
     refresh();
 }
 
@@ -154,13 +154,13 @@ void BackupPage::pickFolder()
         toast(this, errorText(saved.error()));
         return;
     }
-    backUpNow(); // langsung dicoba, supaya folder yang salah ketahuan sekarang
+    backUpNow();
 }
 
 void BackupPage::dropFolder()
 {
     (void)m_context.settings().setBackup({});
-    m_context.scheduler().run(); // peringatan tentang folder itu ikut hilang
+    m_context.scheduler().run();
     refresh();
 }
 

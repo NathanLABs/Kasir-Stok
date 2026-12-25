@@ -85,14 +85,13 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     inside->setContentsMargins(0, 0, 0, 0);
     inside->addWidget(holder, 1);
     inside->addStretch();
-    // Panel hijau melebar ke bawah lembar putih, supaya sudut bulatnya bersih.
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addSpacing(330);
     layout->addWidget(sheet, 1);
 
-    // 1. Bahasa. Kedua judulnya sengaja tidak diterjemahkan.
+    // 1. bahasa
     auto *page = addPage([] { return u"Pilih bahasa / Choose a language"_s; }, {});
     for (const auto &[code, name] : {std::pair{u"id"_s, u"Bahasa Indonesia"_s}, std::pair{u"en"_s, u"English"_s}}) {
         auto *choice = new ChoiceButton(name, {}, this);
@@ -106,7 +105,7 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     }
     page->addStretch();
 
-    // 2. Toko baru atau pulihkan
+    // 2. toko baru atau pulihkan
     page = addPage([this] { return tr("Mulai dari mana?"); }, {});
     auto *fresh = new ChoiceButton({}, {}, this);
     fresh->setObjectName(u"setup.new"_s);
@@ -122,7 +121,6 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     page->addWidget(restore);
     page->addStretch();
 
-    // Pulihkan
     page = addPage([this] { return tr("Pulihkan dari cadangan"); },
                    [this] { return tr("Pilih file cadangan Kasir Stok, misalnya dari flashdisk."); });
     auto *browse = new Button({}, this);
@@ -138,7 +136,7 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     page->addWidget(m_summary);
     page->addStretch();
 
-    // 3. Info toko
+    // 3. info toko
     page = addPage([this] { return tr("Info toko"); }, [this] { return tr("Tampil di bagian atas struk. Bisa diubah nanti."); });
     m_shopName = textField(u"setup.shopName"_s, longest::kShopName);
     m_address = textField(u"setup.address"_s, longest::kAddress);
@@ -179,7 +177,7 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     page->addWidget(m_codeView);
     page->addStretch();
 
-    // 5. Kasir pertama
+    // 5. kasir
     page = addPage([this] { return tr("Kasir pertama"); },
                    [this] { return tr("Kasir hanya bisa berjualan. Kalau kamu berjualan sendiri, lewati saja."); });
     m_cashierName = textField(u"setup.cashierName"_s, longest::kPerson);
@@ -192,7 +190,7 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     page->addWidget(m_cashierPin);
     page->addStretch();
 
-    // 6. Printer dan QRIS
+    // 6. printer dan QRIS
     page = addPage([this] { return tr("Printer dan QRIS"); }, [this] { return tr("Semuanya bisa diisi nanti lewat Pengaturan."); });
     m_printer = new ComboBox;
     m_printer->setObjectName(u"setup.printer"_s);
@@ -219,7 +217,6 @@ SetupScreen::SetupScreen(AppContext &context, QWidget *parent)
     page->addWidget(m_qris);
     page->addStretch();
 
-    // Gambar yang sudah ditaruh pengguna di folder Preparation langsung ditawarkan.
     for (const auto &[picker, name] : {std::pair{m_logo, u"logo"_s}, std::pair{m_qris, u"qris"_s}}) {
         if (const auto file = preparedImage(name); !file.isEmpty())
             picker->load(file);
@@ -283,7 +280,7 @@ void SetupScreen::updateSteps()
 
 void SetupScreen::go(Step step)
 {
-    ignoreSecondClick(); // tombol Lanjut ada di tempat yang sama di setiap langkah
+    ignoreSecondClick();
     m_step = step;
     m_problem->clear();
     m_pages->setCurrentIndex(step);

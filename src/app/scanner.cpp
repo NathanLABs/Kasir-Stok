@@ -39,12 +39,12 @@ ScanDetector::Verdict ScanDetector::end(qint64 ms)
 {
     const bool soon = within(ms, kPatienceMs);
     if (m_justScanned && soon)
-        return Verdict::Swallow; // sebagian scanner mengirim dua akhiran, misalnya CR lalu LF
+        return Verdict::Swallow; // ada scanner yang kirim CR + LF
     m_justScanned = false;
     const auto series = std::exchange(m_series, {});
     const auto burst = std::exchange(m_burst, {});
     if (std::exchange(m_longest, 0) >= kShortest && soon) {
-        m_code = burst; // jeda di tengah kode tidak memotongnya
+        m_code = burst;
         m_last = ms;
         m_justScanned = true;
         return Verdict::Scan;
@@ -84,7 +84,6 @@ void ScannerFilter::setActive(bool active)
 
 bool ScannerFilter::eventFilter(QObject *object, QEvent *event)
 {
-    // Tiap ketikan sampai ke jendela dulu, baru ke isiannya. Cukup dicegat satu kali di jendelanya.
     if (m_active && event->type() == QEvent::KeyPress && object->isWindowType())
         return handle(static_cast<QKeyEvent *>(event));
     return false;
@@ -93,7 +92,7 @@ bool ScannerFilter::eventFilter(QObject *object, QEvent *event)
 bool ScannerFilter::handle(QKeyEvent *event)
 {
     switch (event->key()) {
-    case Qt::Key_Shift: // scanner menekannya untuk huruf besar
+    case Qt::Key_Shift: // shift buat huruf besar
     case Qt::Key_Control:
     case Qt::Key_Alt:
     case Qt::Key_AltGr:
@@ -111,7 +110,7 @@ bool ScannerFilter::handle(QKeyEvent *event)
         m_patience.stop();
         giveBack(m_detector.expire(ms));
         if (verdict == ScanDetector::Verdict::Scan) {
-            restore(m_start); // bagian sebelum jedanya sempat masuk sebagai ketikan
+            restore(m_start);
             emit scanned(m_detector.code());
         }
         return verdict != ScanDetector::Verdict::Pass;
@@ -119,7 +118,7 @@ bool ScannerFilter::handle(QKeyEvent *event)
     const auto text = event->text();
     if (!plain || text.size() != 1 || !text[0].isPrint()) {
         m_patience.stop();
-        giveBack(m_detector.expire(kForever)); // urutannya tetap: yang ditahan dulu, baru tombol ini
+        giveBack(m_detector.expire(kForever));
         return false;
     }
     const auto verdict = m_detector.key(text[0], ms);
@@ -146,7 +145,6 @@ void ScannerFilter::remember()
         m_before = Before{edit, edit->text(), edit->cursorPosition(), edit->selectionStart(), int(edit->selectedText().size())};
 }
 
-// Menghapus karakter yang terlanjur masuk.
 void ScannerFilter::restore(const std::optional<Before> &before)
 {
     if (!before || !before->edit || before->edit->text() == before->text)
@@ -167,7 +165,7 @@ void ScannerFilter::giveBack(const QString &typed)
 
 void ScannerFilter::waitedLongEnough()
 {
-    // Aplikasi sempat sibuk dan lanjutan scannya masih mengantre di Windows: tunggu sampai terbaca.
+    // sisa scannya bisa masih antre, tunggu dulu
     if (HIWORD(GetQueueStatus(QS_KEY)) & QS_KEY) {
         m_patience.start(5);
         return;

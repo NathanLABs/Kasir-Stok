@@ -133,14 +133,14 @@ Result<Refund> ReturnService::save(const ReturnInput &input, const Actor &actor)
                         {returnId, line.saleLineId, line.qty, line.amount, line.cost});
         if (!row.ok())
             return {ErrorCode::SaveFailed, {}, row.error()};
-        if (const auto back = applyMove(m_db, m_clock, {line.itemId, MoveKind::Return, line.qty, line.cost, input.saleId}, actor); !back.ok())
+        MoveRequest move{line.itemId, MoveKind::Return, line.qty, line.cost, input.saleId};
+        if (input.reason == ReturnReason::Damaged) {
+            move.note = note;
+            if (const auto done = applyDamaged(m_db, m_clock, move, actor); !done.ok())
+                return done.error();
+        } else if (const auto back = applyMove(m_db, m_clock, move, actor); !back.ok()) {
             return back.error();
-        if (input.reason != ReturnReason::Damaged)
-            continue;
-        const auto out = applyMove(m_db, m_clock,
-                                   {line.itemId, MoveKind::Correction, -line.qty, {}, input.saleId, int(CorrectionReason::Damaged), note}, actor);
-        if (!out.ok())
-            return out.error();
+        }
     }
     if (customerId) {
         if (const auto owed = applyDebtSplit(m_db, m_clock, split, *customerId, input.saleId, returnId, DebtKind::Return, actor); !owed.ok())

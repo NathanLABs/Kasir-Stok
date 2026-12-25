@@ -139,6 +139,34 @@ private slots:
         QCOMPARE(shop.rows(u"returns"_s), 1);
     }
 
+    void rusak_modalSisanyaTetap()
+    {
+        Counter shop;
+        const auto old = shop.sell(shop.cart({{"mi", 10'000}})).saleId;
+        shop.sell(shop.cart({{"mi", 86'000}}));
+        const auto soldOut = shop.state("mi");
+        QCOMPARE(soldOut.qty, 0);
+        shop.give(shop.input(old, {{"mi", 1000}}, ReturnReason::Damaged));
+        QCOMPARE(shop.state("mi"), soldOut);
+
+        QVERIFY(shop.stock->receive(shop.id("mi"), shop.unit("mi"), 1000, 6000, shop.owner()).ok());
+        const auto before = shop.state("mi");
+        QCOMPARE(before.value, 6000);
+        shop.give(shop.input(old, {{"mi", 9000}}, ReturnReason::Damaged));
+        QCOMPARE(shop.state("mi"), before);
+        QCOMPARE(shop.stock->history({shop.id("mi")})[0].value, -9 * 2950);
+
+        const auto recent = shop.sell(shop.cart({{"mi", 1000}})).saleId;
+        const auto empty = shop.state("mi");
+        QCOMPARE(empty.lastUnitCost, 6000);
+        QVERIFY(shop.stock->receive(shop.id("mi"), shop.unit("mi"), 1000, 2000, shop.owner()).ok());
+        shop.sell(shop.cart({{"mi", 1000}}));
+        const auto cheap = shop.state("mi");
+        shop.give(shop.input(recent, {{"mi", 1000}}, ReturnReason::Damaged));
+        QCOMPARE(shop.state("mi"), cheap);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
     void rusak_langsungKeluarLagi()
     {
         Counter shop;

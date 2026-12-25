@@ -19,6 +19,8 @@ Rupiah averageCost(const StockState &s);
 
 Rupiah takeStock(StockState &s, Milli qty);
 
+void takeStockAt(StockState &s, Milli qty, Rupiah value);
+
 void putStock(StockState &s, Milli qty, Rupiah value);
 
 Rupiah valueOfIncrease(const StockState &s, Milli qty);

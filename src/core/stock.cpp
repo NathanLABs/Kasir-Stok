@@ -31,7 +31,12 @@ Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &re
     if (request.qty < 0) {
         if (-request.qty > before.qty)
             return {ErrorCode::OutOfStock, {q.text(0), formatQty(before.qty) + u' ' + q.text(1)}};
-        moved = takeStock(after, -request.qty);
+        if (request.value && (*request.value < 0 || *request.value > before.value || (-request.qty == before.qty && *request.value != before.value)))
+            return ErrorCode::InvalidQty;
+        if (request.value)
+            takeStockAt(after, -request.qty, moved = *request.value);
+        else
+            moved = takeStock(after, -request.qty);
     } else {
         if (request.qty == 0 || !request.value || *request.value < 0)
             return ErrorCode::InvalidQty;
@@ -57,6 +62,25 @@ Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &re
     if (!logged.ok())
         return {ErrorCode::SaveFailed, {}, logged.error()};
     return moved;
+}
+
+Result<void> applyDamaged(Database &db, const Clock &clock, const MoveRequest &request, const Actor &actor)
+{
+    Query q(db, u"SELECT last_unit_cost FROM items WHERE id = ?"_s, {request.itemId});
+    if (!q.next())
+        return {ErrorCode::SaveFailed, {}, u"barang tidak ada"_s};
+    const Rupiah lastCost = q.i64(0);
+    if (const auto in = applyMove(db, clock, {request.itemId, MoveKind::Return, request.qty, request.value, request.saleId}, actor); !in.ok())
+        return in.error();
+    const auto out = applyMove(db, clock,
+                               {request.itemId, MoveKind::Correction, -request.qty, request.value, request.saleId, int(CorrectionReason::Damaged), request.note},
+                               actor);
+    if (!out.ok())
+        return out.error();
+    const Query kept(db, u"UPDATE items SET last_unit_cost = ? WHERE id = ?"_s, {lastCost, request.itemId});
+    if (!kept.ok())
+        return {ErrorCode::SaveFailed, {}, kept.error()};
+    return {};
 }
 
 Result<void> rememberCost(Database &db, qint64 itemId, Rupiah unitCost)

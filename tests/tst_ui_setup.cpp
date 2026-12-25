@@ -368,6 +368,24 @@ private slots:
         }
     }
 
+    // Setelah pengaturan awal, layar masuk baru pertama kali tampil waktu Pemilik mengunci aplikasinya. Namanya muat dalam
+    // dua baris, jadi semuanya terlihat tanpa digulir.
+    void login_pertamaKaliTampil_semuaNamaTerlihat()
+    {
+        for (const auto &size : {QSize(1280, 640), QSize(1366, 688)}) {
+            UiShop shop(UiShop::Fill::People);
+            QVERIFY(shop.context->auth().addCashier(u"Siti Nurhaliza Rahmawati"_s, u"1111"_s, {shop.owner().id}).ok());
+            MainWindow window(*shop.context);
+            window.enter(shop.owner());
+            window.resize(size);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowActive(&window));
+            window.lock();
+            for (const auto &user : shop.context->auth().users())
+                QVERIFY2(seenWhole(find<Button>(&window, u"login.user.%1"_s.arg(user.id))), qPrintable(user.name));
+        }
+    }
+
     // Selama satu orang terkunci, orang lain tetap bisa dipilih dengan Tab.
     void login_terkunci_namaLainTercapaiKeyboard()
     {

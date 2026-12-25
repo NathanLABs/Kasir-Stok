@@ -20,6 +20,9 @@ namespace ks {
 
 namespace {
 
+constexpr int kSheet = 520;
+constexpr int kSide = 56;
+
 class ForgotDialog : public Dialog
 {
 public:
@@ -69,7 +72,7 @@ LoginScreen::LoginScreen(AppContext &context, QWidget *parent)
       m_pad(new PinPad(this)), m_message(makeLabel({}, "error", this))
 {
     auto *sheet = makePanel("sheet", this);
-    sheet->setFixedWidth(520);
+    sheet->setFixedWidth(kSheet);
     auto *column = m_column = new QVBoxLayout(sheet);
     auto *heading = makeLabel({}, nullptr, sheet);
     heading->setStyleSheet(u"font-size: 30px; font-weight: 800"_s);
@@ -118,11 +121,11 @@ void LoginScreen::resizeEvent(QResizeEvent *event)
 // Papan PIN selalu utuh. Kalau tidak muat, jaraknya dirapatkan dulu, lalu deretan namanya yang digulir.
 void LoginScreen::fitPeople()
 {
-    const int wanted = m_users->layout()->heightForWidth(m_people->width());
+    const int wanted = m_users->layout()->heightForWidth(kSheet - 2 * kSide);
     int rest = 0;
     m_people->setFixedHeight(0);
     for (const bool tight : {false, true}) {
-        m_column->setContentsMargins(56, tight ? 24 : 48, 56, tight ? 16 : 32);
+        m_column->setContentsMargins(kSide, tight ? 24 : 48, kSide, tight ? 16 : 32);
         m_column->setSpacing(tight ? 10 : 18);
         rest = height() - m_column->minimumSize().height();
         if (rest >= wanted)

@@ -132,4 +132,4 @@ The rules for money, stock, users, and backups are in `src/core` and know nothin
 
 ## License
 
-[MIT](LICENSE), copyright (c) 2026 Nathan William Tjang. The app uses [Qt](https://www.qt.io) under the LGPL and the [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) font under the [OFL](resources/fonts/OFL.txt).
+[MIT](LICENSE), copyright (c) 2026 Nathan William Tjang. The app uses [Qt](https://www.qt.io) under the LGPL and the [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) font under the [OFL](resources/fonts/OFL.txt). Excel and ODS files are packed with [miniz](https://github.com/richgel999/miniz) (MIT).

@@ -66,7 +66,8 @@ AboutPage::AboutPage(AppContext &context) : SettingsPage(context)
     const std::pair<QString, QString> licenses[] = {{u"MIT"_s, u"MIT.txt"_s},
                                                     {u"LGPL 3"_s, u"LGPL-3.0.txt"_s},
                                                     {u"GPL 3"_s, u"GPL-3.0.txt"_s},
-                                                    {u"OFL 1.1"_s, u"OFL.txt"_s}};
+                                                    {u"OFL 1.1"_s, u"OFL.txt"_s},
+                                                    {u"miniz"_s, u"miniz.txt"_s}};
     int index = 0;
     QList<std::pair<Button *, QString>> labels;
     for (const auto &[title, file] : licenses) {
@@ -88,7 +89,7 @@ AboutPage::AboutPage(AppContext &context) : SettingsPage(context)
         credits->setText(freeText() + u'\n' + copyrightText() + u'\n' + madeByText());
         license->setText(tr("Lisensinya MIT: boleh dipakai, diubah, dan dibagikan lagi, asal keterangan hak ciptanya tetap disertakan."));
         partsTitle->setText(tr("Dibuat dengan"));
-        parts->setText(tr("Qt %1 (LGPL versi 3), SQLite (domain publik), dan huruf Plus Jakarta Sans (OFL 1.1). Qt dipasang sebagai file DLL "
+        parts->setText(tr("Qt %1 (LGPL versi 3), SQLite (domain publik), miniz (MIT), dan huruf Plus Jakarta Sans (OFL 1.1). Qt dipasang sebagai file DLL "
                           "terpisah, jadi boleh diganti dengan buatan sendiri yang cocok.")
                            .arg(QString::fromLatin1(qVersion())));
         const auto version = QString::fromLatin1(qVersion());

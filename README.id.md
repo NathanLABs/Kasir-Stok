@@ -132,4 +132,4 @@ Aturan uang, stok, pengguna, dan cadangan ada di `src/core` dan tidak mengenal l
 
 ## Lisensi
 
-[MIT](LICENSE), hak cipta (c) 2026 Nathan William Tjang. Aplikasi ini memakai [Qt](https://www.qt.io) dengan lisensi LGPL dan huruf [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) dengan lisensi [OFL](resources/fonts/OFL.txt).
+[MIT](LICENSE), hak cipta (c) 2026 Nathan William Tjang. Aplikasi ini memakai [Qt](https://www.qt.io) dengan lisensi LGPL dan huruf [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) dengan lisensi [OFL](resources/fonts/OFL.txt). File Excel dan ODS dibungkus dengan [miniz](https://github.com/richgel999/miniz) (MIT).

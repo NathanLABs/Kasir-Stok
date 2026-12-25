@@ -616,6 +616,115 @@
         </message>
     </context>
     <context>
+        <name>ImportDialog</name>
+        <message>
+            <source>Impor barang</source>
+            <translation>Import items</translation>
+        </message>
+        <message>
+            <source>Pakai file Excel (.xlsx) atau CSV dengan susunan seperti file contoh. Barang yang bermasalah tidak ikut disimpan.</source>
+            <translation>Use an Excel (.xlsx) or CSV file laid out like the example file. Items with a problem aren't saved.</translation>
+        </message>
+        <message>
+            <source>Pilih file</source>
+            <translation>Choose file</translation>
+        </message>
+        <message>
+            <source>Buka folder contoh</source>
+            <translation>Open example folder</translation>
+        </message>
+        <message>
+            <source>Isi file</source>
+            <translation>File contents</translation>
+        </message>
+        <message>
+            <source>Baris</source>
+            <translation>Row</translation>
+        </message>
+        <message>
+            <source>Nama</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Keterangan</source>
+            <translation>Details</translation>
+        </message>
+        <message>
+            <source>Barang yang sudah ada</source>
+            <translation>Items that already exist</translation>
+        </message>
+        <message>
+            <source>Lewati</source>
+            <translation>Skip</translation>
+        </message>
+        <message>
+            <source>Perbarui harga jualnya</source>
+            <translation>Update their price</translation>
+        </message>
+        <message>
+            <source>Simpan</source>
+            <translation>Save</translation>
+        </message>
+        <message>
+            <source>Menyimpan…</source>
+            <translation>Saving…</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n siap</source>
+            <translation>
+                <numerusform>%n ready</numerusform>
+                <numerusform>%n ready</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n sudah ada</source>
+            <translation>
+                <numerusform>%n already exists</numerusform>
+                <numerusform>%n already exist</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n bermasalah</source>
+            <translation>
+                <numerusform>%n with a problem</numerusform>
+                <numerusform>%n with problems</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Sudah ada</source>
+            <translation>Already exists</translation>
+        </message>
+        <message>
+            <source>Siap</source>
+            <translation>Ready</translation>
+        </message>
+        <message>
+            <source>Betulkan dulu filenya sesuai keterangan di atas, lalu pilih lagi.</source>
+            <translation>Fix the file as described above, then choose it again.</translation>
+        </message>
+        <message numerus="yes">
+            <source>Simpan %n barang</source>
+            <translation>
+                <numerusform>Save %n item</numerusform>
+                <numerusform>Save %n items</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>Perbarui %n harga</source>
+            <translation>
+                <numerusform>Update %n price</numerusform>
+                <numerusform>Update %n prices</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>perbarui %n harga</source>
+            <translation>
+                <numerusform>update %n price</numerusform>
+                <numerusform>update %n prices</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
         <name>InstallmentDialog</name>
         <message>
             <source>Terima cicilan dari %1</source>
@@ -690,8 +799,20 @@
             <translation>The price is empty.</translation>
         </message>
         <message>
-            <source>%1 tidak terbaca: %2. Tulis angkanya saja, misalnya 3500.</source>
-            <translation>%1 can't be read: %2. Enter just the number, for example 3500.</translation>
+            <source>%1 tidak terbaca: %2. Contoh yang benar: 3500.</source>
+            <translation>%1 can't be read: %2. Write it like 3500.</translation>
+        </message>
+        <message>
+            <source>Cara jual %1 tidak ada. Pakai Hitungan, Timbangan, atau Takaran.</source>
+            <translation>Unknown Sold by: %1. Use By count, By weight, or By volume.</translation>
+        </message>
+        <message>
+            <source>Barcode %1 rusak di Excel. Ketik ulang sebagai Teks.</source>
+            <translation>Excel damaged the barcode %1. Type it again as Text.</translation>
+        </message>
+        <message>
+            <source>Satuannya di aplikasi %1. Samakan dulu supaya harganya benar.</source>
+            <translation>The app uses %1. Make the units match first.</translation>
         </message>
         <message>
             <source>%1 paling besar 999.999.999.</source>
@@ -704,10 +825,6 @@
         <message>
             <source>%1 belum benar: %2.</source>
             <translation>%1 isn't right: %2.</translation>
-        </message>
-        <message>
-            <source>Cara jual %1 tidak dikenal. Pakai Hitungan, Timbangan, atau Takaran.</source>
-            <translation>Unknown Sold by value: %1. Use By count, By weight, or By volume.</translation>
         </message>
         <message>
             <source>Satuan %1 tidak cocok. Pakai kg, ons, gram, liter, atau ml.</source>
@@ -726,20 +843,12 @@
             <translation>The pack %1 is written twice.</translation>
         </message>
         <message>
-            <source>Barcode %1 rusak di Excel. Ubah kolomnya jadi Teks, lalu ketik lagi barcodenya.</source>
-            <translation>The barcode %1 was damaged by Excel. Set the column to Text, then type the barcode again.</translation>
-        </message>
-        <message>
             <source>Barcode %1 sudah dipakai di baris %2.</source>
             <translation>The barcode %1 is already used in row %2.</translation>
         </message>
         <message>
             <source>Barcodenya sudah dipakai %1.</source>
             <translation>The barcode is already used by %1.</translation>
-        </message>
-        <message>
-            <source>Di aplikasi satuannya %1. Samakan dulu, supaya harganya tidak salah.</source>
-            <translation>In the app its unit is %1. Make them match first, so the price isn't wrong.</translation>
         </message>
         <message>
             <source>Lainnya</source>
@@ -767,7 +876,7 @@
         </message>
         <message>
             <source>Cicilan tunai</source>
-            <translation>Cash payments</translation>
+            <translation>Cash payment</translation>
         </message>
         <message>
             <source>Batal %1</source>
@@ -2006,7 +2115,7 @@
         </message>
         <message>
             <source>Tambah %1</source>
-            <translation>Add %1</translation>
+            <translation>More %1</translation>
         </message>
     </context>
     <context>
@@ -2292,7 +2401,7 @@
         </message>
         <message>
             <source>Daftar transaksi</source>
-            <translation>Transactions</translation>
+            <translation>List of sales</translation>
         </message>
         <message>
             <source>Jam</source>
@@ -2304,7 +2413,7 @@
         </message>
         <message>
             <source>Barang</source>
-            <translation>Item</translation>
+            <translation>Items</translation>
         </message>
         <message>
             <source>Cara bayar</source>
@@ -2520,15 +2629,15 @@
         </message>
         <message>
             <source>Hitungan</source>
-            <translation>By count</translation>
+            <translation>Count</translation>
         </message>
         <message>
             <source>Timbangan</source>
-            <translation>By weight</translation>
+            <translation>Weight</translation>
         </message>
         <message>
             <source>Takaran</source>
-            <translation>By volume</translation>
+            <translation>Volume</translation>
         </message>
         <message>
             <source>Nama satuan</source>
@@ -2720,7 +2829,7 @@
         </message>
         <message>
             <source>Barang</source>
-            <translation>Item</translation>
+            <translation>Items</translation>
         </message>
         <message>
             <source>Kategori</source>
@@ -2734,6 +2843,10 @@
             <source>Kategori</source>
             <comment>tombol</comment>
             <translation>Categories</translation>
+        </message>
+        <message>
+            <source>Impor</source>
+            <translation>Import</translation>
         </message>
         <message>
             <source>Cari nama atau barcode</source>
@@ -2757,7 +2870,7 @@
         </message>
         <message>
             <source>Daftar barang</source>
-            <translation>Items</translation>
+            <translation>List of items</translation>
         </message>
         <message>
             <source>Nama barang</source>
@@ -2788,8 +2901,22 @@
             <translation>No items yet</translation>
         </message>
         <message>
-            <source>Tambah satu per satu, atau scan barcodenya untuk membuka formulir baru.</source>
-            <translation>Add them one by one, or scan a barcode to open a new form.</translation>
+            <source>Tambah satu per satu, atau impor sekaligus dari Excel.</source>
+            <translation>Add them one by one, or import them all from Excel.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n barang tersimpan</source>
+            <translation>
+                <numerusform>%n item saved</numerusform>
+                <numerusform>%n items saved</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n harga diperbarui</source>
+            <translation>
+                <numerusform>%n price updated</numerusform>
+                <numerusform>%n prices updated</numerusform>
+            </translation>
         </message>
         <message>
             <source>Belum ada barang yang diarsipkan</source>
@@ -3985,7 +4112,7 @@
         </message>
         <message>
             <source>Barang</source>
-            <translation>Item</translation>
+            <translation>Items</translation>
         </message>
         <message>
             <source>Perubahan</source>
@@ -3993,7 +4120,7 @@
         </message>
         <message>
             <source>Sisa</source>
-            <translation>Owed</translation>
+            <translation>Left</translation>
         </message>
         <message>
             <source>Alasan</source>

@@ -23,6 +23,7 @@ public:
 
     void start(const Cart &cart, Rupiah total); // selalu mulai dari Tunai dengan isian kosong
     void choose(PayMethod method);               // tidak ada akibatnya setelah tersimpan
+    void scanRefused() { m_stray = false; }      // karakter pertamanya sempat dikira ketikan kasir
     bool isDone() const;                         // sudah tersimpan dan menampilkan kembalian
     qint64 saleId() const { return m_result ? m_result->saleId : 0; }
     void retranslate();

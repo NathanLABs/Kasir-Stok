@@ -169,6 +169,23 @@ private slots:
         }
     }
 
+    // Scanner tersenggol selagi menunggu QRIS. Angka pertamanya milik scanner, jadi Enter sesudahnya memang persetujuan.
+    void scanTersenggol_saatMembayar_enterBerikutnyaBerlaku()
+    {
+        for (const auto method : {Qt::Key_1, Qt::Key_2, Qt::Key_3}) {
+            Till till;
+            till.add("minyak");
+            till.shortcut(Qt::Key_F12);
+            till.shortcut(method, Qt::ControlModifier);
+            till.scan(till.barcode("mi"));
+            QCOMPARE(toastText(&till.window), u"Selesaikan pembayaran dulu sebelum scan barang lain."_s);
+            QCOMPARE(till.sales(), 0);
+            QTest::qWait(350);
+            till.press(Qt::Key_Return, u"\r"_s, 5000);
+            QCOMPARE(till.sales(), 1);
+        }
+    }
+
     // Huruf yang nyasar sebelum jumlah uangnya tidak menghalangi. Yang diketik terakhir yang menentukan.
     void ketikHurufLaluUang_tetapBisaDiselesaikan()
     {

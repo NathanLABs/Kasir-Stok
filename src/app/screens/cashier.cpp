@@ -311,7 +311,8 @@ void CashierScreen::scan(const QString &code)
     };
     if (QApplication::activeModalWidget())
         return refuse(tr("Selesaikan isian ini dulu sebelum scan barang lain."));
-    if (paying())
+    if (paying()) {
+        m_payment->scanRefused();
         return refuse(tr("Selesaikan pembayaran dulu sebelum scan barang lain."));
     // Angka pertama scannya sempat masuk ke kolom cari, jadi m_searchUsed sudah tidak bisa dipakai di sini.
     if (searchingUnknown() || m_search->edit()->text() == m_usedSearch)

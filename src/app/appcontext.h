@@ -4,6 +4,7 @@
 #include "core/auth.h"
 #include "core/backup.h"
 #include "core/catalog.h"
+#include "core/customers.h"
 #include "core/drafts.h"
 #include "core/sales.h"
 #include "core/settings.h"
@@ -60,6 +61,7 @@ public:
     SaleService &sales() { return *m_sales; }
     DraftService &drafts() { return *m_drafts; }
     ShiftService &shifts() { return *m_shifts; }
+    CustomerService &customers() { return *m_customers; }
     BackupService &backup() { return *m_backup; }
     ReceiptPrinter &printer() { return m_printer; }
     BackupScheduler &scheduler() { return *m_scheduler; }
@@ -86,6 +88,7 @@ private:
     std::unique_ptr<SaleService> m_sales;
     std::unique_ptr<DraftService> m_drafts;
     std::unique_ptr<ShiftService> m_shifts;
+    std::unique_ptr<CustomerService> m_customers;
     ReceiptPrinter m_printer;
     std::unique_ptr<BackupScheduler> m_scheduler; // selesai lebih dulu dari yang lain
 };

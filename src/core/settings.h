@@ -12,6 +12,7 @@ constexpr int kAddress = 80;
 constexpr int kPhone = 30;
 constexpr int kFooter = 80;
 constexpr int kPerson = 30;
+constexpr int kCustomer = 40;
 }
 
 struct ShopInfo

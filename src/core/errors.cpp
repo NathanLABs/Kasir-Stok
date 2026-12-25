@@ -88,6 +88,12 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "Kasir masih terbuka. Tutup dulu yang sebelumnya."));
     case ErrorCode::ShiftChanged:
         return translated(QT_TRANSLATE_NOOP("Errors", "Ada uang masuk atau keluar sejak dihitung. Hitung lagi."));
+    case ErrorCode::CustomerRequired:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Pilih pelanggannya dulu."));
+    case ErrorCode::NothingOwed:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Uangnya sudah cukup. Pakai Tunai saja."));
+    case ErrorCode::InstallmentTooHigh:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Sisa kasbonnya tinggal %1."));
     case ErrorCode::BackupFailed:
         return translated(QT_TRANSLATE_NOOP("Errors", "Cadangan gagal dibuat di %1."));
     case ErrorCode::BackupCorrupt:

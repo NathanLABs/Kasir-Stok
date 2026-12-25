@@ -287,6 +287,18 @@
             <translation>Cash came in or went out since you counted. Count again.</translation>
         </message>
         <message>
+            <source>Pilih pelanggannya dulu.</source>
+            <translation>Choose the customer first.</translation>
+        </message>
+        <message>
+            <source>Uangnya sudah cukup. Pakai Tunai saja.</source>
+            <translation>That already covers it. Use Cash instead.</translation>
+        </message>
+        <message>
+            <source>Sisa kasbonnya tinggal %1.</source>
+            <translation>Only %1 is still owed.</translation>
+        </message>
+        <message>
             <source>Cadangan gagal dibuat di %1.</source>
             <translation>The backup to %1 failed.</translation>
         </message>

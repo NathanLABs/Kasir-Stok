@@ -25,6 +25,9 @@ add_library(kscore STATIC
   zipfile.h zipfile.cpp
   exportfile.h exportfile.cpp
   reporttables.h reporttables.cpp
+  numbertext.h numbertext.cpp
+  importfile.h importfile.cpp
+  itemimport.h itemimport.cpp
   volumes.h volumes.cpp
   backup.h backup.cpp
 )

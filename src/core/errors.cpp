@@ -124,6 +124,16 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "%1 sedang dibuka program lain. Tutup dulu, lalu coba lagi."));
     case ErrorCode::FileNotSaved:
         return translated(QT_TRANSLATE_NOOP("Errors", "%1 tidak bisa disimpan. Cek ruang disk dan foldernya."));
+    case ErrorCode::ImportUnreadable:
+        return translated(QT_TRANSLATE_NOOP("Errors", "File ini tidak bisa dibaca. Pakai .xlsx atau .csv seperti file contoh."));
+    case ErrorCode::ImportOldExcel:
+        return translated(QT_TRANSLATE_NOOP("Errors", "File .xls lama tidak bisa dibaca. Simpan ulang di Excel sebagai .xlsx."));
+    case ErrorCode::ImportColumns:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Kolom %1 tidak ada. Pakai susunan seperti file contoh."));
+    case ErrorCode::ImportEmpty:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Tidak ada barang di file ini."));
+    case ErrorCode::ImportTooLarge:
+        return translated(QT_TRANSLATE_NOOP("Errors", "File ini terlalu besar. Paling banyak 10.000 baris."));
     case ErrorCode::Count:
         break;
     }

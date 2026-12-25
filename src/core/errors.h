@@ -63,6 +63,11 @@ enum class ErrorCode {
     InvalidImage,
     FileBusy,
     FileNotSaved,
+    ImportUnreadable,
+    ImportOldExcel,
+    ImportColumns,
+    ImportEmpty,
+    ImportTooLarge,
     Count
 };
 

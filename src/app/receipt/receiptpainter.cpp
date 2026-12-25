@@ -132,11 +132,27 @@ ReceiptPainter::ReceiptPainter(const Receipt &r, int paperMm)
         pair(ReceiptText::tr("Kasbon %1").arg(r.customer), formatRupiah(r.debt));
         break;
     }
+    returned(r);
     if (!r.shop.footer.simplified().isEmpty()) {
         rule();
         centered(r.shop.footer, kNormal);
     }
     m_height += kBottom;
+}
+
+void ReceiptPainter::returned(const Receipt &r)
+{
+    if (r.returns.isEmpty())
+        return;
+    rule();
+    Rupiah left = r.total;
+    for (const auto &back : r.returns) {
+        const auto day = back.at.date() == r.at.date() ? QString() : u" ("_s + uiShortDate(back.at.date()) + u')';
+        for (const auto &line : back.lines)
+            pair(ReceiptText::tr("Retur %1 %2 %3").arg(formatQty(line.qty), line.unit, line.name) + day, formatRupiah(-line.amount));
+        left -= back.total;
+    }
+    pair(ReceiptText::tr("Total setelah retur"), formatRupiah(left, true));
 }
 
 QStringList ReceiptPainter::lines() const

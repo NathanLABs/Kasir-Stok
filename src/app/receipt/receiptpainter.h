@@ -58,6 +58,7 @@ private:
     void voidStamp(const QString &text);
     void logo(const QByteArray &image);
     void items(const QList<ReceiptLine> &lines);
+    void returned(const Receipt &receipt);
 
     int m_paperMm;
     qreal m_left;  // tepi kiri area cetak

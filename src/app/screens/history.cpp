@@ -1,6 +1,7 @@
 #include "app/screens/history.h"
 
 #include "app/dialogs/pickdate.h"
+#include "app/dialogs/returnsale.h"
 #include "app/dialogs/voidsale.h"
 #include "app/language.h"
 #include "app/reasons.h"
@@ -71,6 +72,7 @@ HistoryScreen::HistoryScreen(AppContext &context, QWidget *parent)
     connect(m_paper, &Segmented::changed, this, [this] { showSale(m_list->table()->selected()); });
     connect(m_reprint, &QPushButton::clicked, this, &HistoryScreen::reprint);
     connect(m_pdf, &QPushButton::clicked, this, &HistoryScreen::savePdf);
+    connect(m_return, &QPushButton::clicked, this, &HistoryScreen::returnGoods);
     connect(m_void, &QPushButton::clicked, this, &HistoryScreen::voidSale);
     connect(&m_context.printer(), &ReceiptPrinter::finished, this, [this](qint64 id) {
         if (isVisible() && m_receipt && m_receipt->saleId == id)
@@ -104,6 +106,7 @@ QWidget *HistoryScreen::buildReceipt()
 
     m_voided = makePanel("white");
     m_voidedTitle = makeLabel({}, "strong");
+    m_voidedTitle->setWordWrap(true);
     m_voidedText = makeLabel({});
     m_voidedText->setWordWrap(true);
     auto *voided = new QVBoxLayout(m_voided);
@@ -116,17 +119,20 @@ QWidget *HistoryScreen::buildReceipt()
     m_reprint->setObjectName(u"history.reprint"_s);
     m_pdf = new Button({}, nullptr, Button::Kind::White);
     m_pdf->setObjectName(u"history.pdf"_s);
+    m_return = new Button({}, nullptr, Button::Kind::White);
+    m_return->setObjectName(u"history.return"_s);
     m_void = new Button({}, nullptr, Button::Kind::DangerWhite);
     m_void->setObjectName(u"history.void"_s);
     auto *actions = new QGridLayout;
     actions->setSpacing(8);
-    for (auto *button : {m_reprint, m_pdf, m_void}) {
+    for (auto *button : {m_reprint, m_pdf, m_return, m_void}) {
         button->setFixedHeight(46);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     }
     actions->addWidget(m_reprint, 0, 0);
     actions->addWidget(m_pdf, 0, 1);
-    actions->addWidget(m_void, 1, 0, 1, 2);
+    actions->addWidget(m_return, 1, 0);
+    actions->addWidget(m_void, 1, 1);
     actions->setColumnStretch(0, 1);
     actions->setColumnStretch(1, 1);
 
@@ -167,12 +173,13 @@ void HistoryScreen::retranslate()
                                  {tr("Barang")},
                                  {tr("Cara bayar"), 112},
                                  {tr("Total"), 120, Qt::AlignRight},
-                                 {tr("Status"), 100}});
+                                 {tr("Status"), 134}});
     m_paper->setAccessibleName(tr("Lebar kertas"));
     m_paper->setOptions({tr("58 mm"), tr("80 mm")});
     m_nothing->setText(tr("Pilih transaksi untuk melihat struknya."));
     m_reprint->setLabel(tr("Cetak ulang"));
     m_pdf->setLabel(tr("Simpan PDF"));
+    m_return->setLabel(tr("Retur barang"));
     m_void->setLabel(tr("Batalkan transaksi"));
     if (m_context.user)
         fill();
@@ -217,6 +224,7 @@ void HistoryScreen::fill()
             return TableCell{text, TableCell::Look::Badge, theme::color(back), theme::color(front)};
         };
         const auto status = sale.voided ? badge(tr("Batal"), Token::Red, Token::White)
+            : sale.returned > 0 ? badge(tr("Retur %1").arg(formatRupiah(sale.returned)), Token::Warn, Token::Ink)
             : sale.method == PayMethod::Debt ? badge(tr("Kasbon"), Token::Warn, Token::Ink)
                                              : badge(tr("Lunas"), Token::Good, Token::GoodText);
         rows << TableRow{sale.id,
@@ -261,22 +269,38 @@ void HistoryScreen::showSale(std::optional<qint64> id)
                           static_cast<QWidget *>(m_pdf)})
         part->setVisible(shown);
     m_nothing->setVisible(!shown);
-    m_void->setVisible(shown && !m_receipt->voidedAt);
-    m_voided->setVisible(shown && m_receipt->voidedAt);
+    const auto lines = shown && !m_receipt->voidedAt ? m_context.returns().lines(*id) : QList<ReturnableLine>();
+    m_return->setVisible(std::any_of(lines.begin(), lines.end(), [](const ReturnableLine &line) { return line.returnedQty < line.baseQty; }));
+    m_void->setVisible(shown && !m_receipt->voidedAt && m_receipt->returns.isEmpty());
+    m_voided->setVisible(shown && (m_receipt->voidedAt || !m_receipt->returns.isEmpty()));
     if (!shown)
         return;
     m_receipt->copy = !m_context.printer().isUnprinted(*id);
     m_preview->setReceipt(*m_receipt, paperMm());
+    m_return->setLocked(!m_context.isOwner());
     m_void->setLocked(!m_context.isOwner());
+    explain();
+}
+
+void HistoryScreen::explain()
+{
+    const auto time = [this](const QDateTime &at) {
+        return at.date() == m_receipt->at.date() ? uiTime(at) : uiShortDate(at.date()) + u' ' + uiTime(at);
+    };
     if (m_receipt->voidedAt) {
-        const auto &at = *m_receipt->voidedAt;
-        const auto when = at.date() == m_receipt->at.date() ? uiTime(at) : uiShortDate(at.date()) + u' ' + uiTime(at);
+        const auto when = time(*m_receipt->voidedAt);
         const auto reason = m_receipt->voidReason == VoidReason::Other ? m_receipt->voidNote
                                                                        : voidReasonText(m_receipt->voidReason.value_or(VoidReason::Other));
         m_voidedTitle->setText(m_receipt->voidedBy == m_receipt->voidAllowedBy
                                    ? tr("Dibatalkan %1 oleh %2").arg(when, m_receipt->voidedBy)
                                    : tr("Dibatalkan %1 oleh %2, izin %3").arg(when, m_receipt->voidedBy, m_receipt->voidAllowedBy));
         m_voidedText->setText(tr("Alasan: %1. Stok sudah kembali.").arg(reason));
+    } else if (!m_receipt->returns.isEmpty()) {
+        const auto &last = m_receipt->returns.last();
+        const auto who = last.by == last.allowedBy ? last.by : tr("%1, izin %2").arg(last.by, last.allowedBy);
+        m_voidedTitle->setText(tr("Retur %1, %2 oleh %3").arg(formatRupiah(last.total, true), time(last.at), who));
+        m_voidedText->setText(tr("Alasan: %1.").arg(last.reason == ReturnReason::Other ? last.note : returnReasonText(last.reason)) + u' '
+                              + errorText({ErrorCode::HasReturns}));
     }
 }
 
@@ -312,6 +336,19 @@ void HistoryScreen::savePdf()
         return;
     const auto saved = saveReceiptPdf(*m_receipt, paperMm(), path);
     toast(this, saved.ok() ? tr("Struk %1 disimpan sebagai PDF.").arg(number) : errorText(saved.error()));
+}
+
+void HistoryScreen::returnGoods()
+{
+    if (!m_receipt)
+        return;
+    const auto number = receiptNumber(m_receipt->number);
+    const auto refund = returnSaleDialog(this, m_context, *m_receipt);
+    if (!refund)
+        return;
+    toast(this, tr("Retur dari %1 tersimpan.").arg(number) + u' ' + refundText(*refund, m_receipt->customer));
+    fill();
+    emit stockChanged();
 }
 
 void HistoryScreen::voidSale()

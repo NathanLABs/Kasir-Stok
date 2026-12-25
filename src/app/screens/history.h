@@ -40,6 +40,8 @@ private:
     void reprint();
     void savePdf();
     void voidSale();
+    void returnGoods();
+    void explain();
     int paperMm() const;
     QString printProblem() const; // kosong kalau printernya sudah dipilih
 
@@ -65,6 +67,7 @@ private:
     QLabel *m_voidedText;
     Button *m_reprint;
     Button *m_pdf;
+    Button *m_return;
     Button *m_void;
 };
 

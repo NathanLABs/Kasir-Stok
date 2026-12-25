@@ -865,6 +865,14 @@
             <source>Kasbon %1</source>
             <translation>Credit for %1</translation>
         </message>
+        <message>
+            <source>Retur %1 %2 %3</source>
+            <translation>Returned %1 %2 %3</translation>
+        </message>
+        <message>
+            <source>Total setelah retur</source>
+            <translation>Total after returns</translation>
+        </message>
     </context>
     <context>
         <name>RestoreDialog</name>
@@ -918,6 +926,96 @@
         <message>
             <source>Tutup aplikasi</source>
             <translation>Close app</translation>
+        </message>
+    </context>
+    <context>
+        <name>ReturnDialog</name>
+        <message>
+            <source>Retur barang dari %1?</source>
+            <translation>Return items from %1?</translation>
+        </message>
+        <message>
+            <source>Pilih barang yang dikembalikan. Stoknya kembali dan omzet hari ini berkurang.</source>
+            <translation>Choose what is being returned. The stock goes back and today's revenue goes down.</translation>
+        </message>
+        <message>
+            <source>Pilih barang yang dikembalikan. Stoknya kembali.</source>
+            <translation>Choose what is being returned. The stock goes back.</translation>
+        </message>
+        <message>
+            <source>Terima retur</source>
+            <translation>Accept return</translation>
+        </message>
+        <message>
+            <source>Pilih alasannya dulu.</source>
+            <translation>Choose a reason first.</translation>
+        </message>
+        <message>
+            <source>dari %1 %2</source>
+            <translation>of %1 %2</translation>
+        </message>
+        <message>
+            <source>%1 sudah kembali</source>
+            <translation>%1 already returned</translation>
+        </message>
+        <message>
+            <source>%1, banyaknya yang dikembalikan</source>
+            <translation>%1, how many are returned</translation>
+        </message>
+        <message>
+            <source>Semua</source>
+            <translation>All</translation>
+        </message>
+        <message>
+            <source>Pilih alasannya</source>
+            <translation>Choose a reason</translation>
+        </message>
+        <message>
+            <source>Alasan</source>
+            <translation>Reason</translation>
+        </message>
+        <message>
+            <source>Tulis alasannya</source>
+            <translation>Write the reason</translation>
+        </message>
+        <message>
+            <source>Uangnya kembali lewat</source>
+            <translation>Give the money back by</translation>
+        </message>
+        <message>
+            <source>PIN Pemilik</source>
+            <translation>Owner's PIN</translation>
+        </message>
+        <message>
+            <source>Barangnya tidak dijual lagi, jadi langsung dicatat Rusak.</source>
+            <translation>It won't be sold again, so it's recorded as damaged right away.</translation>
+        </message>
+        <message>
+            <source>Barangnya masuk stok lagi dan bisa dijual.</source>
+            <translation>It goes back into stock and can be sold.</translation>
+        </message>
+        <message>
+            <source>Uang yang dikembalikan tampil di sini.</source>
+            <translation>The money to give back appears here.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ReturnReason</name>
+        <message>
+            <source>Rusak atau kedaluwarsa</source>
+            <translation>Damaged or expired</translation>
+        </message>
+        <message>
+            <source>Salah barang</source>
+            <translation>Wrong item</translation>
+        </message>
+        <message>
+            <source>Pembeli berubah pikiran</source>
+            <translation>Customer changed their mind</translation>
+        </message>
+        <message>
+            <source>Alasan lain</source>
+            <translation>Another reason</translation>
         </message>
     </context>
     <context>
@@ -1687,6 +1785,10 @@
             <translation>Save PDF</translation>
         </message>
         <message>
+            <source>Retur barang</source>
+            <translation>Return items</translation>
+        </message>
+        <message>
             <source>Batalkan transaksi</source>
             <translation>Void sale</translation>
         </message>
@@ -1697,6 +1799,10 @@
         <message>
             <source>Batal</source>
             <translation>Voided</translation>
+        </message>
+        <message>
+            <source>Retur %1</source>
+            <translation>Return %1</translation>
         </message>
         <message>
             <source>Kasbon</source>
@@ -1769,6 +1875,18 @@
             <translation>Reason: %1. The stock is back.</translation>
         </message>
         <message>
+            <source>%1, izin %2</source>
+            <translation>%1, approved by %2</translation>
+        </message>
+        <message>
+            <source>Retur %1, %2 oleh %3</source>
+            <translation>Return of %1, %2 by %3</translation>
+        </message>
+        <message>
+            <source>Alasan: %1.</source>
+            <translation>Reason: %1.</translation>
+        </message>
+        <message>
             <source>Printer belum dipilih. Pilih dulu lewat Pengaturan.</source>
             <translation>No printer chosen. Choose one in Settings first.</translation>
         </message>
@@ -1787,6 +1905,10 @@
         <message>
             <source>Struk %1 disimpan sebagai PDF.</source>
             <translation>Receipt %1 was saved as a PDF.</translation>
+        </message>
+        <message>
+            <source>Retur dari %1 tersimpan.</source>
+            <translation>Return from %1 saved.</translation>
         </message>
         <message>
             <source>Transaksi %1 dibatalkan. Stoknya sudah kembali.</source>

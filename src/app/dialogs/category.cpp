@@ -2,6 +2,7 @@
 
 #include "app/ui/dialog.h"
 #include "app/ui/theme.h"
+#include "core/settings.h"
 
 #include <QCoreApplication>
 #include <QHBoxLayout>
@@ -100,7 +101,7 @@ private:
             auto *name = new QLineEdit(m_items[i].name, list);
             name->setObjectName(u"category.name.%1"_s.arg(i));
             name->setAccessibleName(tr("Nama kategori"));
-            name->setMaxLength(30);
+            name->setMaxLength(longest::kCategory);
             connect(name, &QLineEdit::textEdited, this, [this, i](const QString &text) {
                 m_items[i].name = text;
                 setError({});

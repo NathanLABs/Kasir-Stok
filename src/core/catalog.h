@@ -10,6 +10,7 @@ namespace ks {
 class AuthService;
 
 QString nameKey(const QString &name);
+QString barcodeKey(const QString &code); // UPC dan EAN yang sama jadi satu
 
 constexpr Rupiah kMaxPrice = 999'999'999;
 

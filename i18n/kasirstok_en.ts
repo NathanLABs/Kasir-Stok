@@ -497,6 +497,26 @@
             <source>%1 tidak bisa disimpan. Cek ruang disk dan foldernya.</source>
             <translation>%1 couldn't be saved. Check the disk space and the folder.</translation>
         </message>
+        <message>
+            <source>File ini tidak bisa dibaca. Pakai .xlsx atau .csv seperti file contoh.</source>
+            <translation>This file can't be read. Use .xlsx or .csv like the example file.</translation>
+        </message>
+        <message>
+            <source>File .xls lama tidak bisa dibaca. Simpan ulang di Excel sebagai .xlsx.</source>
+            <translation>Old .xls files can't be read. Save it again in Excel as .xlsx.</translation>
+        </message>
+        <message>
+            <source>Kolom %1 tidak ada. Pakai susunan seperti file contoh.</source>
+            <translation>The %1 column is missing. Use the same layout as the example file.</translation>
+        </message>
+        <message>
+            <source>Tidak ada barang di file ini.</source>
+            <translation>There are no items in this file.</translation>
+        </message>
+        <message>
+            <source>File ini terlalu besar. Paling banyak 10.000 baris.</source>
+            <translation>This file is too large. 10,000 rows at most.</translation>
+        </message>
     </context>
     <context>
         <name>ExampleReceipt</name>
@@ -625,6 +645,110 @@
         <message>
             <source>Simpan cicilan</source>
             <translation>Save payment</translation>
+        </message>
+    </context>
+    <context>
+        <name>ItemImport</name>
+        <message>
+            <source>Nama</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Harga modal</source>
+            <translation>Cost</translation>
+        </message>
+        <message>
+            <source>Harga jual</source>
+            <translation>Price</translation>
+        </message>
+        <message>
+            <source>Stok awal</source>
+            <translation>Opening stock</translation>
+        </message>
+        <message>
+            <source>Ingatkan sisa</source>
+            <translation>Remind at</translation>
+        </message>
+        <message>
+            <source>Harga kemasan</source>
+            <translation>Pack price</translation>
+        </message>
+        <message>
+            <source>Namanya belum diisi.</source>
+            <translation>The name is empty.</translation>
+        </message>
+        <message>
+            <source>Namanya terlalu panjang, paling banyak %1 huruf.</source>
+            <translation>The name is too long, %1 letters at most.</translation>
+        </message>
+        <message>
+            <source>Nama ini sudah ada di baris %1.</source>
+            <translation>This name is already in row %1.</translation>
+        </message>
+        <message>
+            <source>Harga jualnya belum diisi.</source>
+            <translation>The price is empty.</translation>
+        </message>
+        <message>
+            <source>%1 tidak terbaca: %2. Tulis angkanya saja, misalnya 3500.</source>
+            <translation>%1 can't be read: %2. Enter just the number, for example 3500.</translation>
+        </message>
+        <message>
+            <source>%1 paling besar 999.999.999.</source>
+            <translation>%1 can be 999.999.999 at most.</translation>
+        </message>
+        <message>
+            <source>Harga modalnya belum diisi, padahal ada stok awalnya.</source>
+            <translation>The cost is empty, but there is opening stock.</translation>
+        </message>
+        <message>
+            <source>%1 belum benar: %2.</source>
+            <translation>%1 isn't right: %2.</translation>
+        </message>
+        <message>
+            <source>Cara jual %1 tidak dikenal. Pakai Hitungan, Timbangan, atau Takaran.</source>
+            <translation>Unknown Sold by value: %1. Use By count, By weight, or By volume.</translation>
+        </message>
+        <message>
+            <source>Satuan %1 tidak cocok. Pakai kg, ons, gram, liter, atau ml.</source>
+            <translation>The unit %1 doesn't fit. Use kg, ons, gram, liter, or ml.</translation>
+        </message>
+        <message>
+            <source>Kemasan perlu nama, isi, dan harganya.</source>
+            <translation>A pack needs a name, a size, and a price.</translation>
+        </message>
+        <message>
+            <source>Isi kemasan %1 belum benar.</source>
+            <translation>The pack size %1 isn't right.</translation>
+        </message>
+        <message>
+            <source>Kemasan %1 tertulis dua kali.</source>
+            <translation>The pack %1 is written twice.</translation>
+        </message>
+        <message>
+            <source>Barcode %1 rusak di Excel. Ubah kolomnya jadi Teks, lalu ketik lagi barcodenya.</source>
+            <translation>The barcode %1 was damaged by Excel. Set the column to Text, then type the barcode again.</translation>
+        </message>
+        <message>
+            <source>Barcode %1 sudah dipakai di baris %2.</source>
+            <translation>The barcode %1 is already used in row %2.</translation>
+        </message>
+        <message>
+            <source>Barcodenya sudah dipakai %1.</source>
+            <translation>The barcode is already used by %1.</translation>
+        </message>
+        <message>
+            <source>Di aplikasi satuannya %1. Samakan dulu, supaya harganya tidak salah.</source>
+            <translation>In the app its unit is %1. Make them match first, so the price isn't wrong.</translation>
+        </message>
+        <message>
+            <source>Lainnya</source>
+            <comment>kategori</comment>
+            <translation>Other</translation>
+        </message>
+        <message>
+            <source>Impor</source>
+            <translation>Import</translation>
         </message>
     </context>
     <context>

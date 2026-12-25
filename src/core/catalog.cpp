@@ -58,6 +58,12 @@ QString nameKey(const QString &name)
     return name.simplified().toLower();
 }
 
+QString barcodeKey(const QString &code)
+{
+    const auto [form, other] = barcodeForms(code);
+    return form.size() > other.size() ? form : other;
+}
+
 const ItemUnit *Item::unit(qint64 unitId) const
 {
     for (const auto &u : units) {

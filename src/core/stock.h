@@ -54,6 +54,9 @@ struct MoveRequest
 // stok cuma boleh berubah lewat sini, di dalam Transaction
 Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &request, const Actor &actor);
 
+// barang baru yang stoknya masih kosong
+Result<void> rememberCost(Database &db, qint64 itemId, Rupiah unitCost);
+
 struct ReceivePreview
 {
     Milli stockQty = 0;

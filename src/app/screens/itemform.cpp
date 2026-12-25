@@ -69,7 +69,7 @@ QWidget *ItemForm::buildForm()
 
     m_name = new QLineEdit;
     m_name->setObjectName(u"form.name"_s);
-    m_name->setMaxLength(80);
+    m_name->setMaxLength(longest::kItemName);
     m_nameField = new Field({}, m_name);
     m_category = new ComboBox;
     m_category->setObjectName(u"form.category"_s);
@@ -77,7 +77,7 @@ QWidget *ItemForm::buildForm()
 
     m_barcode = new QLineEdit;
     m_barcode->setObjectName(u"form.barcode"_s);
-    m_barcode->setMaxLength(48);
+    m_barcode->setMaxLength(longest::kBarcode);
     m_barcodeField = new Field({}, m_barcode);
     m_low = new QtyEdit;
     m_low->setObjectName(u"form.low"_s);
@@ -167,7 +167,7 @@ QWidget *ItemForm::buildUnits()
     new FlowLayout(m_units, 6);
     m_unitName = new QLineEdit;
     m_unitName->setObjectName(u"form.unitName"_s);
-    m_unitName->setMaxLength(20);
+    m_unitName->setMaxLength(longest::kUnitName);
     m_unitField = new Field({}, m_unitName);
     m_locked = makeLabel({}, "note");
     m_locked->setWordWrap(true);

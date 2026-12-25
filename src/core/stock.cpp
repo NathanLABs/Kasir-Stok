@@ -59,6 +59,14 @@ Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &re
     return moved;
 }
 
+Result<void> rememberCost(Database &db, qint64 itemId, Rupiah unitCost)
+{
+    const Query saved(db, u"UPDATE items SET last_unit_cost = ?, has_cost = 1 WHERE id = ? AND stock_qty = 0 AND has_cost = 0"_s, {unitCost, itemId});
+    if (!saved.ok() || saved.changed() != 1)
+        return {ErrorCode::SaveFailed, {}, saved.error()};
+    return {};
+}
+
 Result<Milli> StockService::baseQty(qint64 itemId, qint64 unitId, Milli qty) const
 {
     Query q(m_db, u"SELECT i.name, i.kind, i.archived, u.factor, u.is_base FROM items i"

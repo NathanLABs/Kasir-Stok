@@ -3,6 +3,7 @@
 #include "app/ui/dialog.h"
 #include "app/ui/flowlayout.h"
 #include "app/ui/theme.h"
+#include "core/settings.h"
 
 #include <QCoreApplication>
 #include <QHBoxLayout>
@@ -39,7 +40,7 @@ public:
         }
         addWidget(names);
         m_other->setObjectName(u"pack.otherName"_s);
-        m_other->setMaxLength(20);
+        m_other->setMaxLength(longest::kUnitName);
         m_otherField = new Field(tr("Nama kemasan"), m_other);
         addWidget(m_otherField);
 

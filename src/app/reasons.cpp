@@ -87,7 +87,7 @@ QString moveReasonText(const StockMove &move)
     const auto number = receiptNumber(move.saleNumber.value_or(0));
     switch (move.kind) {
     case MoveKind::In:
-        return MoveText::tr("Barang masuk");
+        return move.note.isEmpty() ? MoveText::tr("Barang masuk") : move.note;
     case MoveKind::Sale:
         return MoveText::tr("Struk %1").arg(number);
     case MoveKind::Void:

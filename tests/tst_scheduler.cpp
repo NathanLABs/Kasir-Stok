@@ -1,4 +1,5 @@
 #include "app/backupscheduler.h"
+#include "app/mainwindow.h"
 #include "app/singleinstance.h"
 #include "app/startup.h"
 #include "uisupport.h"
@@ -228,6 +229,89 @@ private slots:
         night.scheduler().run();
         QTRY_COMPARE(night.finished.size(), 2);
         QVERIFY(!night.scheduler().problem()); // sudah beres
+    }
+
+    // Pagi hari flashdisknya tertinggal di rumah, siangnya aplikasinya dibuka ulang. Pemilik yang masuk sore tetap harus tahu.
+    void flashdiskTidakTerpasang_tetapDiketahuiSetelahDibukaUlang()
+    {
+        UiShop shop;
+        QVERIFY(shop.context->settings().setBackup({u"E:/Cadangan"_s, u"0000-0000"_s, u"Cadangan"_s}).ok());
+        shop.context->scheduler().onStart();
+        shop.context->scheduler().waitIdle();
+        QVERIFY(shop.context->scheduler().problem());
+        shop.reopen();
+        shop.context->scheduler().onStart();
+        shop.context->scheduler().waitIdle();
+        QVERIFY(shop.context->scheduler().problem());
+        QCOMPARE(shop.context->scheduler().problem()->code, ErrorCode::BackupTargetMissing);
+    }
+
+    // Jendelanya baru boleh hilang setelah salinan di flashdisk selesai ditulis, karena setelah itu flashdisknya dicabut.
+    void menutupJendela_menungguCadangannya()
+    {
+        Night night;
+        QTemporaryDir flash;
+        const auto folder = flash.filePath(u"Cadangan"_s);
+        QVERIFY(night.shop.context->settings().setBackup({folder, {}, {}}).ok());
+        MainWindow window(*night.shop.context);
+        window.enter(night.shop.cashier());
+        window.show();
+        night.sell();
+        bool stillThere = false;
+        connect(&night.scheduler(), &BackupScheduler::finished, &window, [&] { stillThere = window.isVisible(); });
+        QVERIFY(window.close());
+        QCOMPARE(night.finished.size(), 1);
+        QVERIFY(stillThere);
+        QVERIFY(!window.isVisible());
+        const auto copy = QDir(folder).filePath(u"KasirStok_2026-12-23.db"_s);
+        QVERIFY(night.shop.context->backup().inspect(copy).value().lastSale);
+        night.scheduler().onQuit(); // yang ini terjadi setelah jendelanya hilang
+        QCOMPARE(night.finished.size(), 1);
+
+        window.show();
+        QVERIFY(window.close()); // tidak ada yang berubah lagi, jadi langsung tertutup
+        QCOMPARE(night.finished.size(), 1);
+    }
+
+    void menutupJendela_flashdiskTidakAda()
+    {
+        Night night;
+        QTemporaryDir flash;
+        const auto folder = flash.filePath(u"Cadangan"_s);
+        QFile blocker(folder); // selama ini ada, foldernya tidak bisa dibuat: seperti flashdisk yang belum terpasang
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        QVERIFY(night.shop.context->settings().setBackup({folder, {}, {}}).ok());
+        MainWindow window(*night.shop.context);
+        window.enter(night.shop.cashier());
+        window.show();
+        night.sell();
+        whenDialog([&](Dialog *dialog) {
+            QVERIFY(visibleTexts(dialog).join(u'\n').contains(errorText(*night.scheduler().problem())));
+            QVERIFY(blocker.remove()); // flashdisknya dipasang
+            clickOn(find<Button>(dialog, u"closing.retry"_s));
+        });
+        QVERIFY(window.close());
+        QCOMPARE(night.finished.size(), 2);
+        QCOMPARE(QDir(folder).entryList(QDir::Files), QStringList{u"KasirStok_2026-12-23.db"_s});
+    }
+
+    void menutupJendela_tetapBisaDitutup()
+    {
+        Night night;
+        QVERIFY(night.shop.context->settings().setBackup({u"E:/Cadangan"_s, u"0000-0000"_s, u"Cadangan"_s}).ok());
+        MainWindow window(*night.shop.context);
+        window.enter(night.shop.cashier());
+        window.show();
+        night.sell();
+        whenDialog([](Dialog *dialog) {
+            QCOMPARE(dialog->back()->label(), u"Tutup aplikasi"_s);
+            clickOn(dialog->back());
+        });
+        QVERIFY(window.close());
+        QCOMPARE(night.finished.size(), 1);
+        night.scheduler().onQuit(); // sudah dicoba dan sudah dijawab
+        QCOMPARE(night.finished.size(), 1);
     }
 
     void gagal_diberitahukanDanDicobaLagi()

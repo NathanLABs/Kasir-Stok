@@ -30,10 +30,14 @@ BackupScheduler::~BackupScheduler()
 void BackupScheduler::onStart()
 {
     m_minute.start(kMinute);
-    const auto today = dayKey(m_context.clock().now());
-    for (const auto &backup : m_context.backup().daily()) {
-        if (dayKey(backup.madeAt) == today)
-            m_lastDay = today;
+    // Flashdisknya bisa belum terpasang waktu cadangan tadi pagi dibuat, dan peringatannya hilang bersama aplikasi yang
+    // ditutup. Jadi kalau ada folder tambahan, cadangan hari ini dibuat lagi setiap aplikasinya dibuka.
+    if (m_context.isOpen() && m_context.settings().backup().extraFolder.isEmpty()) {
+        const auto today = dayKey(m_context.clock().now());
+        for (const auto &backup : m_context.backup().daily()) {
+            if (dayKey(backup.madeAt) == today)
+                m_lastDay = today;
+        }
     }
     checkDay();
 }

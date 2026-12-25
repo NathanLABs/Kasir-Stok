@@ -3,6 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $setup = Get-ChildItem (Join-Path $root 'dist\KasirStok-*-setup.exe') -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+$old = Join-Path $root 'dist\KasirStok-0.1.0-setup.exe'
 if (-not $setup) { Write-Host 'GAGAL: installer belum dibuat. Jalankan installer/build-installer.ps1.'; exit 1 }
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0B9E52-3C1D-4E0B-9C7A-2D5B8A4E71C3}_is1'
 if (Test-Path $key) { Write-Host 'BERHENTI: Kasir Stok sudah terpasang di komputer ini, dan uji ini akan mengubah pemasangannya.'; exit 1 }
@@ -49,7 +50,7 @@ try {
     $exe = Join-Path $app 'KasirStok.exe'
     Check (Test-Path $exe) 'programnya ada'
     Check (((Get-ChildItem $prep -Recurse -File).Name | Sort-Object) -join ',' -eq 'BACA-DULU.txt,CARA-IMPOR.txt,contoh-barang.csv,contoh-barang.xlsx') 'folder Preparation hanya berisi petunjuk dan contoh'
-    foreach ($license in 'MIT.txt', 'LGPL-3.0.txt', 'GPL-3.0.txt', 'OFL.txt') { Check (Test-Path (Join-Path $app "licenses\$license")) "lisensi $license ikut" }
+    foreach ($license in 'MIT.txt', 'LGPL-3.0.txt', 'GPL-3.0.txt', 'OFL.txt', 'miniz.txt') { Check (Test-Path (Join-Path $app "licenses\$license")) "lisensi $license ikut" }
 
     # pura-pura komputernya belum ada Qt
     $path = $env:PATH
@@ -98,6 +99,33 @@ try {
     Check (Test-Path (Join-Path $prep 'BACA-DULU.txt')) 'folder Preparation masih ada'
     foreach ($file in $strangers) { Check (Test-Path $file) "$(Split-Path -Leaf $file) milik program lain tidak tersentuh" }
     Check (-not (Test-Path $key)) 'catatan pemasangannya bersih'
+
+    if ((Test-Path $old) -and $setup.FullName -ne $old) {
+        Write-Host 'Memperbarui dari 0.1.0'
+        $shop = Join-Path $work 'toko-lama'; $env:KASIRSTOK_DATA_DIR = $shop
+        Check ((Run $old $quiet) -eq 0) '0.1.0 terpasang'
+        Check ((Run $exe @('--smoke')) -eq 0) '0.1.0 membuat toko dan penjualan'
+        Set-Content (Join-Path $prep 'BACA-DULU.txt') 'catatan saya sendiri'
+        Check ((Run $setup.FullName $quiet) -eq 0) "$($setup.Name) dipasang di atasnya"
+        Check ((Get-Item $exe).VersionInfo.ProductVersion -like "$($setup.Name.Split('-')[1])*") 'programnya versi baru'
+        $p = Start-Process -FilePath $exe -PassThru
+        $log = Join-Path $shop 'log\kasirstok.log'; $limit = (Get-Date).AddSeconds(15)
+        do { Start-Sleep -Milliseconds 100; $ready = (Test-Path $log) -and (Select-String -Path $log -Pattern 'Siap dalam') } while (-not $ready -and (Get-Date) -lt $limit)
+        Check $ready 'data 0.1.0 terbuka'
+        Close-App $p
+        Check (@(Get-ChildItem (Join-Path $shop 'cadangan') -Filter 'sebelum-pembaruan_v1_*.db').Count -eq 1) 'data lama dicadangkan dulu'
+        Check ((Get-Content (Join-Path $prep 'BACA-DULU.txt')) -eq 'catatan saya sendiri') 'file yang sudah diubah tidak ditimpa'
+        Check (Test-Path (Join-Path $prep 'CARA-IMPOR.txt')) 'petunjuk impor ditambahkan'
+
+        $db = Join-Path $shop 'KasirStok.db'; $newer = (Get-FileHash $db).Hash
+        Check ((Run $old $quiet) -eq 0) '0.1.0 dipasang lagi'
+        Remove-Item $log
+        $p = Start-Process -FilePath $exe -PassThru; $limit = (Get-Date).AddSeconds(15)
+        do { Start-Sleep -Milliseconds 100; $refused = (Test-Path $log) -and (Select-String -Path $log -Pattern 'tidak bisa dibuka') } while (-not $refused -and (Get-Date) -lt $limit)
+        Close-App $p
+        Check ($refused -and (Get-FileHash $db).Hash -eq $newer) '0.1.0 menolak data yang lebih baru dan tidak mengubahnya'
+        [void](Run (Join-Path $app 'unins000.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'))
+    }
 }
 finally {
     if ((Test-Path $key) -and (Test-Path (Join-Path $app 'unins000.exe'))) { [void](Run (Join-Path $app 'unins000.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) }

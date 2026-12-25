@@ -691,6 +691,31 @@ private slots:
         QVERIFY(seenWhole(shelf.edit("form.barcode")));
     }
 
+    // Formulir dengan banyak kemasan masih memanjang sesaat setelah harganya diketik.
+    void enterKeBarcode_kemasanBanyak_terlihat()
+    {
+        Shelf shelf;
+        shelf.window.resize(1280, 640);
+        clickOn(shelf.button("items.new"));
+        shelf.human(u"Kopi bubuk"_s);
+        for (int i = 0; i < 3; ++i) {
+            whenDialog([&](Dialog *d) {
+                clickOn(find<Button>(d, u"pack.name.%1"_s.arg(i)));
+                typeInto(find<QLineEdit>(d, u"pack.size"_s), QString::number(10 * (i + 1)));
+                typeInto(find<QLineEdit>(d, u"pack.price"_s), QString::number(24'000 * (i + 1)));
+                clickOn(find<Button>(d, u"dialog.action"_s));
+            });
+            clickOn(shelf.button("form.addPack"));
+        }
+        shelf.edit("form.name")->setFocus();
+        shelf.press(Qt::Key_Return, u"\r"_s, 300);
+        shelf.human(u"2500"_s);
+        shelf.press(Qt::Key_Return, u"\r"_s, 300);
+        QVERIFY(shelf.edit("form.barcode")->hasFocus());
+        QTest::qWait(100);
+        QVERIFY(seenWhole(shelf.edit("form.barcode")));
+    }
+
     // Setelah disimpan atau ditutup, yang berikutnya adalah mencari atau scan barang lain.
     void selesaiDiFormulir_kembaliKePencarian()
     {

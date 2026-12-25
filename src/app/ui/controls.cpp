@@ -638,7 +638,8 @@ void reveal(QWidget *widget)
     }
     if (!area)
         return;
-    QTimer::singleShot(0, area, [area, widget = QPointer(widget)] { // pesan yang baru muncul belum punya tempat
+    QTimer::singleShot(0, area, [area, widget = QPointer(widget)] {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest); // pesan yang baru muncul mendapat tempatnya dulu
         if (widget && widget->isVisible())
             area->ensureWidgetVisible(widget, 0, 12);
     });

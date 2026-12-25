@@ -543,6 +543,7 @@ void CashierScreen::openHeld()
     if (token) {
         if (const auto cart = m_context.drafts().resume(*token)) {
             apply(*cart, -1);
+            m_search->edit()->clear(); // ketikan itu milik pembeli sebelumnya
             showCart();
             return;
         }

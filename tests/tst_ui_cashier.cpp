@@ -610,6 +610,23 @@ private slots:
         QVERIFY(visibleTexts(&till.screen).contains(u"Stok tinggal 0 pcs"_s)); // baris bermasalah ditandai
     }
 
+    // Ketikan pencariannya milik pembeli sebelumnya. Enter yang tertekan dua kali tidak menambah barang ke belanja yang dibuka.
+    void bukaYangDitahan_pencarianDikosongkan()
+    {
+        Till till;
+        Cart ani = Cart::fresh();
+        ani.lines << CartLine{till.shop.id("sabun"), till.shop.item("sabun").base().id, 1000};
+        QVERIFY(till.shop.context->drafts().hold(ani, u"Bu Ani"_s).ok());
+        auto *search = find<QLineEdit>(&till.screen, u"cashier.search"_s);
+        till.search(u"minyak"_s);
+        whenDialog([](Dialog *d) { QTest::keyClick(find<Button>(d, u"held.open.0"_s), Qt::Key_Return); });
+        clickOn(till.button("cart.held"));
+        QCOMPARE(search->text(), QString());
+        QTest::keyClick(search, Qt::Key_Return);
+        QCOMPARE(till.screen.cart().lines.size(), 1);
+        QCOMPARE(till.screen.cart().lines[0].itemId, till.shop.id("sabun"));
+    }
+
     void ditahan_bisaDibuang()
     {
         Till till;

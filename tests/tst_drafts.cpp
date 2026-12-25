@@ -59,7 +59,7 @@ private slots:
         QCOMPARE(back->token, cart.token);
         QCOMPARE(back->discount, 2000);
         QVERIFY(shop.drafts->held().isEmpty());
-        QCOMPARE(shop.drafts->loadActive(), back); // langsung menjadi keranjang aktif
+        QCOMPARE(shop.drafts->loadActive(), back);
         QVERIFY(!shop.drafts->resume(u"tidak-ada"_s));
     }
 
@@ -89,7 +89,7 @@ private slots:
         QVERIFY(shop.drafts->resume(waiting.token));
         QCOMPARE(shop.drafts->loadActive()->token, waiting.token);
         const auto held = shop.drafts->held();
-        QCOMPARE(held.size(), 1); // yang tadi aktif bertukar menjadi ditahan
+        QCOMPARE(held.size(), 1);
         QCOMPARE(held[0].cart.token, current.token);
     }
 
@@ -111,7 +111,7 @@ private slots:
         for (const auto &payload : {u"{oops"_s, u"[]"_s, u"{\"v\":99}"_s, u"{\"v\":1,\"lines\":[{\"item\":\"x\"}]}"_s, u""_s}) {
             QVERIFY(Query(*shop.db, u"INSERT INTO drafts(token, held, payload, updated_at) VALUES ('a', 0, ?, 0)"_s, {payload}).ok());
             QVERIFY2(!shop.drafts->loadActive(), qPrintable(payload));
-            QCOMPARE(shop.number(u"SELECT count(*) FROM drafts"_s), 0); // dibuang, tidak mengganggu lagi
+            QCOMPARE(shop.number(u"SELECT count(*) FROM drafts"_s), 0);
         }
         QVERIFY(Query(*shop.db, u"INSERT INTO drafts(token, held, payload, updated_at) VALUES ('b', 1, '{', 0)"_s).ok());
         QVERIFY(shop.drafts->held().isEmpty());

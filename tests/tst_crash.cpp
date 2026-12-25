@@ -1,4 +1,3 @@
-// Aplikasi dimatikan paksa di saat acak, seperti komputer yang tiba-tiba mati.
 #include "support.h"
 
 #include <QProcess>
@@ -35,7 +34,7 @@ private slots:
                 printed += writer.readAllStandardOutput();
                 return printed.count('\n');
             };
-            QTRY_VERIFY_WITH_TIMEOUT(count() > 5, 20000); // menurut jumlahnya, karena komputernya bisa sedang sibuk
+            QTRY_VERIFY_WITH_TIMEOUT(count() > 5, 20000);
             QTest::qWait(random.bounded(0, 350));
             writer.kill();
             QVERIFY(writer.waitForFinished(10000));
@@ -54,7 +53,7 @@ private slots:
                 QVERIFY2(sale.next(), qPrintable(u"transaksi %1 hilang"_s.arg(id)));
             }
             total += int(ids.size());
-            (void)shop.drafts->loadActive(); // keranjang yang tertinggal tidak membuat macet
+            (void)shop.drafts->loadActive();
         }
         QVERIFY2(total > 25, qPrintable(QString::number(total)));
     }

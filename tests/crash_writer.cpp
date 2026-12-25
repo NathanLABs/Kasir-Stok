@@ -1,4 +1,4 @@
-// Berjualan terus-menerus. Nomor transaksi dicetak hanya setelah penjualannya dinyatakan tersimpan.
+// jualan terus sampai dimatikan paksa sama tst_crash
 #include "core/auth.h"
 #include "core/catalog.h"
 #include "core/customers.h"

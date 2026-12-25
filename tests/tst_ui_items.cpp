@@ -14,7 +14,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Pemilik di layar Barang.
 struct Shelf : Till
 {
     Shelf() : Till(true)
@@ -121,7 +120,7 @@ private slots:
         QCOMPARE(toastText(&shelf.window), u"Barang disimpan. Isi stok awalnya lewat menu Stok."_s);
         QCOMPARE(shelf.table->rowCount(), 25);
         QVERIFY(shelf.says(u"Ubah barang"_s));
-        const auto id = *shelf.table->selected(); // langsung terpilih di daftar
+        const auto id = *shelf.table->selected();
         const auto item = *shelf.shop.context->catalog().item(id);
         QCOMPARE(item.name, u"Kecap manis"_s);
         QCOMPARE(item.base().name, u"botol"_s);
@@ -184,7 +183,7 @@ private slots:
         shelf.pick("sabun");
         whenDialog([](Dialog *dialog) {
             QVERIFY(visibleTexts(dialog).contains(u"Isi (pcs)"_s));
-            clickOn(find<Button>(dialog, u"pack.name.2"_s)); // lusin
+            clickOn(find<Button>(dialog, u"pack.name.2"_s));
             QCOMPARE(find<QtyEdit>(dialog, u"pack.size"_s)->text(), u"12"_s);
             clickOn(find<Button>(dialog, u"dialog.action"_s));
             QCOMPARE(dialog->error(), u"Harga jual belum diisi."_s);
@@ -205,7 +204,7 @@ private slots:
         whenDialog([](Dialog *dialog) {
             typeInto(find<QtyEdit>(dialog, u"pack.size"_s), u"1"_s);
             clickOn(find<Button>(dialog, u"dialog.action"_s));
-            QCOMPARE(dialog->error(), u"Banyaknya belum benar."_s); // isi satu berarti sama dengan satuan dasarnya
+            QCOMPARE(dialog->error(), u"Banyaknya belum benar."_s);
             typeInto(find<QtyEdit>(dialog, u"pack.size"_s), u"10"_s);
             clickOn(find<Button>(dialog, u"dialog.action"_s));
         });
@@ -230,7 +229,7 @@ private slots:
         });
         shelf.save();
         QCOMPARE(shelf.shop.item("mi").base().price, 3500);
-        QCOMPARE(shelf.edit("form.price")->text(), u"2.000"_s); // isiannya tidak hilang
+        QCOMPARE(shelf.edit("form.price")->text(), u"2.000"_s);
         whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"dialog.action"_s)); });
         shelf.save();
         QCOMPARE(shelf.shop.item("mi").base().price, 2000);
@@ -245,7 +244,7 @@ private slots:
         QVERIFY(shelf.edit("form.name")->hasFocus());
         QVERIFY(shelf.says(u"Nama belum diisi."_s));
         typeInto(shelf.edit("form.name"), u"telur ayam"_s);
-        QVERIFY(!shelf.says(u"Nama belum diisi."_s)); // hilang begitu diperbaiki
+        QVERIFY(!shelf.says(u"Nama belum diisi."_s));
         shelf.save();
         QVERIFY(shelf.edit("form.price")->hasFocus());
         QVERIFY(shelf.says(u"Harga jual belum diisi."_s));
@@ -270,7 +269,7 @@ private slots:
         QVERIFY(!kind->button(0)->isEnabled());
         QVERIFY(shelf.says(u"Cara jual tidak bisa diganti karena barang ini sudah punya riwayat stok."_s));
         for (const auto *chip : shelf.get<QWidget>("form.units")->findChildren<Button *>())
-            QVERIFY(!chip->isEnabled()); // 12,5 kg tidak boleh mendadak menjadi 12,5 gram
+            QVERIFY(!chip->isEnabled());
         clickOn(shelf.button("items.new"));
         QVERIFY(kind->button(0)->isEnabled());
         QVERIFY(!shelf.says(u"Cara jual tidak bisa diganti"_s));
@@ -299,7 +298,6 @@ private slots:
         Shelf shelf;
         shelf.pick("mi");
         typeInto(shelf.edit("form.price"), u"3600"_s);
-        // Kembali: tetap di barang yang sama
         whenDialog([](Dialog *dialog) {
             QVERIFY(visibleTexts(dialog).contains(u"Perubahan belum disimpan"_s));
             clickOn(dialog->back());
@@ -307,12 +305,10 @@ private slots:
         shelf.pick("minyak");
         QCOMPARE(shelf.table->selected(), shelf.shop.id("mi"));
         QCOMPARE(shelf.edit("form.price")->text(), u"3.600"_s);
-        // Simpan
         whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"dialog.action"_s)); });
         shelf.pick("minyak");
         QCOMPARE(shelf.shop.item("mi").base().price, 3600);
         QCOMPARE(shelf.edit("form.name")->text(), u"Minyak goreng 1 L"_s);
-        // Buang, saat pindah menu
         typeInto(shelf.edit("form.price"), u"99000"_s);
         whenDialog([](Dialog *dialog) { clickOn(dialog->back()); });
         shelf.window.go(Page::Cashier);
@@ -321,14 +317,12 @@ private slots:
         shelf.window.go(Page::Cashier);
         QCOMPARE(shelf.window.current(), Page::Cashier);
         QCOMPARE(shelf.shop.item("minyak").base().price, 22000);
-        // Tanpa perubahan: tidak ditanya
         shelf.window.go(Page::Items);
         shelf.pick("mi");
         shelf.pick("minyak");
         QCOMPARE(shelf.edit("form.name")->text(), u"Minyak goreng 1 L"_s);
     }
 
-    // Nama satuannya disimpan dalam bahasa waktu barangnya dibuat.
     void satuanBahasaLain_tidakBerubah()
     {
         LanguageManager language;
@@ -358,7 +352,7 @@ private slots:
     {
         Shelf shelf;
         shelf.pick("mi");
-        typeInto(shelf.edit("form.low"), u"0"_s); // sama dengan contoh isiannya
+        typeInto(shelf.edit("form.low"), u"0"_s);
         shelf.save();
         QCOMPARE(shelf.shop.item("mi").lowQty, 0);
     }
@@ -370,11 +364,10 @@ private slots:
         clickOn(shelf.button("form.back"));
         QVERIFY(!shelf.edit("form.name")->isVisible());
         QVERIFY(!shelf.table->selected());
-        shelf.pick("mi"); // bisa dibuka lagi
+        shelf.pick("mi");
         QVERIFY(shelf.edit("form.name")->isVisible());
     }
 
-    // Mengklik cara jual yang sudah aktif bukan perubahan.
     void caraJualDiklikLagi_kemasanTetap()
     {
         Shelf shelf;
@@ -389,7 +382,6 @@ private slots:
         QCOMPARE(item.units[1].price, 128'000);
     }
 
-    // Salah pilih Timbangan lalu kembali ke Hitungan: kemasan yang sudah diisi tidak hilang.
     void caraJualBolakBalik_kemasanTetap()
     {
         Shelf shelf;
@@ -404,11 +396,11 @@ private slots:
         shelf.pick("kacang");
         auto *kind = shelf.get<Segmented>("form.kind");
         clickOn(kind->button(1));
-        QVERIFY(!shelf.window.findChild<Button *>(u"form.pack.1"_s)); // isi dus dalam bungkus tidak berlaku untuk kiloan
+        QVERIFY(!shelf.window.findChild<Button *>(u"form.pack.1"_s));
         clickOn(kind->button(0));
         QVERIFY(shelf.window.findChild<Button *>(u"form.pack.1"_s));
         QVERIFY(!shelf.window.findChild<ItemForm *>()->isDirty());
-        shelf.pick("mi"); // kemasan barang lain tidak terbawa
+        shelf.pick("mi");
         clickOn(shelf.button("items.new"));
         clickOn(kind->button(1));
         clickOn(kind->button(0));
@@ -424,7 +416,7 @@ private slots:
         clickOn(shelf.button("form.archive"));
         QVERIFY(!shelf.shop.item("mi").archived);
         QCOMPARE(shelf.edit("form.price")->text(), u"4.000"_s);
-        whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"dialog.action"_s)); }); // Simpan
+        whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"dialog.action"_s)); });
         clickOn(shelf.button("form.archive"));
         QVERIFY(shelf.shop.item("mi").archived);
         QCOMPARE(shelf.shop.item("mi").base().price, 4000);
@@ -442,7 +434,7 @@ private slots:
         shelf.pick("mi");
         clickOn(shelf.button("items.new"));
         clickOn(shelf.button("form.back"));
-        QCOMPARE(shelf.edit("form.name")->text(), u"Mi goreng instan"_s); // kembali ke barang sebelumnya
+        QCOMPARE(shelf.edit("form.name")->text(), u"Mi goreng instan"_s);
         QCOMPARE(shelf.table->selected(), shelf.shop.id("mi"));
     }
 
@@ -457,13 +449,13 @@ private slots:
         shelf.window.go(Page::Cashier);
         shelf.screen->setCart([&] {
             Cart cart = Cart::fresh();
-            cart.lines << CartLine{shelf.shop.id("minyak"), shelf.shop.item("minyak").base().id, 7000}; // 18 menjadi 11, pengingatnya 12
+            cart.lines << CartLine{shelf.shop.id("minyak"), shelf.shop.item("minyak").base().id, 7000};
             return cart;
         }());
         shelf.shortcut(Qt::Key_F12);
         shelf.shortcut(Qt::Key_Return);
         QCOMPARE(shelf.sales(), 1);
-        QCOMPARE(shelf.rail->badge(Page::Items), 3); // langsung ikut setelah terjual
+        QCOMPARE(shelf.rail->badge(Page::Items), 3);
     }
 
     void kategori_tambahUbahHapus()
@@ -492,7 +484,7 @@ private slots:
         QVERIFY(shelf.get<QComboBox>("form.category")->findText(u"Rokok"_s) >= 0);
 
         whenDialog([](Dialog *dialog) {
-            clickOn(find<Button>(dialog, u"category.remove.5"_s)); // belum dipakai
+            clickOn(find<Button>(dialog, u"category.remove.5"_s));
             QVERIFY(dialog->error().isEmpty());
             clickOn(dialog->back());
         });
@@ -508,15 +500,15 @@ private slots:
         shelf.edit("form.barcode")->setFocus();
         shelf.scan(u"8991234500017"_s);
         QCOMPARE(shelf.edit("form.barcode")->text(), u"8991234500017"_s);
-        QCOMPARE(shelf.shop.context->catalog().list(ItemFilter::All, {}).size(), 24); // Enter dari scanner tidak menyimpan
+        QCOMPARE(shelf.shop.context->catalog().list(ItemFilter::All, {}).size(), 24);
         QVERIFY(shelf.says(u"Barang baru"_s));
 
         shelf.edit("form.barcode")->clear();
-        shelf.edit("form.name")->setFocus(); // kursor di tempat lain: tetap masuk ke barcode
+        shelf.edit("form.name")->setFocus();
         shelf.scan(u"8991234500024"_s);
         QCOMPARE(shelf.edit("form.name")->text(), u"Kecap manis"_s);
         QCOMPARE(shelf.edit("form.barcode")->text(), u"8991234500024"_s);
-        shelf.scan(u"8991234500024"_s); // barang yang sama di-scan lagi
+        shelf.scan(u"8991234500024"_s);
         QVERIFY(!QApplication::activeModalWidget());
 
         whenDialog([&](Dialog *dialog) {
@@ -529,20 +521,19 @@ private slots:
         clickOn(shelf.button("form.addPack"));
     }
 
-    // Barang berikutnya sudah di-scan, padahal yang ini belum disimpan. Barcode-nya tidak boleh tertukar.
     void scanBarangBerikutnya_menanyakanYangBelumDisimpan()
     {
         const auto kecap = u"8991234500017"_s, sirup = u"8997654300028"_s;
         Shelf shelf;
         shelf.scan(kecap);
-        shelf.scan(sirup); // belum ada yang diketik: salah scan, langsung diganti
+        shelf.scan(sirup);
         QCOMPARE(shelf.edit("form.barcode")->text(), sirup);
         shelf.scan(kecap);
         shelf.human(u"Kecap manis"_s);
         shelf.press(Qt::Key_Return, u"\r"_s, 200);
         shelf.human(u"9500"_s);
         shelf.press(Qt::Key_Return, u"\r"_s, 200);
-        QVERIFY(!shelf.edit("form.barcode")->hasFocus()); // sudah terisi, jadi dilewati
+        QVERIFY(!shelf.edit("form.barcode")->hasFocus());
         QString question;
         whenDialog([&](Dialog *d) {
             question = visibleTexts(d).join(u' ');
@@ -554,11 +545,10 @@ private slots:
         QVERIFY(catalog.findBarcode(kecap));
         QCOMPARE(catalog.item(catalog.findBarcode(kecap)->itemId)->name, u"Kecap manis"_s);
         QVERIFY(!catalog.findBarcode(sirup));
-        QCOMPARE(shelf.edit("form.barcode")->text(), sirup); // formulir baru untuk yang baru di-scan
+        QCOMPARE(shelf.edit("form.barcode")->text(), sirup);
         QCOMPARE(shelf.edit("form.name")->text(), QString());
     }
 
-    // Roda mouse di atas pilihan menggulir formulirnya, bukan mengganti kategorinya.
     void rodaMouse_tidakMenggantiKategori()
     {
         Shelf shelf;
@@ -580,7 +570,7 @@ private slots:
     void kategori_klikDuaKaliHapus_hanyaSatu()
     {
         const HumanClicks clicks;
-        UiShop shop(UiShop::Fill::People); // belum ada barang, jadi semua kategori boleh dihapus
+        UiShop shop(UiShop::Fill::People);
         MainWindow window(*shop.context);
         window.enter(shop.owner());
         window.resize(1366, 688);
@@ -596,14 +586,13 @@ private slots:
             QCOMPARE(count(), all - 1);
             clicks.wait();
 
-            // Dua Enter yang datang selagi komputernya tersendat, di baris paling bawah.
             auto *last = find<Button>(d, u"category.remove.%1"_s.arg(count() - 1));
             last->setFocus(Qt::TabFocusReason);
             for (int i = 0; i < 2; ++i)
                 QCoreApplication::postEvent(d->windowHandle(), new QKeyEvent(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, u"\r"_s));
             QCoreApplication::processEvents();
             QCOMPARE(count(), all - 2);
-            QTest::keyClick(last, Qt::Key_Return); // tombol yang sudah diganti tidak berbuat apa-apa lagi
+            QTest::keyClick(last, Qt::Key_Return);
             QCOMPARE(count(), all - 2);
             if (d->isVisible())
                 d->reject();
@@ -611,7 +600,6 @@ private slots:
         clickOn(find<Button>(&window, u"items.categories"_s));
     }
 
-    // Kursornya ada di kolom barcode waktu di-scan. Barang berikutnya yang di-scan tidak menggantikan barcode itu.
     void scanDuaBarangBeruntun_barcodePertamaTetap()
     {
         const auto kecap = u"8991234500017"_s, sirup = u"8997654300028"_s;
@@ -622,7 +610,7 @@ private slots:
         shelf.human(u"9500"_s);
         shelf.press(Qt::Key_Return, u"\r"_s, 300);
         QVERIFY(shelf.edit("form.barcode")->hasFocus());
-        shelf.scan(shelf.barcode("sabun")); // milik barang lain: scan berikutnya menggantikannya
+        shelf.scan(shelf.barcode("sabun"));
         QVERIFY(shelf.edit("form.barcode")->hasFocus());
         shelf.scan(kecap);
         QCOMPARE(shelf.edit("form.barcode")->text(), kecap);
@@ -639,7 +627,6 @@ private slots:
         QCOMPARE(shelf.edit("form.barcode")->text(), sirup);
     }
 
-    // Ketikan setelah menyimpan mencari barang lain, bukan menyambung pencarian yang lama.
     void selesaiDiFormulir_pencarianLamaTerganti()
     {
         for (const char *button : {"form.save", "form.back"}) {
@@ -652,12 +639,11 @@ private slots:
         }
     }
 
-    // Laptop kecil: formulirnya bisa tergulir ke bagian lain waktu disimpan. Isian yang salah dan pesannya harus terlihat.
     void ditolak_isianDanPesannyaTerlihat()
     {
         Shelf shelf;
         shelf.window.resize(1280, 640);
-        shelf.pick("kopi"); // punya kemasan, jadi formulirnya panjang
+        shelf.pick("kopi");
         auto *bar = shelf.window.findChild<ItemForm *>()->findChild<QScrollArea *>()->verticalScrollBar();
         QCoreApplication::processEvents();
         QVERIFY(bar->maximum() > 0);
@@ -681,7 +667,6 @@ private slots:
         QVERIFY(shelf.edit("form.price")->hasFocus());
         QVERIFY(seenWhole(shelf.edit("form.price")));
 
-        // Enter juga membawa isian berikutnya ke tempat yang terlihat.
         typeInto(shelf.edit("form.price"), u"16000"_s);
         shelf.edit("form.barcode")->clear();
         shelf.edit("form.price")->setFocus();
@@ -691,7 +676,6 @@ private slots:
         QVERIFY(seenWhole(shelf.edit("form.barcode")));
     }
 
-    // Formulir dengan banyak kemasan masih memanjang sesaat setelah harganya diketik.
     void enterKeBarcode_kemasanBanyak_terlihat()
     {
         Shelf shelf;
@@ -716,7 +700,6 @@ private slots:
         QVERIFY(seenWhole(shelf.edit("form.barcode")));
     }
 
-    // Setelah disimpan atau ditutup, yang berikutnya adalah mencari atau scan barang lain.
     void selesaiDiFormulir_kembaliKePencarian()
     {
         Shelf shelf;
@@ -724,14 +707,13 @@ private slots:
         shelf.edit("form.barcode")->setFocus();
         clickAt(middleOf(shelf.button("form.save")));
         QVERIFY(shelf.edit("items.search")->hasFocus());
-        shelf.scan(shelf.barcode("minyak")); // bukan barcode baru untuk mi
+        shelf.scan(shelf.barcode("minyak"));
         QCOMPARE(shelf.edit("form.name")->text(), shelf.shop.item("minyak").name);
         shelf.edit("form.name")->setFocus();
         clickAt(middleOf(shelf.button("form.back")));
         QVERIFY(shelf.edit("items.search")->hasFocus());
     }
 
-    // Salah pilih cara jual lalu kembali: satuannya tidak diam-diam menjadi pcs.
     void caraJualBolakBalik_satuannyaTetap()
     {
         Shelf shelf;
@@ -761,7 +743,6 @@ private slots:
         QCOMPARE(shelf.edit("form.unitName")->text(), u"ikat"_s);
     }
 
-    // Formulir berikutnya selalu mulai dari atas, supaya namanya terlihat.
     void barangBerikutnya_formulirnyaDariAtas()
     {
         Shelf shelf;
@@ -778,7 +759,6 @@ private slots:
         QCOMPARE(bar->value(), 0);
     }
 
-    // Nama kemasan yang panjang mengalah, harganya tidak.
     void kemasanNamaPanjang_hargaTetapTerlihat()
     {
         for (const auto &code : {u"id"_s, u"en"_s}) {
@@ -804,7 +784,7 @@ private slots:
         shelf.scan(shelf.barcode("sabun"));
         QCOMPARE(shelf.edit("form.name")->text(), u"Sabun mandi"_s);
         QCOMPARE(shelf.table->selected(), shelf.shop.id("sabun"));
-        shelf.scan(u"8991234500017"_s); // belum ada: langsung formulir baru
+        shelf.scan(u"8991234500017"_s);
         QVERIFY(shelf.says(u"Barang baru"_s));
         QCOMPARE(shelf.edit("form.barcode")->text(), u"8991234500017"_s);
         QVERIFY(shelf.edit("form.name")->hasFocus());

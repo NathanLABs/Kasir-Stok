@@ -30,7 +30,6 @@ QString pragmaText(const Database &db, const QString &name)
     return q.next() ? q.text(0) : QString();
 }
 
-// Menulis lewat SQLite langsung, seperti program lain.
 void foreignDatabase(const QString &path, const QStringList &statements)
 {
     {
@@ -126,7 +125,7 @@ private slots:
         QCOMPARE(shop.number(u"SELECT count(*) FROM settings WHERE value = ''"_s), 1);
         const Query none(*shop.db, u"INSERT INTO settings(key, value) VALUES (?, ?)"_s,
                          {u"b"_s, QVariant(QMetaType(QMetaType::QString))});
-        QVERIFY(!none.ok()); // NULL yang disengaja tetap NULL
+        QVERIFY(!none.ok());
     }
 
     void transaksiTanpaCommit_dibatalkan()
@@ -173,16 +172,15 @@ private slots:
             QVERIFY(!outer.commit());
         }
         QCOMPARE(shop.number(u"SELECT count(*) FROM settings"_s), 2);
-        QVERIFY(put("e")); // tidak ada transaksi yang tertinggal
+        QVERIFY(put("e"));
         QCOMPARE(shop.number(u"SELECT count(*) FROM settings"_s), 3);
     }
 
-    // Kalau transaksinya tidak bisa dimulai, perintah di dalamnya tidak boleh tersimpan satu per satu.
     void transaksiTidakBisaDimulai_semuanyaDitolak()
     {
         TestShop shop;
         QVERIFY(shop.exec(u"PRAGMA busy_timeout = 50"_s));
-        auto other = Database::open(shop.path()); // program lain memegang kunci tulisnya
+        auto other = Database::open(shop.path());
         QVERIFY(other.ok());
         auto blocker = std::make_unique<Transaction>(*other.value());
         QVERIFY(blocker->active());
@@ -190,12 +188,12 @@ private slots:
         {
             Transaction transaction(*shop.db);
             QVERIFY(!transaction.active());
-            blocker.reset(); // kuncinya lepas di tengah jalan
+            blocker.reset();
             QVERIFY(!shop.exec(insert));
             QVERIFY(!transaction.commit());
         }
         QCOMPARE(shop.number(u"SELECT count(*) FROM settings WHERE key = 'uji'"_s), 0);
-        QVERIFY(shop.exec(insert)); // sesudahnya biasa lagi
+        QVERIFY(shop.exec(insert));
     }
 
     void versiLebihBaru_ditolak()
@@ -262,8 +260,6 @@ private slots:
         QCOMPARE(db.error().code, ErrorCode::DatabaseUnavailable);
     }
 
-    // Windows sedang menyalin filenya, misalnya ke flashdisk: filenya hanya boleh dibaca. SQLite tetap mau membukanya,
-    // tetapi sesudah itu tidak ada yang bisa disimpan.
     void sedangDisalinProgramLain_ditunggu()
     {
         QTemporaryDir dir;
@@ -291,7 +287,7 @@ private slots:
         const auto db = Database::open(path);
         CloseHandle(file);
         QVERIFY(!db.ok());
-        QCOMPARE(db.error().code, ErrorCode::DatabaseUnavailable); // "Tutup program lain yang memakainya", bukan "Cek ruang disk"
+        QCOMPARE(db.error().code, ErrorCode::DatabaseUnavailable);
     }
 
     void bertandaBacaSaja_tetapBisaDisimpan()
@@ -381,7 +377,6 @@ private slots:
             QVERIFY2(!seen.contains(text), qPrintable(text));
             seen << text;
         }
-        // Isi dari pengguna yang memuat %2 tidak ikut diganti.
         QCOMPARE(errorText({ErrorCode::OutOfStock, {u"Kapas 100%2"_s, u"3 pcs"_s}, {}}), u"Stok Kapas 100%2 tinggal 3 pcs."_s);
     }
 };

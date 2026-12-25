@@ -37,7 +37,7 @@ private slots:
         QCOMPARE(errorsOf(finished)[0]->code, ErrorCode::PrinterNotSet);
     }
 
-    void printerHilang() // bertanya ke Windows sungguhan; printernya memang tidak ada
+    void printerHilang()
     {
         ReceiptPrinter printer;
         QSignalSpy finished(&printer, &ReceiptPrinter::finished);
@@ -92,28 +92,27 @@ private slots:
         const QList<DriverPage> roll{{1, {58, 210}}, {2, {58, 3276}}, {3, {80, 297}}};
         QCOMPARE(chooseDriverPage(roll, 58, 130)->id, 1);
         QCOMPARE(chooseDriverPage(roll, 58, 400)->id, 2);
-        QCOMPARE(chooseDriverPage(roll, 58, 5000)->id, 2); // yang terpanjang, sisanya di halaman berikutnya
+        QCOMPARE(chooseDriverPage(roll, 58, 5000)->id, 2);
         QCOMPARE(chooseDriverPage(roll, 80, 100)->id, 3);
-        QCOMPARE(chooseDriverPage({{7, {210, 297}}}, 58, 130)->id, 7);               // printer biasa
-        QCOMPARE(chooseDriverPage({{4, {44, 210}}, {5, {80, 297}}}, 58, 130)->id, 5); // 44 mm terlalu sempit untuk isinya
-        QCOMPARE(chooseDriverPage({{6, {48, 210}}, {5, {80, 297}}}, 58, 130)->id, 6); // driver yang menulis lebar area cetaknya
+        QCOMPARE(chooseDriverPage({{7, {210, 297}}}, 58, 130)->id, 7);
+        QCOMPARE(chooseDriverPage({{4, {44, 210}}, {5, {80, 297}}}, 58, 130)->id, 5);
+        QCOMPARE(chooseDriverPage({{6, {48, 210}}, {5, {80, 297}}}, 58, 130)->id, 6);
         QVERIFY(!chooseDriverPage({}, 58, 130));
-        // Rolnya 58 mm. Kertas 80 mm yang lebih panjang tidak dipilih, karena sebagian struknya jatuh di luar kertas.
         QCOMPARE(chooseDriverPage({{1, {58, 210}}, {3, {80, 3276}}}, 58, 400)->id, 1);
     }
 
     void statusAntrean_dinilai()
     {
         QCOMPARE(judgeJob(0, 0, 0), JobState::Waiting);
-        QCOMPARE(judgeJob(0x0008 | 0x0010, 0, 0), JobState::Waiting);  // masuk antrean, sedang mencetak
-        QCOMPARE(judgeJob(0x0080, 0, 0), JobState::Done);               // tercetak
-        QCOMPARE(judgeJob(0x1000, 0, 0), JobState::Done);               // selesai
-        QCOMPARE(judgeJob(0x0010 | 0x0002, 0, 0), JobState::Trouble);  // galat
-        QCOMPARE(judgeJob(0x0020, 0, 0), JobState::Trouble);           // offline
-        QCOMPARE(judgeJob(0x0040, 0, 0), JobState::Trouble);           // kertas habis
-        QCOMPARE(judgeJob(0x0010, 0x0010, 0), JobState::Trouble);     // printernya bilang kertas habis
-        QCOMPARE(judgeJob(0x0010, 0x400000, 0), JobState::Trouble);   // tutupnya terbuka
-        QCOMPARE(judgeJob(0x0010, 0, 0x0400), JobState::Trouble);     // dianggap offline oleh Windows
+        QCOMPARE(judgeJob(0x0008 | 0x0010, 0, 0), JobState::Waiting);
+        QCOMPARE(judgeJob(0x0080, 0, 0), JobState::Done);
+        QCOMPARE(judgeJob(0x1000, 0, 0), JobState::Done);
+        QCOMPARE(judgeJob(0x0010 | 0x0002, 0, 0), JobState::Trouble);
+        QCOMPARE(judgeJob(0x0020, 0, 0), JobState::Trouble);
+        QCOMPARE(judgeJob(0x0040, 0, 0), JobState::Trouble);
+        QCOMPARE(judgeJob(0x0010, 0x0010, 0), JobState::Trouble);
+        QCOMPARE(judgeJob(0x0010, 0x400000, 0), JobState::Trouble);
+        QCOMPARE(judgeJob(0x0010, 0, 0x0400), JobState::Trouble);
     }
 };
 

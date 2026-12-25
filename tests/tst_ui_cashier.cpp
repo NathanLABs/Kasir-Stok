@@ -14,7 +14,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Layar Kasir yang terbuka. Awalnya Rina yang bertugas.
 struct Till
 {
     explicit Till(const QSize &size = {1262, 688}) : screen(*shop.context)
@@ -74,7 +73,6 @@ private slots:
         QCOMPARE(wide.rack->columns(), 4);
         Till narrow({1280 - 104, 680});
         QCOMPARE(narrow.rack->columns(), 3);
-        // Kotaknya tidak saling menimpa dan tidak keluar dari rak.
         QRect previous;
         for (const auto &item : wide.rack->items()) {
             const auto rect = wide.rack->tileRect(item.id);
@@ -86,11 +84,11 @@ private slots:
 
     void rak_kolomSetelahJendelaDiperbesar()
     {
-        Till till({1280 - 104, 680}); // tiga kolom dan ada penggulung
+        Till till({1280 - 104, 680});
         till.screen.resize(1366 - 104, 688);
         QCoreApplication::processEvents();
         QCOMPARE(till.rack->columns(), 4);
-        QVERIFY(!till.rack->verticalScrollBar()->isVisible()); // 16 barang muat tanpa menggulung
+        QVERIFY(!till.rack->verticalScrollBar()->isVisible());
     }
 
     void daftar_latarnyaTembusPandang()
@@ -106,26 +104,26 @@ private slots:
     {
         Till till;
         const auto before = till.names();
-        for (int i = 0; i < 3; ++i) { // kerupuk mendadak laris
+        for (int i = 0; i < 3; ++i) {
             Cart cart = Cart::fresh();
             cart.lines << CartLine{till.shop.id("kerupuk"), till.shop.item("kerupuk").base().id, 1000};
             QVERIFY(till.shop.context->sales().finalize(cart, {PayMethod::Cash, 1000}, {1000}, till.shop.context->actor()).ok());
         }
         till.search(u"telur"_s);
         till.search({});
-        QCOMPARE(till.names(), before); // kotaknya tidak berpindah di tengah jualan
+        QCOMPARE(till.names(), before);
         const auto kerupuk = till.shop.id("kerupuk");
         const auto shown = std::find_if(till.rack->items().begin(), till.rack->items().end(), [&](const Item &i) { return i.id == kerupuk; });
-        QCOMPARE(shown->stockQty, 37'000); // tetapi stoknya terbaru
+        QCOMPARE(shown->stockQty, 37'000);
         till.screen.refresh();
-        QCOMPARE(till.names().first(), u"Kerupuk"_s); // urutannya dihitung lagi waktu layarnya dibuka
+        QCOMPARE(till.names().first(), u"Kerupuk"_s);
     }
 
     void rak_urutanDanKategori()
     {
         Till till;
         QCOMPARE(till.names().size(), 16);
-        QCOMPARE(till.names().first(), u"Beras ramos"_s); // toko baru: tanpa barcode dulu, lalu urut nama
+        QCOMPARE(till.names().first(), u"Beras ramos"_s);
         clickOn(till.button("category.2"));
         QCOMPARE(till.names(), (QStringList{u"Air mineral 600 ml"_s, u"Galon isi ulang"_s, u"Kopi hitam sachet"_s,
                                             u"Susu kental sachet"_s, u"Teh botol 350 ml"_s}));
@@ -140,9 +138,9 @@ private slots:
         QCOMPARE(till.names(), QStringList{u"Teh botol 350 ml"_s});
         QTest::keyClick(find<QLineEdit>(&till.screen, u"cashier.search"_s), Qt::Key_Return);
         QCOMPARE(till.screen.cart().lines.size(), 1);
-        QCOMPARE(find<QLineEdit>(&till.screen, u"cashier.search"_s)->text(), QString()); // siap untuk barang berikutnya
+        QCOMPARE(find<QLineEdit>(&till.screen, u"cashier.search"_s)->text(), QString());
         QCOMPARE(till.names().size(), 16);
-        till.search(u"8990000001280"_s); // barcode yang diketik
+        till.search(u"8990000001280"_s);
         QTest::keyClick(find<QLineEdit>(&till.screen, u"cashier.search"_s), Qt::Key_Return);
         QCOMPARE(till.screen.cart().lines.last().itemId, till.shop.id("mi"));
         till.search(u"tidak ada"_s);
@@ -158,7 +156,7 @@ private slots:
         QTest::keyClick(till.rack, Qt::Key_Right);
         QTest::keyClick(till.rack, Qt::Key_Down);
         QTest::keyClick(till.rack, Qt::Key_Down);
-        const auto chosen = till.rack->items()[9]; // baris ketiga, kolom kedua: Garam halus
+        const auto chosen = till.rack->items()[9];
         QCOMPARE(till.rack->accessibleDescription(), chosen.name);
         QTest::keyClick(till.rack, Qt::Key_Return);
         QCOMPARE(till.screen.cart().lines.last().itemId, chosen.id);
@@ -175,9 +173,9 @@ private slots:
         });
         till.tile("telur");
         QCOMPARE(till.screen.cart().lines[0].qty, 500);
-        whenDialog([&](Dialog *d) { // diklik lagi: mengubah berat, bukan menambah
+        whenDialog([&](Dialog *d) {
             QCOMPARE(find<QtyEdit>(d, u"qty.value"_s)->text(), u"0,5"_s);
-            clickOn(find<Button>(d, u"qty.quick.2"_s)); // 1 kg
+            clickOn(find<Button>(d, u"qty.quick.2"_s));
             QCOMPARE(find<QtyEdit>(d, u"qty.value"_s)->value(), std::optional<Milli>(1000));
             clickOn(find<Button>(d, u"dialog.action"_s));
         });
@@ -186,7 +184,6 @@ private slots:
         QCOMPARE(till.screen.cart().lines[0].qty, 1000);
     }
 
-    // Dialognya tertutup pada klik pertama; klik kedua tidak boleh mengenai kotak barang di belakangnya.
     void klikDuaKaliDiDialog_tidakTembusKeRak()
     {
         const HumanClicks clicks;
@@ -196,7 +193,6 @@ private slots:
         whenDialog([&](Dialog *d) {
             QTest::keyClicks(find<QtyEdit>(d, u"qty.value"_s), u"0,5"_s);
             auto *action = find<Button>(d, u"dialog.action"_s);
-            // Pilih bagian tombol yang di belakangnya memang ada kotak barang.
             for (int x = 10; x < action->width() && where.isNull(); x += 10) {
                 const auto global = action->mapToGlobal(QPoint(x, action->height() / 2));
                 const auto behind = till.rack->viewport()->mapFromGlobal(global);
@@ -213,7 +209,7 @@ private slots:
         QCOMPARE(till.screen.cart().lines.size(), 1);
         clicks.wait();
         QTest::mouseClick(till.screen.windowHandle(), Qt::LeftButton, {}, till.screen.mapFromGlobal(where));
-        QCOMPARE(till.screen.cart().lines.size(), 2); // tempatnya memang kotak barang
+        QCOMPARE(till.screen.cart().lines.size(), 2);
     }
 
     void timbangan_melebihiStok()
@@ -251,12 +247,11 @@ private slots:
         clickOn(till.button("cart.plus.0"));
         QCOMPARE(till.screen.cart().lines[0].qty, 2000);
         clickOn(till.button("cart.minus.0"));
-        clickOn(till.button("cart.minus.0")); // dari 1 ke 0 menghapus baris
+        clickOn(till.button("cart.minus.0"));
         QCOMPARE(till.screen.cart().lines.size(), 1);
         QCOMPARE(till.screen.cart().lines[0].itemId, till.shop.id("minyak"));
     }
 
-    // Baris berikutnya naik ke bawah kursor begitu barisnya habis.
     void kurangSampaiHabis_barisBerikutnyaTetap()
     {
         const HumanClicks clicks;
@@ -271,19 +266,17 @@ private slots:
         QCOMPARE(till.screen.cart().lines[0].itemId, till.shop.id("minyak"));
         QCOMPARE(till.screen.cart().lines[0].qty, 2000);
         clicks.wait();
-        clickAt(where); // yang ini disengaja
+        clickAt(where);
         QCOMPARE(till.screen.cart().lines[0].qty, 1000);
 
         till.tile("mi");
-        auto *minus = till.button("cart.minus.0"); // dengan keyboard pun Enter berikutnya tidak mengenai barang lain
+        auto *minus = till.button("cart.minus.0");
         minus->setFocus(Qt::TabFocusReason);
         QTest::keyClick(minus, Qt::Key_Return);
         QCOMPARE(till.screen.cart().lines.size(), 1);
         QVERIFY(find<QLineEdit>(&till.screen, u"cashier.search"_s)->hasFocus());
     }
 
-    // Kotak yang diklik bukan kotak pertama, dan Enter sesudahnya tidak boleh menambah kotak pertama.
-    // Pembelinya batal, dan kasir mengosongkan keranjang dengan terus mengklik tombol kurang di baris teratas.
     void kurangDiklikTerus_keranjangnyaKosong()
     {
         const HumanClicks clicks;
@@ -320,15 +313,14 @@ private slots:
         QCOMPARE(till.screen.cart().lines[0].qty, 1000);
 
         till.search(u"mi goreng"_s);
-        till.rack->setFocus(Qt::TabFocusReason); // rak yang dicapai lewat Tab tetap bisa dipakai
+        till.rack->setFocus(Qt::TabFocusReason);
         press();
         QCOMPARE(till.screen.cart().lines.size(), 2);
-        press(true); // Enter yang ditahan
+        press(true);
         QCOMPARE(till.screen.cart().lines.last().qty, 1000);
         QVERIFY(till.rack->hasFocus());
     }
 
-    // Barang diklik dari hasil pencarian. Ketikan berikutnya mencari barang lain, dan Enter tidak menambah apa pun.
     void klikHasilPencarian_pencariannyaSelesai()
     {
         Till till;
@@ -337,7 +329,7 @@ private slots:
         till.search(u"minyak"_s);
         till.tile("minyak");
         QCOMPARE(till.screen.cart().lines.size(), 1);
-        till.tile("minyak"); // hasilnya masih tampil, jadi bisa diklik lagi
+        till.tile("minyak");
         QCOMPARE(till.screen.cart().lines[0].qty, 2000);
         QVERIFY(search->hasFocus());
         QTest::keyClick(search, Qt::Key_Return);
@@ -352,7 +344,6 @@ private slots:
         QCOMPARE(till.screen.cart().lines.last().itemId, till.shop.id("teh"));
     }
 
-    // Keterangan yang panjang di satu baris tidak boleh menggeser harga semua baris keluar dari layar.
     void keteranganPanjang_hargaTetapTerlihat()
     {
         for (const auto &code : {u"id"_s, u"en"_s}) {
@@ -370,7 +361,7 @@ private slots:
             QVERIFY(till.screen.addUnit(id, catalog.item(id)->base().id));
             const auto *row = find<QLabel>(&till.screen, u"cart.amount.9"_s)->parentWidget();
             QCOMPARE(seenPercent(row), 100);
-            QCOMPARE(row->visibleRegion().boundingRect().height(), row->height()); // baris terakhir digulir sampai terlihat utuh
+            QCOMPARE(row->visibleRegion().boundingRect().height(), row->height());
             QVERIFY(catalog.setArchived(till.shop.id("minyak"), true, owner).ok());
             till.screen.refresh();
             find<QScrollArea>(&till.screen, u"cart.rows"_s)->verticalScrollBar()->setValue(0);
@@ -400,7 +391,6 @@ private slots:
         clickOn(till.button("cart.held"));
     }
 
-    // Klik kedua di Buang jatuh ke tombol merah di pertanyaan yang baru terbuka.
     void buangYangDitahan_klikDuaKali_tetapDitanya()
     {
         const HumanClicks clicks;
@@ -422,14 +412,14 @@ private slots:
                 clickAt(where);
                 QVERIFY(question->isVisible());
                 clicks.wait();
-                clickAt(where); // yang ini disengaja
+                clickAt(where);
             });
             clickAt(where);
             QCOMPARE(held(), 1);
             list->reject();
         });
         clickOn(till.button("cart.held"));
-        QVERIFY(underneath); // tempatnya memang sama
+        QVERIFY(underneath);
     }
 
     void pilihDus_diDialogBanyaknya()
@@ -446,7 +436,7 @@ private slots:
         QCOMPARE(till.screen.cart().lines.size(), 1);
         QCOMPARE(till.total(), u"Rp128.000"_s);
         QVERIFY(visibleTexts(&till.screen).contains(u"128.000 per dus"_s));
-        till.tile("mi"); // satuan dasar menjadi baris tersendiri
+        till.tile("mi");
         QCOMPARE(till.screen.cart().lines.size(), 2);
     }
 
@@ -456,7 +446,7 @@ private slots:
         whenDialog([&](Dialog *d) {
             typeInto(find<QtyEdit>(d, u"zero.qty"_s), u"20"_s);
             clickOn(find<Button>(d, u"dialog.action"_s));
-            QVERIFY(!d->error().isEmpty()); // tanpa PIN
+            QVERIFY(!d->error().isEmpty());
             typeInto(find<QLineEdit>(d, u"zero.pin"_s), u"0000"_s);
             clickOn(find<Button>(d, u"dialog.action"_s));
             QCOMPARE(d->error(), u"PIN salah. Sisa 4 percobaan."_s);
@@ -482,7 +472,7 @@ private slots:
         till.shop.ids.insert(u"kapas"_s, id);
         till.search(u"kapas"_s);
         whenDialog([&](Dialog *d) {
-            QVERIFY(!d->findChild<QLineEdit *>(u"zero.pin"_s)); // Pemilik tidak dimintai PIN
+            QVERIFY(!d->findChild<QLineEdit *>(u"zero.pin"_s));
             typeInto(find<QtyEdit>(d, u"zero.qty"_s), u"5"_s);
             clickOn(find<Button>(d, u"dialog.action"_s));
             QCOMPARE(d->error(), u"Isi harga modalnya dulu."_s);
@@ -504,7 +494,7 @@ private slots:
         till.search(u"kapas"_s);
         whenDialog([&](Dialog *d) {
             typeInto(find<QtyEdit>(d, u"zero.qty"_s), u"5"_s);
-            typeInto(find<MoneyEdit>(d, u"zero.cost"_s), u"7000"_s); // seharusnya 700
+            typeInto(find<MoneyEdit>(d, u"zero.cost"_s), u"7000"_s);
             whenDialog([](Dialog *asked) { clickOn(asked->back()); });
             clickOn(find<Button>(d, u"dialog.action"_s));
             QVERIFY(d->isVisible());
@@ -538,7 +528,6 @@ private slots:
         QCOMPARE(till.total(), u"Rp12.000"_s);
     }
 
-    // Izin Pemilik berlaku untuk belanja sebesar waktu diizinkan, bukan untuk keranjang yang lalu dikurangi.
     void izinDiskon_gugurKalauKeranjangMengecil()
     {
         Till till;
@@ -553,16 +542,15 @@ private slots:
             clickOn(till.button("cart.discount"));
         };
         approve();
-        till.tile("kerupuk"); // belanjanya bertambah: izinnya tetap
+        till.tile("kerupuk");
         QCOMPARE(till.screen.cart().discount, 20000);
         clickOn(till.button("cart.minus.1"));
-        QCOMPARE(till.screen.cart().discount, 20000); // kembali sebesar yang diizinkan
+        QCOMPARE(till.screen.cart().discount, 20000);
         clickOn(till.button("cart.minus.0"));
         QCOMPARE(till.screen.cart().discount, 0);
         QVERIFY(!till.screen.cart().discountApprovedBy);
         QCOMPARE(toastText(&till.screen), u"Diskonnya dihapus karena belanjanya berkurang. Minta izin Pemilik lagi."_s);
         QCOMPARE(till.total(), u"Rp23.000"_s);
-        // Pemilik yang mengurangi sendiri tidak perlu mengizinkan dirinya lagi.
         clickOn(till.button("cart.plus.0"));
         approve();
         till.shop.context->user = till.shop.owner();
@@ -594,8 +582,8 @@ private slots:
         auto cart = till.screen.cart();
         cart.discount = 5000;
         till.screen.setCart(cart);
-        clickOn(till.button("cart.minus.0")); // tinggal kerupuk 1.000
-        QCOMPARE(till.screen.cart().discount, 0); // diskon lama tidak masuk akal lagi
+        clickOn(till.button("cart.minus.0"));
+        QCOMPARE(till.screen.cart().discount, 0);
         QCOMPARE(till.total(), u"Rp1.000"_s);
     }
 
@@ -612,7 +600,6 @@ private slots:
         QVERIFY(till.screen.cart().lines.isEmpty());
         QCOMPARE(till.button("cart.held")->label(), u"Ditahan 1"_s);
 
-        // Selagi ditahan, minyaknya habis terjual.
         auto &context = *till.shop.context;
         Cart other = Cart::fresh();
         other.lines << CartLine{till.shop.id("minyak"), till.shop.item("minyak").base().id, 18000};
@@ -626,10 +613,9 @@ private slots:
         clickOn(till.button("cart.held"));
         QCOMPARE(till.screen.cart().lines.size(), 2);
         QCOMPARE(till.button("cart.held")->label(), u"Ditahan 0"_s);
-        QVERIFY(visibleTexts(&till.screen).contains(u"Stok tinggal 0 pcs"_s)); // baris bermasalah ditandai
+        QVERIFY(visibleTexts(&till.screen).contains(u"Stok tinggal 0 pcs"_s));
     }
 
-    // Ketikan pencariannya milik pembeli sebelumnya. Enter yang tertekan dua kali tidak menambah barang ke belanja yang dibuka.
     void bukaYangDitahan_pencarianDikosongkan()
     {
         Till till;
@@ -650,7 +636,7 @@ private slots:
     {
         Till till;
         till.tile("mi");
-        whenDialog([&](Dialog *d) { clickOn(find<Button>(d, u"dialog.action"_s)); }); // tanpa nama
+        whenDialog([&](Dialog *d) { clickOn(find<Button>(d, u"dialog.action"_s)); });
         clickOn(till.button("cart.hold"));
         whenDialog([&](Dialog *d) {
             QVERIFY(visibleTexts(d).contains(u"Tanpa nama"_s));

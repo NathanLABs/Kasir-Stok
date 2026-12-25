@@ -52,7 +52,7 @@ private slots:
         QTRY_COMPARE(night.finished.size(), 1);
         QCOMPARE(night.files(), QStringList{u"KasirStok_2026-12-23.db"_s});
         QVERIFY(night.shop.context->backup().inspect(night.shop.context->backup().daily().first().path).ok());
-        night.scheduler().onStart(); // dibuka lagi di hari yang sama
+        night.scheduler().onStart();
         QTest::qWait(50);
         QCOMPARE(night.finished.size(), 1);
         QVERIFY(night.notice.isEmpty());
@@ -65,16 +65,14 @@ private slots:
         night.scheduler().onStart();
         QTRY_COMPARE(night.finished.size(), 1);
         night.scheduler().onQuit();
-        QCOMPARE(night.finished.size(), 1); // tidak ada yang berubah
+        QCOMPARE(night.finished.size(), 1);
         night.sell();
-        night.scheduler().onQuit(); // menunggu sampai selesai
+        night.scheduler().onQuit();
         const auto latest = night.shop.context->backup().daily();
-        QCOMPARE(latest.size(), 1); // hari yang sama: filenya diganti
+        QCOMPARE(latest.size(), 1);
         QVERIFY(night.shop.context->backup().inspect(latest.first().path).value().lastSale.has_value());
     }
 
-    // Waktu Windows dimatikan, Qt memanggil aboutToQuit selagi menangani WM_ENDSESSION, lalu prosesnya dihentikan.
-    // Kode setelah exec() tidak pernah berjalan.
     void windowsDimatikan_cadanganTerakhirTetapDibuat()
     {
         Night night;
@@ -88,12 +86,11 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(qApp, "aboutToQuit", Qt::DirectConnection));
         auto &backup = night.shop.context->backup();
         QVERIFY(backup.inspect(backup.daily().first().path).value().lastSale);
-        QVERIFY(SingleInstance(night.shop.dir.path()).isFirst()); // aplikasinya sudah boleh dibuka lagi
-        QVERIFY(QMetaObject::invokeMethod(qApp, "aboutToQuit", Qt::DirectConnection)); // ditutup biasa sesudahnya
+        QVERIFY(SingleInstance(night.shop.dir.path()).isFirst());
+        QVERIFY(QMetaObject::invokeMethod(qApp, "aboutToQuit", Qt::DirectConnection));
         QCOMPARE(night.finished.size(), 2);
     }
 
-    // Cadangan hari ini dibuat sebelum pemulihan, jadi isinya masih data yang sudah diganti.
     void setelahPemulihan_cadanganHariIniDiperbarui()
     {
         Night night;
@@ -111,11 +108,10 @@ private slots:
         QVERIFY(!today().lastSale);
     }
 
-    // Pemulihannya gagal dan data semula dibuka lagi. Penjualan hari itu tetap harus ikut dicadangkan waktu ditutup.
     void setelahPemulihanGagal_cadanganPenutupTetapDibuat()
     {
         UiShop shop;
-        shop.reopen(); // pagi hari: belum ada yang berubah sejak dibuka
+        shop.reopen();
         shop.context->user = shop.owner();
         shop.context->scheduler().onStart();
         shop.context->scheduler().waitIdle();
@@ -126,7 +122,7 @@ private slots:
         const auto path = shop.context->backup().databasePath();
         const auto held = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
         QVERIFY(held != INVALID_HANDLE_VALUE);
-        const auto restored = shop.context->restore(older); // filenya tidak bisa diganti
+        const auto restored = shop.context->restore(older);
         CloseHandle(held);
         QVERIFY(!restored.ok());
         QVERIFY(shop.context->isOpen());
@@ -141,8 +137,6 @@ private slots:
         QTest::newRow("masih dipegang") << 4600;
     }
 
-    // Program lain membuka file yang baru terpasang dan memegangnya lebih lama dari yang ditunggu aplikasi. Aplikasinya
-    // tidak boleh berjalan memakai isi cadangan sambil bilang data semula sudah kembali.
     void pemulihanGagal_dataSemulaYangTerbuka()
     {
         QFETCH(int, held);
@@ -155,9 +149,9 @@ private slots:
         std::atomic<bool> done = false, grabbed = false;
         std::thread holder([&] {
             const auto old = path + u".lama"_s;
-            while (!done && !QFile::exists(old)) // penukarannya belum dimulai
+            while (!done && !QFile::exists(old))
                 std::this_thread::yield();
-            while (!done) { // tanpa jeda: celahnya hanya sekejap sebelum aplikasinya sendiri membuka file itu
+            while (!done) {
                 const auto file = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
                 if (file == INVALID_HANDLE_VALUE)
                     continue;
@@ -172,7 +166,6 @@ private slots:
         holder.join();
         if (!grabbed)
             QSKIP("Filenya tidak sempat terpegang kali ini");
-        // Isi cadangannya tanpa penjualan, dan data semula punya satu. Yang terbuka harus sama dengan yang dikatakan.
         const int expected = restored.ok() ? 0 : 1;
         if (context.isOpen())
             QCOMPARE(context.sales().list(u"2026-12-23"_s).size(), expected);
@@ -180,13 +173,12 @@ private slots:
         QCOMPARE(night.shop.context->sales().list(u"2026-12-23"_s).size(), expected);
     }
 
-    // Peringatannya muncul, flashdisknya dipasang, lalu aplikasinya ditutup. Tidak ada yang terjual lagi di antaranya.
     void flashdiskDipasangLaluDitutup_tetapDisalin()
     {
         Night night;
         QTemporaryDir flash;
         const auto folder = flash.filePath(u"Cadangan"_s);
-        QFile blocker(folder); // selama ini ada, foldernya tidak bisa dibuat: seperti flashdisk yang belum terpasang
+        QFile blocker(folder);
         QVERIFY(blocker.open(QIODevice::WriteOnly));
         blocker.close();
         QVERIFY(night.shop.context->settings().setBackup({folder, {}, {}}).ok());
@@ -224,14 +216,13 @@ private slots:
         QTRY_COMPARE(night.notice.size(), 1);
         QCOMPARE(night.notice[0][0].value<Error>().code, ErrorCode::BackupTargetMissing);
         QCOMPARE(night.scheduler().problem()->code, ErrorCode::BackupTargetMissing);
-        QCOMPARE(night.files().size(), 1); // di komputer ini tetap dibuat
+        QCOMPARE(night.files().size(), 1);
         QVERIFY(night.shop.context->settings().setBackup({}).ok());
         night.scheduler().run();
         QTRY_COMPARE(night.finished.size(), 2);
-        QVERIFY(!night.scheduler().problem()); // sudah beres
+        QVERIFY(!night.scheduler().problem());
     }
 
-    // Pagi hari flashdisknya tertinggal di rumah, siangnya aplikasinya dibuka ulang. Pemilik yang masuk sore tetap harus tahu.
     void flashdiskTidakTerpasang_tetapDiketahuiSetelahDibukaUlang()
     {
         UiShop shop;
@@ -246,7 +237,6 @@ private slots:
         QCOMPARE(shop.context->scheduler().problem()->code, ErrorCode::BackupTargetMissing);
     }
 
-    // Jendelanya baru boleh hilang setelah salinan di flashdisk selesai ditulis, karena setelah itu flashdisknya dicabut.
     void menutupJendela_menungguCadangannya()
     {
         Night night;
@@ -265,11 +255,11 @@ private slots:
         QVERIFY(!window.isVisible());
         const auto copy = QDir(folder).filePath(u"KasirStok_2026-12-23.db"_s);
         QVERIFY(night.shop.context->backup().inspect(copy).value().lastSale);
-        night.scheduler().onQuit(); // yang ini terjadi setelah jendelanya hilang
+        night.scheduler().onQuit();
         QCOMPARE(night.finished.size(), 1);
 
         window.show();
-        QVERIFY(window.close()); // tidak ada yang berubah lagi, jadi langsung tertutup
+        QVERIFY(window.close());
         QCOMPARE(night.finished.size(), 1);
     }
 
@@ -278,7 +268,7 @@ private slots:
         Night night;
         QTemporaryDir flash;
         const auto folder = flash.filePath(u"Cadangan"_s);
-        QFile blocker(folder); // selama ini ada, foldernya tidak bisa dibuat: seperti flashdisk yang belum terpasang
+        QFile blocker(folder);
         QVERIFY(blocker.open(QIODevice::WriteOnly));
         blocker.close();
         QVERIFY(night.shop.context->settings().setBackup({folder, {}, {}}).ok());
@@ -288,7 +278,7 @@ private slots:
         night.sell();
         whenDialog([&](Dialog *dialog) {
             QVERIFY(visibleTexts(dialog).join(u'\n').contains(errorText(*night.scheduler().problem())));
-            QVERIFY(blocker.remove()); // flashdisknya dipasang
+            QVERIFY(blocker.remove());
             clickOn(find<Button>(dialog, u"closing.retry"_s));
         });
         QVERIFY(window.close());
@@ -310,7 +300,7 @@ private slots:
         });
         QVERIFY(window.close());
         QCOMPARE(night.finished.size(), 1);
-        night.scheduler().onQuit(); // sudah dicoba dan sudah dijawab
+        night.scheduler().onQuit();
         QCOMPARE(night.finished.size(), 1);
     }
 
@@ -319,7 +309,7 @@ private slots:
         Night night;
         const auto folder = night.shop.context->backup().folder();
         QDir(folder).removeRecursively();
-        QFile blocker(folder); // ada file di tempat foldernya, jadi tidak bisa ditulis
+        QFile blocker(folder);
         QVERIFY(blocker.open(QIODevice::WriteOnly));
         blocker.close();
         night.scheduler().onStart();
@@ -328,7 +318,7 @@ private slots:
         QVERIFY(blocker.remove());
         night.scheduler().checkDay();
         QTest::qWait(30);
-        QCOMPARE(night.finished.size(), 1); // belum dicoba lagi
+        QCOMPARE(night.finished.size(), 1);
         night.shop.clock->t = night.shop.clock->t.addSecs(15 * 60);
         night.scheduler().checkDay();
         QTRY_COMPARE(night.finished.size(), 2);
@@ -336,7 +326,6 @@ private slots:
         QVERIFY(!night.scheduler().problem());
     }
 
-    // Gagalnya waktu jam komputer terlalu maju. Setelah dibetulkan, percobaan berikutnya tidak menunggu sebulan.
     void gagalWaktuJamnyaMaju_dicobaLagiSetelahDibetulkan()
     {
         Night night;
@@ -368,7 +357,7 @@ private slots:
         QTRY_COMPARE(copied.size(), 1);
         QVERIFY(!night.scheduler().isRunning());
         QCOMPARE(QDir(other.path()).entryList({u"KasirStok_2026-12-23_*.db"_s}).size(), 1);
-        QVERIFY(night.files().isEmpty()); // bukan cadangan harian
+        QVERIFY(night.files().isEmpty());
     }
 
     void berjalanDiBelakangLayar()
@@ -379,7 +368,7 @@ private slots:
         night.scheduler().run();
         QVERIFY2(timer.elapsed() < 30, qPrintable(QString::number(timer.elapsed())));
         QVERIFY(night.scheduler().isRunning());
-        night.sell(); // penjualan tidak menunggu cadangan
+        night.sell();
         night.scheduler().waitIdle();
         QVERIFY(!night.scheduler().isRunning());
     }

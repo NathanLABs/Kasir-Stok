@@ -12,7 +12,7 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr qreal kDots = 8; // printer thermal 203 dpi
+constexpr qreal kDots = 8;
 
 PaintRecorder::Drawing record(const Receipt &receipt, int paper)
 {
@@ -61,7 +61,6 @@ QByteArray colorfulLogo()
     return png;
 }
 
-// Semua tulisan ada di dalam area cetak dan tidak ada yang saling menimpa.
 void checkPlacement(const PaintRecorder::Drawing &recorder, int paper)
 {
     const qreal left = (paper - ReceiptPainter::printableMm(paper)) / 2.0 * kDots;
@@ -137,12 +136,12 @@ private slots:
         QCOMPARE(lines.value(lines.indexOf(u"Kasbon Bu Ani"_s) + 1), u"60.000"_s);
         QVERIFY(!lines.contains(u"Kembalian"_s) && !lines.contains(u"Tunai"_s));
 
-        r.tendered = 0; // tanpa uang muka
+        r.tendered = 0;
         r.customer = u"Bapak Haji Muhammad Syarifuddin Gang Melati"_s;
         const ReceiptPainter painter(r, paper);
         lines = painter.lines();
         QVERIFY(!lines.contains(u"Dibayar"_s));
-        QVERIFY(lines.join(u' ').contains(u"Gang Melati"_s)); // dibungkus, tidak dipotong
+        QVERIFY(lines.join(u' ').contains(u"Gang Melati"_s));
         QCOMPARE(lines.last() == u"Terima kasih sudah berbelanja"_s || lines.contains(u"60.000"_s), true);
         for (const auto &drawn : record(r, paper).texts)
             QVERIFY2(drawn.box.left() >= 0 && drawn.box.right() <= paper * kDots + 1, qPrintable(drawn.text));
@@ -201,7 +200,7 @@ private slots:
             const auto image = render(receipt, paper, false);
             QCOMPARE(grayPixels(image), 0);
         }
-        QVERIFY(grayPixels(render(receipt, 58, true)) > 100); // pratinjau di layar tetap halus
+        QVERIFY(grayPixels(render(receipt, 58, true)) > 100);
     }
 
     void logo_diTengahDanMuat()
@@ -221,7 +220,6 @@ private slots:
 
     void logo_warnaPolosJadiHitamPekat()
     {
-        // Kotak hijau bergaris hitam di tengah gambar yang pinggirnya kosong, bentuk logo yang paling umum.
         QImage picture(400, 400, QImage::Format_ARGB32);
         picture.fill(Qt::transparent);
         QPainter p(&picture);
@@ -237,7 +235,7 @@ private slots:
         buffer.close();
 
         const auto box = record(receipt, 58).images.value(0);
-        QVERIFY(qAbs(box.width() / box.height() - 2) < 0.1); // pinggir kosongnya tidak ikut memakan kertas
+        QVERIFY(qAbs(box.width() / box.height() - 2) < 0.1);
         const auto image = render(receipt, 58, false).copy(box.toAlignedRect().adjusted(2, 2, -2, -2));
         int white = 0;
         for (int y = 0; y < image.height(); ++y) {
@@ -246,7 +244,7 @@ private slots:
         }
         QVERIFY2(white < image.width() * image.height() / 100, qPrintable(QString::number(white)));
 
-        picture.fill(Qt::white); // tidak ada yang bisa dicetak
+        picture.fill(Qt::white);
         receipt.logo.clear();
         buffer.open(QIODevice::WriteOnly);
         picture.save(&buffer, "PNG");
@@ -259,14 +257,14 @@ private slots:
         auto receipt = sampleReceipt();
         const auto odd = u"Mbak's & Co 100% <b>kopi</b> \"spesial\" "_s.repeated(3).left(120).trimmed();
         receipt.lines[0].name = odd;
-        receipt.lines[1].name = u"A"_s.repeated(90); // tanpa spasi sama sekali
+        receipt.lines[1].name = u"A"_s.repeated(90);
         receipt.shop.name = u"Toko Kelontong Berkah Rezeki Melimpah Ruah Selamanya"_s;
         receipt.cashier = u"Siti Nurhaliza Kusumawardhani Binti Abdullah"_s;
         for (const int paper : {58, 80}) {
             const auto recorder = record(receipt, paper);
             checkPlacement(recorder, paper);
             const auto all = recorder.words().join(QString()).remove(u' ');
-            QVERIFY(all.contains(QString(odd).remove(u' '))); // tidak ada huruf yang hilang
+            QVERIFY(all.contains(QString(odd).remove(u' ')));
             QVERIFY(all.contains(u"A"_s.repeated(90)));
         }
     }
@@ -291,7 +289,7 @@ private slots:
         QVERIFY(record(receipt, 58).words().contains(u"Salinan"_s));
         receipt.voidedAt = QDateTime({2026, 12, 23}, {14, 26});
         QVERIFY(record(receipt, 58).words().contains(u"Transaksi dibatalkan 14.26"_s));
-        receipt.voidedAt = QDateTime({2026, 12, 24}, {9, 10}); // hari lain: tanggalnya ikut
+        receipt.voidedAt = QDateTime({2026, 12, 24}, {9, 10});
         QVERIFY(record(receipt, 80).words().join(u' ').contains(u"Transaksi dibatalkan 24/12/2026 09.10"_s));
     }
 

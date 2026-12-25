@@ -61,7 +61,7 @@ private slots:
             edit.setPlaceholderText(u"Contoh"_s);
             edit.show();
             const auto shown = edit.palette().color(QPalette::PlaceholderText);
-            QCOMPARE(shown.alpha(), 255); // bukan setengah transparan
+            QCOMPARE(shown.alpha(), 255);
             QVERIFY(contrast(shown, theme::color(theme::Token::White)) >= 4.5);
         }
     }
@@ -86,7 +86,6 @@ private slots:
     void huruf_terpasang()
     {
         QCOMPARE(QApplication::font().family(), u"Plus Jakarta Sans"_s);
-        // Tiap ketebalan benar-benar berbeda, bukan huruf biasa yang ditebalkan.
         const QList<std::pair<int, QString>> faces{
             {400, u"Regular"_s}, {500, u"Medium"_s}, {600, u"SemiBold"_s}, {700, u"Bold"_s}, {800, u"ExtraBold"_s}};
         for (const auto &[weight, style] : faces) {
@@ -108,9 +107,9 @@ private slots:
         QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s, u"Barang"_s, u"Stok"_s, u"Pengaturan"_s}));
         window.go(Page::Items);
         QCOMPARE(window.current(), Page::Items);
-        window.enter(shop.cashier()); // kembali ke layar yang boleh dilihatnya
+        window.enter(shop.cashier());
         QCOMPARE(window.current(), Page::Cashier);
-        window.go(Page::Settings); // kasir tidak bisa ke sana lewat jalan lain
+        window.go(Page::Settings);
         QCOMPARE(window.current(), Page::Cashier);
     }
 
@@ -170,7 +169,7 @@ private slots:
     {
         Button button(u"Mbak's & Co"_s);
         QCOMPARE(button.label(), u"Mbak's & Co"_s);
-        QVERIFY(button.shortcut().isEmpty()); // "&" tidak berubah menjadi pintasan Alt
+        QVERIFY(button.shortcut().isEmpty());
         QCOMPARE(button.accessibleName(), u"Mbak's & Co"_s);
         button.setKeyHint(u"F12"_s);
         const int wide = button.sizeHint().width();
@@ -192,9 +191,9 @@ private slots:
         control.button(2)->setFocus();
         QTest::keyClick(control.button(2), Qt::Key_Left);
         QCOMPARE(control.current(), 1);
-        control.setCurrent(0); // dari program: tanpa sinyal
+        control.setCurrent(0);
         QCOMPARE(spy.size(), 1);
-        clickOn(control.button(0)); // sudah aktif: tidak ada yang berubah
+        clickOn(control.button(0));
         QCOMPARE(spy.size(), 1);
         QVERIFY(control.button(0)->isChecked());
         QCOMPARE(control.current(), 0);
@@ -222,7 +221,6 @@ private slots:
         QTRY_VERIFY(opener.hasFocus());
     }
 
-    // Enter menjalankan tombol utama, kecuali yang membuang sesuatu: di sana Enter berarti Kembali.
     void dialog_tombolYangAktif()
     {
         QWidget window;
@@ -242,14 +240,13 @@ private slots:
             accepted = dialog.exec() == QDialog::Accepted;
             QCOMPARE(accepted, kind == Button::Kind::Main);
         }
-        // Peringatan "Tetap simpan?" tidak boleh terlewat karena Enter yang tertekan dua kali.
         whenDialog([&](Dialog *d) {
             QTRY_COMPARE(QApplication::focusWidget(), d->back());
             d->reject();
         });
         QVERIFY(!confirm(&window, u"Harga di bawah modal"_s, u"Tetap simpan?"_s, u"Tetap simpan"_s));
 
-        Dialog dialog(&window, u"Nama"_s); // isian tetap didahulukan
+        Dialog dialog(&window, u"Nama"_s);
         auto *edit = new QLineEdit;
         dialog.addWidget(edit);
         dialog.addAction(u"Simpan"_s);
@@ -261,7 +258,6 @@ private slots:
         dialog.exec();
     }
 
-    // Membatalkan transaksi tidak bisa diurungkan. Enter hanya berlaku dari isian yang diketik, misalnya PIN.
     void dialogBerbahaya_enterDiPilihan_tidakMenjalankan()
     {
         QWidget window;
@@ -291,7 +287,6 @@ private slots:
         }
     }
 
-    // Banyak orang mengklik dua kali. Klik susulannya hanya berlaku untuk benda yang sama.
     void klikSusulan_bendaLainDiabaikan()
     {
         const HumanClicks clicks;
@@ -304,7 +299,7 @@ private slots:
         int firsts = 0, seconds = 0;
         connect(&first, &QPushButton::clicked, this, [&] {
             ++firsts;
-            QThread::msleep(500); // pekerjaannya lama, misalnya memeriksa PIN
+            QThread::msleep(500);
             first.hide();
             second.show();
         });
@@ -318,16 +313,15 @@ private slots:
         QCOMPARE(seconds, 0);
         clicks.wait();
         for (int i = 0; i < 3; ++i)
-            clickAt(where); // benda yang sama: tiap klik berlaku
+            clickAt(where);
         QCOMPARE(seconds, 3);
         second.hide();
         first.show();
-        QTest::keyClick(&window, Qt::Key_Shift); // keyboard dipakai di antaranya
+        QTest::keyClick(&window, Qt::Key_Shift);
         clickAt(where);
         QCOMPARE(firsts, 2);
     }
 
-    // Klik di luar daftar pilihan yang terbuka menutup daftarnya dan sekaligus menekan tombol di sana.
     void klikDiLuarDaftarPilihan_tetapMenekanTombolnya()
     {
         const HumanClicks clicks;
@@ -352,7 +346,6 @@ private slots:
         QVERIFY(count >= 1);
     }
 
-    // Setelah tombol diklik, keyboard tetap di tempatnya semula: Enter berikutnya tidak menekan tombol itu lagi.
     void klikTombol_keyboardTidakPindah()
     {
         QWidget window;
@@ -371,7 +364,7 @@ private slots:
         clickAt(middleOf(choice.button(1)));
         QCOMPARE(choice.current(), 1);
         QVERIFY(edit.hasFocus());
-        QTest::keyClick(&edit, Qt::Key_Tab); // lewat Tab tetap bisa dicapai
+        QTest::keyClick(&edit, Qt::Key_Tab);
         QVERIFY(button.hasFocus());
         QTest::keyClick(&button, Qt::Key_Tab);
         QVERIFY(choice.button(1)->hasFocus());
@@ -385,7 +378,7 @@ private slots:
         QCOMPARE(toastText(&window), QString());
         toast(&window, u"Stok <Kapas> tinggal 3 pcs."_s);
         QCOMPARE(toastText(&window), u"Stok <Kapas> tinggal 3 pcs."_s);
-        toast(&window, u"Kedua"_s); // menggantikan yang pertama
+        toast(&window, u"Kedua"_s);
         QCOMPARE(toastText(&window), u"Kedua"_s);
     }
 
@@ -397,7 +390,7 @@ private slots:
         QTest::keyClicks(&pad, u"12x34"_s);
         QTest::keyClick(&pad, Qt::Key_Return);
         QCOMPARE(spy.takeFirst().at(0).toString(), u"1234"_s);
-        QCOMPARE(pad.length(), 0); // dikosongkan setelah dikirim
+        QCOMPARE(pad.length(), 0);
         for (const auto *name : {"pin.5", "pin.6", "pin.7", "pin.8"})
             clickOn(find<Button>(&pad, QString::fromLatin1(name)));
         clickOn(find<Button>(&pad, u"pin.erase"_s));
@@ -410,7 +403,7 @@ private slots:
         QCOMPARE(pad.length(), 5);
         pad.clear();
         QTest::keyClicks(&pad, u"123"_s);
-        QTest::keyClick(&pad, Qt::Key_Return); // terlalu pendek: belum dikirim
+        QTest::keyClick(&pad, Qt::Key_Return);
         QVERIFY(spy.isEmpty());
     }
 
@@ -459,7 +452,6 @@ private slots:
         QCOMPARE(uiDate(QDate(2026, 12, 23)), u"23 Desember 2026"_s);
     }
 
-    // Menu klik kanan di isian berasal dari Qt, yang tidak punya terjemahan Indonesia.
     void menuKlikKanan_ikutBahasa()
     {
         LanguageManager language;
@@ -505,7 +497,7 @@ private slots:
         QVERIFY(second.waitForFinished(15000));
         QCOMPARE(second.exitCode(), 0);
         QTRY_COMPARE(spy.size(), 1);
-        QVERIFY(!QFile::exists(dir.filePath(u"KasirStok.db"_s))); // yang kedua tidak menyentuh data
+        QVERIFY(!QFile::exists(dir.filePath(u"KasirStok.db"_s)));
     }
 
     void log_dibatasiUkurannya()
@@ -525,14 +517,12 @@ private slots:
         QVERIFY(newest.readAll().contains("nomor 199"));
     }
 
-    // Peringatan dari Qt tentang file log yang tertutup tidak boleh masuk lagi ke penulis log dan menunggu dirinya sendiri.
     void log_gagalDibukaLagi_tidakMacet()
     {
         QTemporaryDir dir;
         const Logging log(dir.path(), 500);
         qWarning("pertama");
         const auto path = dir.filePath(u"log/kasirstok.log"_s);
-        // Dipegang program lain sehingga tidak bisa diganti nama, dan hanya boleh dibaca.
         const auto held = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
         QVERIFY(held != INVALID_HANDLE_VALUE);
         QVERIFY(QFile::setPermissions(path, QFile::ReadOwner));
@@ -566,7 +556,6 @@ private slots:
         QVERIFY2(texts.join(u' ').contains(u"24 barang"_s), qPrintable(texts.join(u'|')));
     }
 
-    // File datanya terhapus, tetapi cadangannya masih ada: jangan diam-diam dianggap toko baru.
     void dataHilang_menawarkanCadangan()
     {
         UiShop shop;
@@ -587,7 +576,6 @@ private slots:
         QVERIFY2(all.contains(u"24 barang"_s) && all.contains(u"tidak ditemukan"_s), qPrintable(all));
     }
 
-    // Pemulihannya gagal, dan file data yang asli masih dipegang antivirus waktu aplikasi dibuka lagi.
     void dataAsliMasihTerkunci_tidakMenjadiTokoKosong()
     {
         UiShop shop;
@@ -598,7 +586,7 @@ private slots:
         QVERIFY(held != INVALID_HANDLE_VALUE);
         const auto first = AppContext::open(folder, nullptr, 1000);
         QVERIFY(!first.ok());
-        QCOMPARE(first.error().code, ErrorCode::DatabaseUnavailable); // ada tombol Coba lagi
+        QCOMPARE(first.error().code, ErrorCode::DatabaseUnavailable);
         QVERIFY(!QFile::exists(data));
         CloseHandle(held);
         auto second = AppContext::open(folder, nullptr, 1000);
@@ -619,12 +607,12 @@ private slots:
         auto context = openWithRecovery(folder, nullptr);
         QVERIFY(context);
         QVERIFY(!context->auth().hasOwner());
-        QVERIFY(context->backup().daily().isEmpty()); // toko baru tidak menimpa atau menggeser yang lama
+        QVERIFY(context->backup().daily().isEmpty());
         const auto kept = QDir(folder + u"/cadangan"_s).entryList({u"toko-lama_*.db"_s});
         QCOMPARE(kept.size(), 1);
         QCOMPARE(context->backup().inspect(folder + u"/cadangan/"_s + kept.first()).value().itemCount, 24);
         context.reset();
-        context = openWithRecovery(folder, nullptr); // tidak ditanya lagi
+        context = openWithRecovery(folder, nullptr);
         QVERIFY(context);
     }
 

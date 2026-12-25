@@ -1,4 +1,3 @@
-// Angka laporan: omzet, laba, cara bayar, dan barang terjual selalu saling cocok.
 #include "support.h"
 
 #include <QTest>
@@ -52,7 +51,7 @@ private slots:
         QCOMPARE(items[0].qty, 17'000);
         QCOMPARE(items[0].revenue, 254'528);
         QCOMPARE(items[1].name, u"Mi goreng instan"_s);
-        QCOMPARE(items[1].qty, 40'000); // 5 pcs, satu dus isi 40, dan 5 pcs yang kembali
+        QCOMPARE(items[1].qty, 40'000);
         QCOMPARE(items[1].revenue, 129'224);
         QCOMPARE(items[2].revenue, 87'653);
         QCOMPARE(sumOf(items, &ItemSales::revenue), 562'000);
@@ -74,7 +73,7 @@ private slots:
         Shop shop;
         shop.sampleDay();
         const auto rows = shop.reports->ledger(kDay23);
-        QCOMPARE(rows.size(), 7); // enam penjualan dan satu retur
+        QCOMPARE(rows.size(), 7);
         QCOMPARE(sumOf(rows, &LedgerRow::revenue), 562'000);
         QCOMPARE(rows[0].number, 1);
         QCOMPARE(rows[0].total, 125'000);
@@ -87,7 +86,7 @@ private slots:
         QCOMPARE(rows[5].customer, u"Bu Ani"_s);
         const auto &back = rows[6];
         QCOMPARE(back.kind, LedgerRow::Kind::Return);
-        QCOMPARE(back.number, 5); // nomor transaksi asalnya
+        QCOMPARE(back.number, 5);
         QCOMPARE(back.saleDay, QDate(2026, 12, 23));
         QCOMPARE(back.revenue, -16'000);
         QCOMPARE(back.items, u"Mi goreng instan"_s);
@@ -122,8 +121,8 @@ private slots:
         Shop shop;
         const auto day = shop.sampleDay(SampleDay::WithoutReturn);
         shop.clock.t = at("2026-12-24T09:00:00");
-        shop.sell(shop.cart({{"kopi", 1000}}), PayMethod::Qris); // 16.000
-        shop.returnFrom(day.dus, "mi", 5000);                    // 16.000
+        shop.sell(shop.cart({{"kopi", 1000}}), PayMethod::Qris);
+        shop.returnFrom(day.dus, "mi", 5000);
         const auto zero = shop.reports->summary(kDay24);
         QCOMPARE(zero.revenue, 0);
         QCOMPARE(zero.average(), 0);
@@ -131,7 +130,7 @@ private slots:
         QCOMPARE(shop.reports->methods(kDay24), (Methods{-16'000, 16'000, 0, 0}));
 
         shop.clock.t = at("2026-12-25T09:00:00");
-        shop.sell(shop.cart({{"teh", 1000}})); // 4.000
+        shop.sell(shop.cart({{"teh", 1000}}));
         shop.returnFrom(day.dus, "mi", 5000);
         const auto loss = shop.reports->summary({{2026, 12, 25}, {2026, 12, 25}});
         QCOMPARE(loss.revenue, -12'000);
@@ -144,7 +143,7 @@ private slots:
     {
         Shop shop;
         shop.seedMockItems();
-        auto cart = shop.cart({{"mi", 10'000}}); // 35.000, modal 29.500
+        auto cart = shop.cart({{"mi", 10'000}});
         cart.discount = 10'000;
         cart.discountApprovedBy = shop.ownerId;
         shop.sell(cart);
@@ -160,7 +159,7 @@ private slots:
         const auto day = shop.sampleDay();
         shop.clock.t = at("2026-12-24T08:00:00");
         QVERIFY(shop.sales->voidSale(day.qris, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner()).ok());
-        QCOMPARE(shop.reports->summary(kDay23).revenue, 528'000); // tidak dihitung di tanggal mana pun
+        QCOMPARE(shop.reports->summary(kDay23).revenue, 528'000);
         QCOMPARE(shop.reports->summary(kDay23).voided, 2);
         QCOMPARE(shop.reports->summary(kDay24).revenue, 0);
         QCOMPARE(shop.reports->methods(kDay23)[1], 0);
@@ -181,7 +180,7 @@ private slots:
     {
         Shop shop;
         shop.sampleDay();
-        shop.clock.t = at("2026-12-01T10:00:00"); // jamnya pernah salah, dan Pemilik mengizinkan
+        shop.clock.t = at("2026-12-01T10:00:00");
         QVERIFY(shop.sales->finalize(shop.cart({{"mi", 1000}}), {PayMethod::Cash, 3500}, {3500, true}, shop.owner()).ok());
         shop.clock.t = at("2026-11-30T10:00:00");
         QVERIFY(shop.sales->finalize(shop.cart({{"mi", 2000}}), {PayMethod::Cash, 7000}, {7000, true}, shop.owner()).ok());
@@ -192,7 +191,7 @@ private slots:
         QCOMPARE(days.size(), 31);
         QCOMPARE(days[0].start, QDate(2026, 12, 1));
         QCOMPARE(days[0].revenue, 3500);
-        QCOMPARE(days[1].revenue, 0); // hari tanpa penjualan tetap ada
+        QCOMPARE(days[1].revenue, 0);
         QCOMPARE(days[22].revenue, 562'000);
         QCOMPARE(sumOf(days, &ReportPoint::revenue), shop.reports->summary(month).revenue);
         QCOMPARE(sumOf(days, &ReportPoint::profit), shop.reports->summary(month).profit);
@@ -201,7 +200,7 @@ private slots:
         QVERIFY(longer.monthly());
         const auto months = shop.reports->points(longer);
         QCOMPARE(months.size(), 2);
-        QCOMPARE(months[0].start, QDate(2026, 11, 30)); // bulan pertama mulai dari awal rentangnya
+        QCOMPARE(months[0].start, QDate(2026, 11, 30));
         QCOMPARE(months[0].revenue, 7000);
         QCOMPARE(months[1].start, QDate(2026, 12, 1));
         QCOMPARE(months[1].revenue, 565'500);
@@ -238,7 +237,7 @@ private slots:
         QVERIFY(shop.catalog->saveItem({item.id, u"Beras pandan"_s, item.categoryId, item.kind, item.lowQty, item.units}, shop.owner()).ok());
         shop.sell(shop.cart({{"beras", 1000}}));
         const auto items = shop.reports->items(kDay23);
-        QCOMPARE(items.size(), 9); // tetap satu barang
+        QCOMPARE(items.size(), 9);
         QCOMPARE(items[0].name, u"Beras pandan"_s);
         QCOMPARE(items[0].qty, 18'000);
     }
@@ -257,7 +256,6 @@ private slots:
         QCOMPARE(sumOf(reports.ledger(kDay23), &LedgerRow::revenue), 481'000);
     }
 
-    // Penjualan versi 0.1 dibatalkan, diretur, dan dilanjutkan di versi ini.
     void data01_dilanjutkan()
     {
         OldShop old;
@@ -266,8 +264,8 @@ private slots:
         QCOMPARE(shop.verifyAll(), QString());
         shop.clock.t = at("2026-12-24T08:00:00");
         const auto shift = shop.shifts->open(500'000, shop.cashier()).value();
-        QVERIFY(shop.sales->voidSale(1, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner()).ok()); // 125.000 tunai
-        shop.returnFrom(5, "mi", 5000);                                                                  // 16.000
+        QVERIFY(shop.sales->voidSale(1, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner()).ok());
+        shop.returnFrom(5, "mi", 5000);
         shop.sell(shop.cart({{"mi", 1000}}));
         QCOMPARE(shop.shifts->totals(shift).expected(), 500'000 - 125'000 - 16'000 + 3500);
         QCOMPARE(shop.reports->summary(kBoth).revenue, 481'000 - 125'000 - 16'000 + 3500);

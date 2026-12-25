@@ -9,7 +9,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Aplikasi yang baru dibuka, belum ada yang masuk.
 struct Opened
 {
     explicit Opened(UiShop::Fill fill = UiShop::Fill::Items) : shop(fill), window(*shop.context)
@@ -45,7 +44,7 @@ private slots:
         QFETCH(bool, newShop);
         Opened app(newShop ? UiShop::Fill::Nothing : UiShop::Fill::Items);
         QVERIFY(app.shown());
-        QCOMPARE(app.welcome()->geometry(), app.window.rect()); // menutup seluruh jendela
+        QCOMPARE(app.welcome()->geometry(), app.window.rect());
         const auto texts = visibleTexts(app.welcome());
         QVERIFY(texts.contains(u"Aplikasi ini gratis."_s));
         QVERIFY(texts.contains(u"\u00a9 2026 Nathan William Tjang"_s));
@@ -58,7 +57,7 @@ private slots:
     void hilangSendiri()
     {
         Opened app;
-        QVERIFY(Welcome::kShowMs >= 2000 && Welcome::kShowMs <= 4000); // sempat dibaca, tidak lama menunggu
+        QVERIFY(Welcome::kShowMs >= 2000 && Welcome::kShowMs <= 4000);
         app.welcome()->setDuration(120);
         QTRY_VERIFY(!app.shown());
     }
@@ -67,7 +66,7 @@ private slots:
     {
         Opened app;
         QVERIFY(app.shown());
-        for (const auto key : {Qt::Key_5, Qt::Key_6, Qt::Key_7, Qt::Key_8, Qt::Key_Return}) // Rina langsung mengetik PIN
+        for (const auto key : {Qt::Key_5, Qt::Key_6, Qt::Key_7, Qt::Key_8, Qt::Key_Return})
             QTest::keyClick(QApplication::focusWidget(), key);
         QVERIFY(app.shop.context->user.has_value());
         QCOMPARE(app.shop.context->user->name, u"Rina"_s);
@@ -89,7 +88,6 @@ private slots:
         app.window.lock();
         QCoreApplication::processEvents();
         QVERIFY(!app.shown());
-        // Di layar masuk keterangannya tetap ada, tanpa menghalangi.
         QVERIFY(app.window.findChild<LoginScreen *>()->findChild<EnamelPanel *>()->accessibleDescription().contains(u"\u00a9 2026 Nathan William Tjang"_s));
     }
 };

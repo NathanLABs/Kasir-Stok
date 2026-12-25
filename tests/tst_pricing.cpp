@@ -11,12 +11,12 @@ private slots:
     void lineTotal_nilai()
     {
         QCOMPARE(lineTotal(30000, 500, 100), 15000);
-        QCOMPARE(lineTotal(28500, 370, 100), 10500);  // 10.545
-        QCOMPARE(lineTotal(18500, 1250, 100), 23100); // 23.125
+        QCOMPARE(lineTotal(28500, 370, 100), 10500);
+        QCOMPARE(lineTotal(18500, 1250, 100), 23100);
         QCOMPARE(lineTotal(18500, 1250, 0), 23125);
-        QCOMPARE(lineTotal(21099, 500, 100), 10500); // 10.549,5: tidak boleh dibulatkan dua kali
+        QCOMPARE(lineTotal(21099, 500, 100), 10500);
         QCOMPARE(lineTotal(3500, 5000, 0), 17500);
-        QCOMPARE(lineTotal(15000, 1, 100), 15); // 15 rupiah: pembulatan ke nol tidak dipakai
+        QCOMPARE(lineTotal(15000, 1, 100), 15);
         QCOMPARE(lineTotal(999'999'999, 999'999'000, 0), 999'998'999'000'001);
     }
 
@@ -57,12 +57,12 @@ private slots:
     {
         QVERIFY(!looksMistyped(125'000, 125'000));
         QVERIFY(!looksMistyped(125'000, 1'124'999));
-        QVERIFY(looksMistyped(125'000, 1'125'000));     // kelebihan satu nol
-        QVERIFY(looksMistyped(125'000, 96'385'074));    // barcode 8 angka
-        QVERIFY(looksMistyped(3500, 899'000'000'128));  // barcode 13 angka
-        QVERIFY(!looksMistyped(8'900'500, 10'000'000)); // satu ikat uang untuk belanja grosir
+        QVERIFY(looksMistyped(125'000, 1'125'000));
+        QVERIFY(looksMistyped(125'000, 96'385'074));
+        QVERIFY(looksMistyped(3500, 899'000'000'128));
+        QVERIFY(!looksMistyped(8'900'500, 10'000'000));
         QVERIFY(looksMistyped(8'900'500, 89'005'000));
-        QVERIFY(!looksMistyped(125'000, 100'000));      // kurang, bukan kelebihan
+        QVERIFY(!looksMistyped(125'000, 100'000));
         QVERIFY(!looksMistyped(0, 999'999));
     }
 

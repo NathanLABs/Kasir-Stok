@@ -18,8 +18,8 @@ private slots:
             QCOMPARE(wave.sliced(8, 8), "WAVEfmt "_ba);
             const auto size = qFromLittleEndian<quint32>(wave.constData() + 4);
             QCOMPARE(qsizetype(size) + 8, wave.size());
-            QVERIFY(wave.size() > 2000 && wave.size() < 40'000); // pendek
-            QCOMPARE(qAbs(int(qFromLittleEndian<qint16>(wave.constData() + 44))), 0); // tidak meletup di awal
+            QVERIFY(wave.size() > 2000 && wave.size() < 40'000);
+            QCOMPARE(qAbs(int(qFromLittleEndian<qint16>(wave.constData() + 44))), 0);
         }
         QVERIFY(beepWave(Beep::Ok) != beepWave(Beep::Fail));
     }

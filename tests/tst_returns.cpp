@@ -1,4 +1,3 @@
-// Retur sebagian: uang, modal, stok, kasbon, dan laci kembali sebesar yang seharusnya.
 #include "support.h"
 
 #include <QTest>
@@ -10,7 +9,7 @@ namespace {
 
 ErrorCode codeOf(const auto &result)
 {
-    return result.ok() ? ErrorCode::Count : result.error().code; // Count: berhasil
+    return result.ok() ? ErrorCode::Count : result.error().code;
 }
 
 struct Counter : CreditShop
@@ -27,7 +26,6 @@ struct Counter : CreditShop
             in.lines << ReturnLine{line(saleId, key), qty};
         return in;
     }
-    // Simpan dan kembalikan rinciannya, yang harus sama dengan pratinjaunya.
     Refund give(const ReturnInput &in)
     {
         const auto preview = returns->preview(in);
@@ -50,7 +48,7 @@ private slots:
     void bertahap_jumlahnyaTepat()
     {
         Counter shop;
-        const auto sale = shop.sell(shop.mockCart(), PayMethod::Cash, 150'000).saleId; // baris mi 17.500 - 276, modal 14.750
+        const auto sale = shop.sell(shop.mockCart(), PayMethod::Cash, 150'000).saleId;
         QCOMPARE(shop.state("mi").qty, 91'000);
         QCOMPARE(shop.give(shop.input(sale, {{"mi", 2000}})), (Refund{0, 0, 6890, 0}));
         QCOMPARE(shop.give(shop.input(sale, {{"mi", 1000}})), (Refund{0, 0, 3444, 0}));
@@ -93,7 +91,7 @@ private slots:
     void dus_dikembalikanPerPcs()
     {
         Counter shop;
-        const auto sale = shop.sell(shop.cart({{"mi/dus", 1000}})).saleId; // 40 pcs, 128.000
+        const auto sale = shop.sell(shop.cart({{"mi/dus", 1000}})).saleId;
         const auto lines = shop.returns->lines(sale);
         QCOMPARE(lines.size(), 1);
         QCOMPARE(lines.first().itemName, u"Mi goreng instan"_s);
@@ -117,7 +115,6 @@ private slots:
         QCOMPARE(six.error().args, (QStringList{u"Mi goreng instan"_s, u"5 pcs"_s}));
         shop.give(shop.input(sale, {{"mi", 2000}}));
         QCOMPARE(shop.returns->preview(shop.input(sale, {{"mi", 4000}})).error().args, (QStringList{u"Mi goreng instan"_s, u"3 pcs"_s}));
-        // Baris yang sama ditulis dua kali tetap dijumlahkan.
         QCOMPARE(codeOf(shop.returns->save(shop.input(sale, {{"mi", 2000}, {"mi", 2000}}), shop.owner())), ErrorCode::ReturnTooMuch);
         QCOMPARE(shop.rows(u"returns"_s), 1);
     }
@@ -148,7 +145,7 @@ private slots:
         const auto sale = shop.sell(shop.cart({{"mi", 5000}})).saleId;
         const auto before = shop.state("mi");
         QCOMPARE(shop.give(shop.input(sale, {{"mi", 2000}}, ReturnReason::Damaged)).cash, 7000);
-        QCOMPARE(shop.state("mi"), before); // modalnya belum berubah, jadi nilainya juga sama
+        QCOMPARE(shop.state("mi"), before);
         const auto moves = shop.stock->history({shop.id("mi")});
         QCOMPARE(moves[0].kind, MoveKind::Correction);
         QCOMPARE(moves[0].qty, -2000);
@@ -159,7 +156,6 @@ private slots:
         QCOMPARE(moves[1].saleNumber, std::optional(1));
         QCOMPARE(shop.verifyAll(), QString());
 
-        // Stoknya sudah habis dan modalnya sudah lain waktu barangnya kembali.
         const auto last = shop.sell(shop.cart({{"mi", 91'000}})).saleId;
         QVERIFY(shop.stock->receive(shop.id("mi"), shop.unit("mi"), 10'000, 50'000, shop.owner()).ok());
         shop.give(shop.input(last, {{"mi", 1000}}, ReturnReason::Damaged));
@@ -175,7 +171,7 @@ private slots:
         QCOMPARE(debtOf(*shop.db, shop.ani), 0);
         QCOMPARE(shop.verifyAll(), QString());
         QCOMPARE(shop.give(shop.input(sale, {{"minyak", 1000}})), (Refund{0, 0, 22'000, 0}));
-        QCOMPARE(shop.shifts->totals(shop.shiftId).refunds, 37'000); // sebesar uang mukanya
+        QCOMPARE(shop.shifts->totals(shop.shiftId).refunds, 37'000);
         QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0);
         QCOMPARE(shop.verifyAll(), QString());
     }
@@ -199,7 +195,7 @@ private slots:
         const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000).saleId;
         shop.sellOnCredit(shop.worth(40'000), shop.ani);
         QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
-        QCOMPARE(shop.give(shop.input(sale, {{"beras", 5000}})), (Refund{60'000, 0, 15'000, 0})); // cicilannya untuk yang lain
+        QCOMPARE(shop.give(shop.input(sale, {{"beras", 5000}})), (Refund{60'000, 0, 15'000, 0}));
         QCOMPARE(debtOf(*shop.db, shop.ani), 15'000);
         QCOMPARE(shop.verifyAll(), QString());
     }

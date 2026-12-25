@@ -1,4 +1,3 @@
-// Satu hari jualan lewat layar, dari pembeli pertama sampai cadangannya dipulihkan di komputer lain.
 #include "app/backupscheduler.h"
 #include "app/ui/table.h"
 #include "till.h"
@@ -18,7 +17,6 @@ struct Day : Till
         for (int i = 0; i < times; ++i)
             scan(barcode(key));
     }
-    // Barang tanpa barcode: klik di rak lewat pencarian, lalu isi beratnya kalau ditimbang.
     void pickWeighed(const char *key, const QString &weight)
     {
         whenDialog([weight](Dialog *dialog) {
@@ -53,7 +51,7 @@ struct Day : Till
     }
     void next()
     {
-        QTest::qWait(650); // kembaliannya sempat dibaca
+        QTest::qWait(650);
         shortcut(Qt::Key_Return);
         QVERIFY(get<Button>("cart.pay")->isVisible());
         QVERIFY(lines().isEmpty());
@@ -72,7 +70,6 @@ private slots:
         Day day;
         QVERIFY(day.shop.context->settings().setReceipt({u"POS-58"_s, 58, true}).ok());
 
-        // 1. Belanja campuran dengan diskon, dibayar tunai.
         day.at(8, 5);
         day.scanTimes("mi", 5);
         day.pickWeighed("telur", u"0,5"_s);
@@ -89,14 +86,12 @@ private slots:
         day.expectTotal(u"Rp125.000"_s);
         day.payCash(u"150000"_s, u"Rp25.000"_s);
 
-        // 2. QRIS.
         day.at(9, 10);
         day.pick("gas", 1);
         day.pick("galon", 2);
         day.expectTotal(u"Rp34.000"_s);
         day.payBy(Qt::Key_2);
 
-        // 3. Salah barang: dibatalkan dengan PIN Pemilik.
         day.at(10, 20);
         day.scan(day.barcode("deterjen"));
         day.scanTimes("sabun", 3);
@@ -111,14 +106,12 @@ private slots:
         QVERIFY(day.says(u"Alasan: Salah barang. Stok sudah kembali."_s));
         day.window.go(Page::Cashier);
 
-        // 4. Transfer.
         day.at(11, 0);
         day.pickWeighed("beras", u"10"_s);
         day.scanTimes("minyak", 2);
         day.expectTotal(u"Rp194.000"_s);
         day.payBy(Qt::Key_3);
 
-        // 5. Barang datang: Pemilik mencatat dua dus.
         day.at(13, 0);
         day.window.enter(day.shop.owner());
         day.window.go(Page::Stock);
@@ -127,14 +120,12 @@ private slots:
         typeInto(day.get<MoneyEdit>("stock.cost"), u"236000"_s);
         clickOn(day.get<Button>("stock.save"));
 
-        // 6. Satu dus sekaligus, kembali ke Rina.
         day.at(14, 30);
         day.window.enter(day.shop.cashier());
         day.scan(day.barcode("mi", 1));
         day.expectTotal(u"Rp128.000"_s);
         day.payCash(u"130000"_s, u"Rp2.000"_s);
 
-        // Hitungan hari itu.
         auto &context = *day.shop.context;
         const auto sales = context.sales().list(u"2026-12-23"_s);
         QCOMPARE(sales.size(), 5);
@@ -155,17 +146,15 @@ private slots:
                                                        {"galon", 7000},   {"deterjen", 9000}, {"sabun", 22'000}};
         for (const auto &[key, qty] : left)
             QVERIFY2(day.shop.item(key).stockQty == qty, qPrintable(QString::fromLatin1(key) + u' ' + formatQty(day.shop.item(key).stockQty)));
-        QTRY_COMPARE(day.shop.printed.size(), 5); // satu struk untuk setiap penjualan
+        QTRY_COMPARE(day.shop.printed.size(), 5);
         for (const auto &receipt : day.shop.printed)
             QVERIFY(!receipt.copy);
 
-        // Pemilik melihat ringkasannya di Riwayat.
         day.window.enter(day.shop.owner());
         day.window.go(Page::History);
         QVERIFY(day.says(u"4 transaksi, omzet Rp481.000, 1 batal"_s));
         QCOMPARE(day.get<DataTable>("history.table")->rowCount(), 5);
 
-        // Cadangannya dipulihkan di komputer lain: semuanya sama.
         context.scheduler().run();
         context.scheduler().waitIdle();
         QVERIFY(!context.scheduler().problem());

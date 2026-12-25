@@ -32,7 +32,7 @@ private slots:
         QCOMPARE(roundToStep(10550, 100), 10600);
         QCOMPARE(roundToStep(10249, 500), 10000);
         QCOMPARE(roundToStep(10250, 500), 10500);
-        QCOMPARE(roundToStep(49, 100), 49); // hasil nol: pakai angka semula
+        QCOMPARE(roundToStep(49, 100), 49);
         QCOMPARE(roundToStep(123, 0), 123);
         QCOMPARE(roundToStep(123, 1), 123);
         QCOMPARE(roundToStep(0, 100), 0);

@@ -1,4 +1,3 @@
-// Data dan cadangan dari versi 0.1 dibuka oleh versi ini.
 #include "app/appcontext.h"
 #include "core/backup.h"
 #include "support.h"
@@ -19,7 +18,6 @@ qint64 number(const Database &db, const QString &sql)
     return q.next() ? q.i64(0) : -1;
 }
 
-// Dibaca langsung, tanpa kode aplikasi, supaya file versi lama tidak ikut diperbarui.
 QVariant raw(const QString &path, const QString &sql)
 {
     QVariant value;
@@ -36,7 +34,6 @@ QVariant raw(const QString &path, const QString &sql)
     return value;
 }
 
-// Semua baris tabel versi 1, untuk memastikan tidak ada yang tersentuh.
 QStringList oldRows(const QString &path)
 {
     QStringList rows;
@@ -74,7 +71,6 @@ class TstUpgrade : public QObject
 private slots:
     void skemaPertama_tidakPernahBerubah()
     {
-        // Toko yang sudah berjalan dibuat dengan susunan ini. Mengubahnya berarti toko baru dan toko lama berbeda.
         const auto shapes = [](const QString &path) {
             QStringList list;
             auto db = Database::open(path, {}, onlyFirst());
@@ -125,7 +121,7 @@ private slots:
             return {};
         };
         QVERIFY(Database::open(old.path, before).ok());
-        QVERIFY(Database::open(old.path, before).ok()); // sudah baru, tidak dicadangkan lagi
+        QVERIFY(Database::open(old.path, before).ok());
         QCOMPARE(versions, QList<int>{1});
         QCOMPARE(seenVersion, 1);
         QCOMPARE(seenSales, 5);
@@ -144,7 +140,7 @@ private slots:
         QCOMPARE(raw(old.path, u"PRAGMA user_version"_s).toInt(), 1);
         QCOMPARE(raw(old.path, u"SELECT count(*) FROM sqlite_master WHERE name = 'cash_moves'"_s).toInt(), 0);
         QCOMPARE(oldRows(old.path), before);
-        QVERIFY(Database::open(old.path).ok()); // dan masih bisa diperbarui sesudahnya
+        QVERIFY(Database::open(old.path).ok());
     }
 
     void cadangan01_dikenali()
@@ -189,7 +185,7 @@ private slots:
         QCOMPARE(context.sales().list(u"2026-12-23"_s).size(), 5);
         QCOMPARE(context.settings().shop().name, u"Toko Berkah"_s);
         QVERIFY(context.auth().verifyOwner(u"1234"_s).ok());
-        QCOMPARE(raw(old.path, u"PRAGMA user_version"_s).toInt(), 1); // file cadangannya sendiri tidak berubah
+        QCOMPARE(raw(old.path, u"PRAGMA user_version"_s).toInt(), 1);
     }
 
     void cadangan01_lanjutanTokoIni()
@@ -198,11 +194,11 @@ private slots:
         const auto copy = old.dir.filePath(u"lama.db"_s);
         QVERIFY(QFile::copy(old.path, copy));
         auto db = Database::open(old.path).take();
-        QVERIFY(Database::continues(copy, old.path)); // yang diperbarui adalah lanjutan cadangannya
+        QVERIFY(Database::continues(copy, old.path));
 
         QVERIFY(Query(*db, u"INSERT INTO cash_moves(at, day, kind, amount, user_id) VALUES (1, '2026-12-23', 2, 5000, 1)"_s).ok());
         QVERIFY(Database::continues(copy, old.path));
-        QVERIFY(!Database::continues(old.path, copy)); // cadangan lama tidak memuat uang masuk itu
+        QVERIFY(!Database::continues(old.path, copy));
     }
 
     void uangDanKasbonSaja_terhitungPerubahan()
@@ -218,7 +214,6 @@ private slots:
         QVERIFY(Database::history(old.path).value() > afterCash);
         QCOMPARE(Database::probe(old.path).value().history, Database::history(old.path).value());
 
-        // Dua salinan yang berpisah jalan: baris terakhirnya bernomor sama, tapi kejadiannya lain.
         const auto fork = old.dir.filePath(u"cabang.db"_s);
         QVERIFY(Database::snapshot(old.path, fork, 0).ok());
         QVERIFY(Database::continues(fork, old.path));

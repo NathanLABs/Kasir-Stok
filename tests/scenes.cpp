@@ -29,14 +29,13 @@
 #include <QPainter>
 #include <QVBoxLayout>
 
-
 using namespace ks;
 using namespace Qt::StringLiterals;
 
 namespace {
 
 SceneOptions g_options;
-const UiShop *g_shop = nullptr; // toko yang sedang dipakai adegannya
+const UiShop *g_shop = nullptr;
 
 void settle()
 {
@@ -46,7 +45,6 @@ void settle()
     }
 }
 
-// Tampilkan di luar layar, lalu potret bersama dialog yang terbuka di atasnya.
 void present(QWidget &window, const QSize &size)
 {
     window.setAttribute(Qt::WA_DontShowOnScreen);
@@ -213,7 +211,6 @@ void login()
     save(window, u"login-banyak"_s);
 }
 
-// Beberapa penjualan supaya "Sering dibeli" berurutan seperti di mockup.
 void sellSome(UiShop &shop)
 {
     const char *order[] = {"beras", "telur", "gula", "minyak", "mi", "teh", "kopi", "air", "gas", "galon", "kerupuk", "wafer",
@@ -241,7 +238,6 @@ Cart mockCart(const UiShop &shop)
     return cart;
 }
 
-// Barang dengan nama sepanjang yang dibolehkan.
 qint64 addLongItem(const UiShop &shop, const QList<ItemUnit> &units, SellKind kind, const QString &flavor = u"jeruk"_s)
 {
     const Actor owner{shop.owner().id};
@@ -252,7 +248,6 @@ qint64 addLongItem(const UiShop &shop, const QList<ItemUnit> &units, SellKind ki
     return id.value();
 }
 
-// Buka dialog, potret, lalu tutup.
 void shootDialog(QWidget &window, const QString &name, const std::function<void()> &open,
                  const std::function<void(Dialog *)> &prepare = {})
 {
@@ -299,7 +294,6 @@ void cashier()
     screen->scan(u"8991234567890"_s);
     save(window, u"kasir-tidakdikenal-pemilik"_s);
 
-    // Nama yang panjang di mana-mana, dan satu barang yang sudah diarsipkan.
     find<QLineEdit>(&window, u"cashier.search"_s)->clear();
     const auto coffee = addLongItem(shop, {{0, u"dus isi 40 bungkus"_s, 1000, true, 128'000, {}}}, SellKind::Count);
     screen->setCart(mockCart(shop));
@@ -338,7 +332,7 @@ void payment()
     save(window, u"bayar-transfer"_s);
     press("pay.back");
 
-    QImage picture(700, 990, QImage::Format_RGB32); // contoh gambar, bukan QRIS sungguhan
+    QImage picture(700, 990, QImage::Format_RGB32); // cuma contoh, bukan QRIS asli
     picture.fill(Qt::white);
     QPainter p(&picture);
     p.fillRect(0, 0, 700, 130, QColor(u"#1e6148"_s));
@@ -383,7 +377,6 @@ void payment()
     }
 }
 
-// Membayar dengan kasbon, dari memilih pelanggan sampai tersimpan.
 void credit()
 {
     UiShop shop;
@@ -434,7 +427,6 @@ void credit()
     window.go(Page::History);
     save(window, u"kasbon-riwayat"_s);
 
-    // Layar Kasbon.
     window.go(Page::Debts);
     save(window, u"kasbon-layar"_s);
     shootDialog(window, u"kasbon-cicilan"_s, [&] { press("debts.pay"); }, [](Dialog *d) {
@@ -517,7 +509,6 @@ void returnsScene()
     save(window, u"retur-sesudah-kasbon"_s);
 }
 
-// Hari yang sama dengan mockup: transaksi 0037 sampai 0047, dan 0044 dibatalkan.
 void history()
 {
     UiShop shop;
@@ -666,7 +657,6 @@ void settingsPages()
         save(window, u"atur-"_s + QString::fromLatin1(names[i]));
     }
 
-    // Printer jaringan bernama panjang, dan flashdisk yang sudah dipakai toko lain.
     const auto network = u"\\\\KASIR-DEPAN\\EPSON TM-T82 Receipt (Copy 1) di meja depan"_s;
     window.findChild<ReceiptPage *>()->setPrinterList([=] { return QStringList{network}; });
     (void)shop.context->settings().setReceipt({network, 80, true});
@@ -732,7 +722,6 @@ void receipts()
     }
 }
 
-// Lewat driver Windows sungguhan, ke berkas. Hanya kalau diminta.
 void print()
 {
     for (const int paper : {58, 80}) {
@@ -743,12 +732,11 @@ void print()
     }
 }
 
-// Pertanyaan sebelum jendela utamanya ada: datanya hilang, rusak, atau tidak bisa dibuka.
 void startup()
 {
     const UiShop open;
     g_shop = &open;
-    UiShop shop; // toko yang datanya akan dirusak
+    UiShop shop;
     (void)shop.context->backup().runDaily({});
     QWidget window;
     present(window, g_options.size);

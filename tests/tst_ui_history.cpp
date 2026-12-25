@@ -64,13 +64,13 @@ private slots:
         desk.sell("mi", 2000, PayMethod::Qris);
         desk.sell("minyak", 1000);
         desk.open();
-        QCOMPARE(desk.numbers(), (QStringList{u"0003"_s, u"0002"_s, u"0001"_s})); // terbaru dulu
+        QCOMPARE(desk.numbers(), (QStringList{u"0003"_s, u"0002"_s, u"0001"_s}));
         QCOMPARE(desk.table->textAt(1, 0), u"13.20"_s);
         QCOMPARE(desk.table->textAt(1, 2), u"Mi goreng instan"_s);
         QCOMPARE(desk.table->textAt(1, 3), u"QRIS"_s);
         QCOMPARE(desk.table->textAt(1, 4), u"7.000"_s);
         QCOMPARE(desk.table->textAt(1, 5), u"Lunas"_s);
-        QVERIFY(visibleTexts(desk.history).contains(u"Struk 0003"_s)); // yang terbaru langsung tampil
+        QVERIFY(visibleTexts(desk.history).contains(u"Struk 0003"_s));
 
         auto *search = desk.get<QLineEdit>("history.search");
         typeInto(search, u"0002"_s);
@@ -101,7 +101,7 @@ private slots:
         whenDialog([](Dialog *dialog) {
             auto *calendar = find<QCalendarWidget>(dialog, u"date.calendar"_s);
             QCOMPARE(calendar->selectedDate(), QDate(2026, 12, 22));
-            QCOMPARE(calendar->maximumDate(), QDate(2026, 12, 23)); // besok belum terjadi
+            QCOMPARE(calendar->maximumDate(), QDate(2026, 12, 23));
             calendar->setSelectedDate({2026, 12, 20});
             clickOn(find<Button>(dialog, u"date.show"_s));
         });
@@ -110,20 +110,19 @@ private slots:
         QCOMPARE(desk.get<Button>("history.pick")->label(), u"20/12/2026"_s);
         QVERIFY(desk.get<Button>("history.pick")->isChecked());
 
-        desk.window.go(Page::Cashier); // dibuka lagi: kembali ke hari ini
+        desk.window.go(Page::Cashier);
         desk.window.go(Page::History);
         QVERIFY(desk.get<Button>("history.today")->isChecked());
         QCOMPARE(desk.get<Button>("history.pick")->label(), u"Pilih tanggal"_s);
     }
 
-    // Tanggal komputernya pernah terlalu maju. Penjualan waktu itu tetap harus bisa dilihat dan dibatalkan.
     void jamPernahTerlaluMaju_transaksinyaBisaDibuka()
     {
         Desk desk(true);
         const QDate ahead(2027, 1, 23);
         desk.shop.clock->t = QDateTime(ahead, {9, 0});
         desk.sell("mi", 1000);
-        desk.shop.clock->t = QDateTime({2026, 12, 23}, {13, 20}); // jamnya dibetulkan
+        desk.shop.clock->t = QDateTime({2026, 12, 23}, {13, 20});
         desk.open();
         QCOMPARE(desk.numbers(), QStringList());
         whenDialog([&](Dialog *dialog) {
@@ -146,13 +145,13 @@ private slots:
         auto expected = *desk.shop.context->sales().receipt(id);
         expected.copy = true;
         auto *width = desk.get<Segmented>("history.paper");
-        QCOMPARE(width->current(), 0); // menurut Pengaturan
+        QCOMPARE(width->current(), 0);
         QCOMPARE(desk.paperText(), ReceiptPainter(expected, 58).lines().join(u'\n'));
         const auto narrow = desk.preview->sizeHint();
         clickOn(width->button(1));
         QCOMPARE(desk.paperText(), ReceiptPainter(expected, 80).lines().join(u'\n'));
         QVERIFY(desk.preview->sizeHint().width() > narrow.width());
-        QVERIFY(desk.preview->width() <= desk.preview->parentWidget()->width()); // muat di lembarnya
+        QVERIFY(desk.preview->width() <= desk.preview->parentWidget()->width());
     }
 
     void cetakUlang_bertandaSalinan()
@@ -164,7 +163,7 @@ private slots:
         clickOn(desk.get<Button>("history.reprint"));
         QCOMPARE(desk.shop.printed.size(), 1);
         QVERIFY(desk.shop.printed[0].copy);
-        QCOMPARE(desk.shop.printedPaper, QList{80}); // sama dengan yang terlihat
+        QCOMPARE(desk.shop.printedPaper, QList{80});
         QCOMPARE(toastText(&desk.window), u"Struk 0001 dikirim ke printer."_s);
     }
 
@@ -177,7 +176,7 @@ private slots:
         QVERIFY(!desk.paperText().contains(u"Salinan"_s));
         clickOn(desk.get<Button>("history.reprint"));
         QVERIFY(!desk.shop.printed[0].copy);
-        QTRY_VERIFY(desk.paperText().contains(u"Salinan"_s)); // berikutnya sudah salinan
+        QTRY_VERIFY(desk.paperText().contains(u"Salinan"_s));
     }
 
     void cetakUlang_tanpaPrinter()
@@ -223,7 +222,7 @@ private slots:
         desk.history->setPathChooser([&](const QString &) { return desk.shop.dir.filePath(u"tidak/ada.pdf"_s); });
         clickOn(desk.get<Button>("history.pdf"));
         QCOMPARE(toastText(&desk.window), u"Belum tersimpan. Cek ruang disk, lalu coba lagi."_s);
-        desk.history->setPathChooser([](const QString &) { return QString(); }); // tidak jadi
+        desk.history->setPathChooser([](const QString &) { return QString(); });
         clickOn(desk.get<Button>("history.pdf"));
     }
 
@@ -254,7 +253,7 @@ private slots:
         QCOMPARE(desk.shop.item("minyak").stockQty, stock + 2000);
         QVERIFY(!desk.get<Button>("history.void")->isVisible());
         const auto texts = visibleTexts(desk.history);
-        QVERIFY(texts.contains(u"Dibatalkan 13.26 oleh Rina, izin Bu Siti"_s)); // yang melakukan dan yang mengizinkan
+        QVERIFY(texts.contains(u"Dibatalkan 13.26 oleh Rina, izin Bu Siti"_s));
         QVERIFY(texts.contains(u"Alasan: Salah barang. Stok sudah kembali."_s));
         QVERIFY(desk.paperText().contains(u"Transaksi dibatalkan 13.26"_s));
         QCOMPARE(toastText(&desk.window), u"Transaksi 0002 dibatalkan. Stoknya sudah kembali."_s);
@@ -272,7 +271,6 @@ private slots:
         QVERIFY2(texts.contains(u"oleh Bu Siti"_s) && !texts.contains(u"izin"_s), qPrintable(texts));
     }
 
-    // Pemilik tidak mengetik PIN lagi, jadi Enter yang tertekan dua kali tidak boleh membatalkan.
     void batalkan_enterDuaKali_belumBatal()
     {
         Desk desk(true);
@@ -284,12 +282,12 @@ private slots:
         whenDialog([&](Dialog *d) {
             desk.target = d->windowHandle();
             enter(150);
-            desk.press(Qt::Key_Down, {}, 300); // memilih alasan dengan panah, lalu Enter untuk memastikan pilihannya
+            desk.press(Qt::Key_Down, {}, 300);
             enter(300);
             QVERIFY(d->isVisible());
             QVERIFY(!desk.shop.context->sales().receipt(id)->voidedAt);
             find<Button>(d, u"void.confirm"_s)->setFocus(Qt::TabFocusReason);
-            enter(300); // tombolnya sendiri yang dipilih
+            enter(300);
             desk.target = nullptr;
         });
         enter(300);
@@ -297,7 +295,6 @@ private slots:
         QCOMPARE(desk.shop.context->sales().receipt(id)->voidReason, std::optional(VoidReason::CustomerCancelled));
     }
 
-    // Belum pernah dicetak, lalu tombolnya diklik dua kali selagi printernya masih bekerja.
     void cetakUlang_klikDuaKali()
     {
         const HumanClicks clicks;
@@ -312,10 +309,10 @@ private slots:
         QSignalSpy done(&desk.shop.context->printer(), &ReceiptPrinter::finished);
         const auto where = middleOf(desk.get<Button>("history.reprint"));
         clickAt(where);
-        clickAt(where); // hanya klik dua kali, bukan dua struk
+        clickAt(where);
         clicks.wait();
-        QVERIFY(done.isEmpty()); // yang pertama belum selesai
-        clickAt(where); // yang ini disengaja
+        QVERIFY(done.isEmpty());
+        clickAt(where);
         QTRY_COMPARE_WITH_TIMEOUT(done.size(), 2, 5000);
         QCOMPARE(desk.shop.printed.size(), 2);
         QVERIFY(!desk.shop.printed[0].copy);
@@ -324,7 +321,7 @@ private slots:
 
     void batalkan_qrisMemilihCaraKembali()
     {
-        Desk desk(true); // Pemilik tidak perlu mengetik PIN lagi
+        Desk desk(true);
         const auto id = desk.sell("deterjen", 1000, PayMethod::Qris);
         desk.open();
         whenDialog([](Dialog *dialog) {
@@ -397,7 +394,7 @@ private slots:
         desk.open();
         desk.table->select(second);
         desk.sell("minyak", 1000);
-        typeInto(desk.get<QLineEdit>("history.search"), u"000"_s); // daftarnya dibaca ulang
+        typeInto(desk.get<QLineEdit>("history.search"), u"000"_s);
         QCOMPARE(desk.numbers().size(), 3);
         QCOMPARE(desk.table->selected(), second);
         QVERIFY(visibleTexts(desk.history).contains(u"Struk 0002"_s));

@@ -5,7 +5,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Meja kasir dengan printer yang sudah dipilih.
 struct PrintingTill : Till
 {
     explicit PrintingTill(const ReceiptSettings &settings = {QStringLiteral("POS-58"), 58, true})
@@ -68,7 +67,7 @@ private slots:
         till.shop.printError.reset();
         clickOn(again);
         QCOMPARE(till.shop.printed.size(), 2);
-        QVERIFY(!till.shop.printed[1].copy); // yang pertama tidak pernah keluar
+        QVERIFY(!till.shop.printed[1].copy);
         QTRY_COMPARE(till.status(), u"Struk sudah dicetak."_s);
         QVERIFY(!visibleTexts(&till.window).contains(u"Struk belum tercetak"_s));
         clickOn(again);
@@ -108,7 +107,7 @@ private slots:
         QVERIFY(till.shop.printed.isEmpty());
         QVERIFY(!till.get<QLabel>("done.status")->isVisible());
 
-        auto *print = till.get<Button>("done.reprint"); // pembeli minta struk
+        auto *print = till.get<Button>("done.reprint");
         QCOMPARE(print->label(), u"Cetak struk"_s);
         clickOn(print);
         QCOMPARE(till.shop.printed.size(), 1);
@@ -121,7 +120,7 @@ private slots:
         till.shop.printDelayMs = 300;
         till.shop.printError = Error{ErrorCode::PrintFailed};
         till.sell();
-        till.scan(till.barcode("mi")); // pembeli berikutnya sudah dilayani
+        till.scan(till.barcode("mi"));
         QTRY_COMPARE(toastText(&till.window), u"Struk 0001 belum tercetak. Cetak ulang lewat Riwayat."_s);
         QCOMPARE(till.lines().size(), 1);
     }

@@ -1,4 +1,3 @@
-// Kecepatan yang dirasakan di layar, dengan 10.000 barang dan 100.000 transaksi.
 #include "app/ui/table.h"
 #include "till.h"
 
@@ -17,7 +16,7 @@ qint64 slowestMs(int times, Action action)
         QElapsedTimer timer;
         timer.start();
         action(i);
-        QCoreApplication::processEvents(); // termasuk menggambar layarnya
+        QCoreApplication::processEvents();
         slowest = qMax(slowest, timer.elapsed());
     }
     return slowest;

@@ -60,7 +60,7 @@ private slots:
     void koreksiNaik_memakaiNilaiTepat()
     {
         StockState s;
-        putStock(s, 3000, 10000); // rata-rata 3.333,33
+        putStock(s, 3000, 10000);
         QCOMPARE(valueOfIncrease(s, 3000), 10000);
     }
 };

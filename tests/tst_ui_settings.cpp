@@ -25,7 +25,6 @@ namespace {
 
 enum Section { Shop, Printing, Selling, People, Backup, Language, About };
 
-// Pemilik di layar Pengaturan.
 struct Office : Till
 {
     explicit Office(Section section = Shop) : Till(true)
@@ -37,7 +36,6 @@ struct Office : Till
     void open(Section section) { clickOn(get<Button>(qPrintable(u"settings.nav.%1"_s.arg(int(section))))); }
     void type(const char *name, const QString &text) { typeInto(get<QLineEdit>(name), text); }
     void click(const char *name) { clickOn(get<Button>(name)); }
-    // Lokasi folder disisipi tempat ganti baris yang tidak terlihat.
     bool says(const QString &text) { return visibleTexts(&window).join(u'\n').remove(QChar(0x200b)).contains(text); }
     Settings &settings() { return shop.context->settings(); }
 };
@@ -55,7 +53,6 @@ class TstUiSettings : public QObject
 {
     Q_OBJECT
 private slots:
-    // --- toko
 
     void toko_tampilDiStrukBerikutnya()
     {
@@ -96,13 +93,11 @@ private slots:
         QVERIFY(office.settings().asset(AssetKey::Logo).isEmpty());
     }
 
-    // --- struk dan printer
-
     void cetakContoh()
     {
         Office office(Printing);
         auto *printer = office.get<QComboBox>("receipt.printer");
-        QCOMPARE(printer->count(), 3); // belum ada printer, dan dua yang terpasang
+        QCOMPARE(printer->count(), 3);
         QVERIFY(!office.get<Button>("receipt.sample")->isEnabled());
         printer->setCurrentIndex(printer->findData(u"POS-58"_s));
         clickOn(office.get<Segmented>("receipt.paper")->button(1));
@@ -114,7 +109,7 @@ private slots:
         office.shop.printError = Error{ErrorCode::PrintFailed};
         office.click("receipt.sample");
         QTRY_COMPARE(toastText(&office.window), u"Struk belum tercetak. Cek kabel dan kertas printer, lalu cetak ulang."_s);
-        QVERIFY(office.settings().receipt().printerName.isEmpty()); // mencoba bukan berarti menyimpan
+        QVERIFY(office.settings().receipt().printerName.isEmpty());
 
         office.get<QCheckBox>("receipt.auto")->setChecked(false);
         office.click("receipt.save");
@@ -134,7 +129,6 @@ private slots:
         QVERIFY(preview->width() > narrow);
     }
 
-    // Printer jaringan sering bernama panjang. Namanya disingkat, pratinjau struknya tidak terdorong keluar.
     void printerNamaPanjang_pratinjauTetapTerlihat()
     {
         const auto name = u"\\\\KASIR-DEPAN\\EPSON TM-T82 Receipt (Copy 1) di meja depan"_s;
@@ -157,8 +151,6 @@ private slots:
         QCOMPARE(office.get<QComboBox>("receipt.printer")->currentText(), u"Printer Lama (tidak ditemukan)"_s);
     }
 
-    // --- kasir
-
     void batasDanPembulatan_langsungBerlaku()
     {
         Office office(Selling);
@@ -180,13 +172,11 @@ private slots:
         office.add("minyak");
         whenDialog([](Dialog *dialog) {
             find<MoneyEdit>(dialog, u"disc.value"_s)->setValue(500);
-            QVERIFY(find<PinEdit>(dialog, u"disc.pin"_s)->isVisible()); // batasnya nol: selalu perlu PIN
+            QVERIFY(find<PinEdit>(dialog, u"disc.pin"_s)->isVisible());
             dialog->reject();
         });
         office.shortcut(Qt::Key_F4);
     }
-
-    // --- pengguna
 
     void pengguna_tambahNonaktifGantiPin()
     {
@@ -206,7 +196,7 @@ private slots:
         QCOMPARE(toastText(&office.window), u"Dewi bisa masuk mulai sekarang."_s);
         auto &auth = office.shop.context->auth();
         QCOMPARE(auth.users().size(), 3);
-        const auto dewi = auth.users()[0]; // kasir urut nama
+        const auto dewi = auth.users()[0];
         QVERIFY(auth.login(dewi.id, u"2468"_s).ok());
 
         whenDialog([](Dialog *dialog) { fillPins(dialog, u"1357"_s, u"1357"_s); });
@@ -215,12 +205,11 @@ private slots:
 
         office.click("people.active.0");
         QCOMPARE(auth.users().size(), 2);
-        QVERIFY(office.says(u"Nonaktif"_s)); // tetap tercantum, bisa diaktifkan lagi
+        QVERIFY(office.says(u"Nonaktif"_s));
         office.click("people.active.0");
         QCOMPARE(auth.users().size(), 3);
     }
 
-    // Tombol "Aktifkan lagi" muncul persis di tempat tombol "Nonaktifkan".
     void nonaktifkan_klikDuaKali_tetapNonaktif()
     {
         const HumanClicks clicks;
@@ -245,9 +234,9 @@ private slots:
             typeInto(find<PinEdit>(dialog, u"person.oldPin"_s), u"1234"_s);
             fillPins(dialog, u"9753"_s, u"9753"_s);
         });
-        office.click("people.pin.1"); // Rina 0, Bu Siti 1
+        office.click("people.pin.1");
         QVERIFY(office.shop.context->auth().verifyOwner(u"9753"_s).ok());
-        QVERIFY(!office.window.findChild<Button *>(u"people.active.1"_s)); // Pemilik tidak bisa dinonaktifkan
+        QVERIFY(!office.window.findChild<Button *>(u"people.active.1"_s));
     }
 
     void kodePemulihanBaru()
@@ -271,8 +260,6 @@ private slots:
         QVERIFY(office.shop.context->auth().resetOwnerPin(code, u"4321"_s).ok());
     }
 
-    // --- cadangan
-
     void cadangkanSekarang_danPilihFolder()
     {
         Office office(Backup);
@@ -286,16 +273,16 @@ private slots:
         page->setFolderChooser([&] { return other.path(); });
         office.click("backup.folder");
         QCOMPARE(QDir::cleanPath(office.settings().backup().extraFolder), QDir::cleanPath(other.path()));
-        office.shop.context->scheduler().waitIdle(); // langsung disalin ke folder barunya
+        office.shop.context->scheduler().waitIdle();
         QCoreApplication::processEvents();
         QVERIFY(QFile::exists(other.filePath(u"KasirStok_2026-12-23.db"_s)));
         QVERIFY(office.says(QDir::toNativeSeparators(QDir::cleanPath(other.path()))));
 
-        office.click("backup.copy"); // salinan manual, tidak pernah dihapus aplikasi
+        office.click("backup.copy");
         QTRY_VERIFY(toastText(&office.window).startsWith(u"Salinannya disimpan sebagai KasirStok_2026-12-23_"_s));
         QCOMPARE(QDir(other.path()).entryList({u"KasirStok_2026-12-23_*.db"_s}).size(), 1);
 
-        {   // folder itu juga dipakai toko lain
+        {
             QFile::remove(other.filePath(u"KasirStok_2026-12-23.db"_s));
             ::Shop another;
             another.clock.t = another.clock.t.addSecs(90);
@@ -309,12 +296,11 @@ private slots:
         QVERIFY(QFile::exists(other.filePath(u"KasirStok Toko Berkah/KasirStok_2026-12-23.db"_s)));
         office.click("backup.noFolder");
         QVERIFY(office.settings().backup().extraFolder.isEmpty());
-        page->setFolderChooser([] { return QString(); }); // tidak jadi memilih
+        page->setFolderChooser([] { return QString(); });
         office.click("backup.folder");
         QVERIFY(office.settings().backup().extraFolder.isEmpty());
     }
 
-    // Flashdisknya hilang, dan Pemilik tidak mau memakainya lagi. Peringatannya ikut hilang.
     void janganDipakaiLagi_peringatannyaHilang()
     {
         Office office(Backup);
@@ -324,14 +310,14 @@ private slots:
         QTRY_VERIFY(labelSaying(office.window.findChild<BackupPage *>(), missing) && office.says(missing));
         office.shop.context->scheduler().waitIdle();
         office.click("backup.noFolder");
-        QTRY_VERIFY(!office.shop.context->scheduler().problem()); // tidak dikatakan lagi waktu Pemilik masuk
+        QTRY_VERIFY(!office.shop.context->scheduler().problem());
         QTRY_VERIFY(!labelSaying(office.window.findChild<BackupPage *>(), missing));
     }
 
     void pulihkan_menjelaskanPinDanTercatat()
     {
         Office office(Backup);
-        const auto backup = office.shop.context->backup().backupTo(office.shop.dir.path()); // sebelum sabun dijual
+        const auto backup = office.shop.context->backup().backupTo(office.shop.dir.path());
         QVERIFY(backup.ok());
         Cart cart = Cart::fresh();
         cart.lines << CartLine{office.shop.id("sabun"), office.shop.item("sabun").base().id, 2000};
@@ -340,7 +326,7 @@ private slots:
         office.window.findChild<BackupPage *>()->setFileChooser([&] { return backup.value(); });
         whenDialog([](Dialog *dialog) {
             const auto texts = visibleTexts(dialog).join(u'\n');
-            QVERIFY(texts.contains(u"Toko Berkah"_s)); // supaya cadangan toko lain ketahuan
+            QVERIFY(texts.contains(u"Toko Berkah"_s));
             QVERIFY(texts.contains(u"Dibuat 23 Desember 2026"_s));
             QVERIFY(texts.contains(u"24 barang"_s));
             QVERIFY(texts.contains(u"Belum ada transaksi"_s));
@@ -360,7 +346,6 @@ private slots:
         QCOMPARE(log.i32(0), 1);
     }
 
-    // Antivirus memegang file datanya persis waktu pemulihan, jadi datanya tidak bisa diganti maupun dibuka lagi.
     void pulihkanGagalTotal_ditutupDanDatanyaUtuh()
     {
         Office office(Backup);
@@ -390,7 +375,7 @@ private slots:
         QVERIFY(!shop.context->isOpen());
         QTRY_VERIFY(texts.join(u' ').contains(u"Data tokomu tetap ada di komputer ini"_s));
         QTRY_VERIFY(!office.window.isVisible());
-        shop.context->scheduler().checkDay(); // tidak ada yang menyentuh layanan yang sudah tertutup
+        shop.context->scheduler().checkDay();
         shop.context->scheduler().onQuit();
         CloseHandle(held);
         auto again = AppContext::open(shop.dir.path(), nullptr, 1000);
@@ -399,7 +384,6 @@ private slots:
         QVERIFY(again.value()->auth().hasOwner());
     }
 
-    // Bahasa dan keranjang yang tampil mengikuti data yang dipulihkan, bukan data sebelumnya.
     void pulihkan_layarnyaIkutBerganti()
     {
         LanguageManager language;
@@ -407,7 +391,6 @@ private slots:
         QVERIFY(office.settings().setLanguage(u"en"_s).ok());
         const auto backup = office.shop.context->backup().backupTo(office.shop.dir.filePath(u"m"_s)).value();
         QVERIFY(office.settings().setLanguage(u"id"_s).ok());
-        // Keranjang ini gagal tersimpan, jadi hanya ada di layar.
         QVERIFY(Query(office.shop.context->db(), u"CREATE TEMP TRIGGER penuh BEFORE INSERT ON main.drafts BEGIN SELECT RAISE(ABORT, 'penuh'); END"_s).ok());
         office.add("mi");
         QCOMPARE(office.lines().size(), 1);
@@ -452,10 +435,8 @@ private slots:
         QCOMPARE(toastText(&office.window), warning);
         office.window.go(Page::Settings);
         office.open(Backup);
-        QVERIFY(office.says(warning)); // masih bisa dibaca setelah pesannya hilang
+        QVERIFY(office.says(warning));
     }
-
-    // --- bahasa dan tentang
 
     void bahasa_langsungBerganti()
     {
@@ -491,7 +472,6 @@ private slots:
         }
     }
 
-    // Keyboard tidak boleh jatuh ke tombol pertama di bagian yang baru dibuka, misalnya Cadangkan sekarang.
     void pindahBagian_enterTidakMenekanApaPun()
     {
         Office office;
@@ -517,8 +497,6 @@ private slots:
         QCOMPARE(office.window.current(), Page::Cashier);
     }
 
-    // --- kunci otomatis
-
     void pemilikDiam_terkunci()
     {
         Office office;
@@ -526,7 +504,7 @@ private slots:
         office.window.setIdleLimit(150);
         office.window.go(Page::Cashier);
         office.add("mi");
-        for (int i = 0; i < 4; ++i) { // masih dipakai: tidak terkunci
+        for (int i = 0; i < 4; ++i) {
             QTest::qWait(80);
             QTest::keyClick(office.search, Qt::Key_Left);
         }
@@ -534,7 +512,7 @@ private slots:
         QTRY_VERIFY(!office.shop.context->user);
         QVERIFY(office.window.findChild<LoginScreen *>()->isVisible());
         office.window.enter(office.shop.owner());
-        QCOMPARE(office.lines().size(), 1); // keranjangnya tetap ada
+        QCOMPARE(office.lines().size(), 1);
     }
 
     void pemilikDiam_dialognyaIkutTertutup()
@@ -543,12 +521,11 @@ private slots:
         office.window.go(Page::Cashier);
         office.window.setIdleLimit(100);
         office.add("mi");
-        office.shortcut(Qt::Key_F6); // dialog ini ditinggal terbuka; kembali setelah terkunci
+        office.shortcut(Qt::Key_F6);
         QTRY_VERIFY(!office.shop.context->user);
-        QCOMPARE(office.lines().size(), 1); // tidak jadi ditahan
+        QCOMPARE(office.lines().size(), 1);
     }
 
-    // Sepuluh menit melayani pembeli tidak membuang barang yang sedang diketik.
     void pemilikDiam_isiannyaTetapAda()
     {
         Office office;
@@ -572,18 +549,17 @@ private slots:
         QCOMPARE(toastText(&office.window), u"Isian yang belum disimpan masih ada."_s);
 
         wait();
-        office.window.enter(office.shop.cashier()); // orang lain: mulai dari Kasir
+        office.window.enter(office.shop.cashier());
         QCOMPARE(office.window.current(), Page::Cashier);
         office.window.enter(office.shop.owner());
         QCOMPARE(office.window.current(), Page::Cashier);
 
-        office.window.go(Page::Stock); // tanpa isian apa pun, seperti biasa
+        office.window.go(Page::Stock);
         wait();
         office.window.enter(office.shop.owner());
         QCOMPARE(office.window.current(), Page::Cashier);
     }
 
-    // Windows sedang dimatikan: pertanyaan tidak akan terlihat, dan hanya menahan komputernya.
     void windowsDimatikan_tidakBertanya()
     {
         Office office;
@@ -591,7 +567,7 @@ private slots:
         office.click("items.new");
         typeInto(office.get<QLineEdit>("form.name"), u"Kecap manis"_s);
         whenDialog([](Dialog *dialog) { clickOn(dialog->back()); });
-        QVERIFY(!office.window.close()); // ditutup biasa: ditanya
+        QVERIFY(!office.window.close());
         QVERIFY(QMetaObject::invokeMethod(qApp, "aboutToQuit", Qt::DirectConnection));
         bool asked = false;
         QTimer::singleShot(100, qApp, [&] {

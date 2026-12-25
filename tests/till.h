@@ -9,7 +9,6 @@
 
 #include <QWindow>
 
-// Meja kasir yang menerima ketikan lewat jendelanya, seperti dari Windows: tiap tombol membawa waktunya sendiri.
 struct Till
 {
     explicit Till(bool owner = false) : window(*shop.context)

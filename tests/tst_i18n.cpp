@@ -94,7 +94,6 @@ private slots:
         QVERIFY(known.size() > 400);
         QVERIFY2(missing.isEmpty(), qPrintable(missing.join(u'\n')));
 
-        // Baca ulang kodenya: tidak ada teks baru yang belum masuk, dan tidak ada yang sudah tidak dipakai.
         QTemporaryDir dir;
         const auto copy = dir.filePath(u"baru.ts"_s);
         const auto root = QStringLiteral(KS_SOURCE_DIR);
@@ -130,7 +129,6 @@ private slots:
 
     void istilahTetap()
     {
-        // Istilah yang sama selalu diterjemahkan sama, supaya orang tidak mencari menu yang berganti nama.
         const QHash<QString, QString> terms{{u"Struk"_s, u"Receipt"_s},       {u"Riwayat"_s, u"History"_s}, {u"Stok"_s, u"Stock"_s},
                                             {u"Kembalian"_s, u"Change"_s},    {u"Kembali"_s, u"Back"_s},     {u"Uang pas"_s, u"Exact cash"_s},
                                             {u"Tahan"_s, u"Hold"_s},          {u"Pemilik"_s, u"Owner"_s},    {u"Cadangan"_s, u"Backup"_s},

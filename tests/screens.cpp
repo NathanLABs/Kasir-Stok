@@ -1,5 +1,4 @@
-// Memotret layar aplikasi ke berkas PNG, untuk dibandingkan dengan rancangannya. Bukan tes.
-//   screens <folder> [-en] [-kecil] [nama ...]     -kecil: layar terkecil yang didukung
+// screens <folder> [-en] [-kecil] [nama ...]
 #include "scenes.h"
 
 using namespace Qt::StringLiterals;

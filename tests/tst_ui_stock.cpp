@@ -10,7 +10,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Pemilik di layar Stok.
 struct Store : Till
 {
     Store() : Till(true)
@@ -21,7 +20,6 @@ struct Store : Till
         choices = get<DataTable>("stock.pick");
     }
     void mode(int index) { clickOn(get<Segmented>("stock.mode")->button(index)); }
-    // Seperti orangnya: ketik namanya, lalu Enter.
     void choose(const QString &text)
     {
         typeInto(get<QLineEdit>("stock.search"), text);
@@ -53,7 +51,7 @@ private slots:
         QVERIFY(store.says(u"Mi goreng instan"_s));
         QVERIFY(store.says(u"Stok sekarang 96 pcs"_s));
         QVERIFY(store.get<QtyEdit>("stock.qty")->hasFocus());
-        store.unit(1); // dus
+        store.unit(1);
         store.type("stock.qty", u"2"_s);
         store.type("stock.cost", u"236000"_s);
         QCOMPARE(store.effect(), u"Stoknya menjadi 176 pcs. Modal rata-rata tetap 2.950 per pcs."_s);
@@ -62,9 +60,9 @@ private slots:
         QCOMPARE(item.stockQty, 176'000);
         QCOMPARE(item.averageCost, 2950);
         QCOMPARE(toastText(&store.window), u"Mi goreng instan bertambah 80 pcs. Stoknya sekarang 176 pcs."_s);
-        QVERIFY(store.says(u"Pilih barangnya dulu"_s)); // siap untuk barang berikutnya
+        QVERIFY(store.says(u"Pilih barangnya dulu"_s));
         QVERIFY(store.get<QLineEdit>("stock.search")->hasFocus());
-        QCOMPARE(store.history->textAt(0, 1), u"Mi goreng instan"_s); // langsung tampak di riwayat
+        QCOMPARE(store.history->textAt(0, 1), u"Mi goreng instan"_s);
         QCOMPARE(store.history->textAt(0, 2), u"+80 pcs"_s);
     }
 
@@ -89,7 +87,7 @@ private slots:
     {
         Store store;
         store.choose(u"telur"_s);
-        QVERIFY(!store.get<Segmented>("stock.unit")->isVisible()); // satuannya cuma satu
+        QVERIFY(!store.get<Segmented>("stock.unit")->isVisible());
         store.type("stock.qty", u"2,5"_s);
         store.type("stock.cost", u"70000"_s);
         store.save();
@@ -105,20 +103,19 @@ private slots:
         QVERIFY(store.effect().isEmpty());
         store.type("stock.cost", u"248000"_s);
         QCOMPARE(store.effect(), u"Stoknya menjadi 176 pcs. Modal rata-rata 2.950 menjadi 3.018 per pcs."_s);
-        QCOMPARE(store.shop.item("mi").stockQty, 96'000); // belum disimpan
+        QCOMPARE(store.shop.item("mi").stockQty, 96'000);
         QVERIFY(!store.says(u"di bawah modal"_s));
-        store.type("stock.cost", u"500000"_s); // modal baru 4.450, harga jualnya 3.500
+        store.type("stock.cost", u"500000"_s);
         QVERIFY(store.says(u"Harga jualnya 3.500, di bawah modal yang baru."_s));
     }
 
-    // Barcode, atau kelebihan satu nol, di harga beli mengubah modal rata-rata untuk seterusnya.
     void hargaBeliJanggal_ditanyaDulu()
     {
         Store store;
         store.scan(store.barcode("mi"));
         store.human(u"2"_s);
         store.press(Qt::Key_Return, u"\r"_s, 120);
-        store.Till::type(store.barcode("sabun"), 60); // scanner yang terlalu lambat untuk dikenali
+        store.Till::type(store.barcode("sabun"), 60);
         store.press(Qt::Key_Return, u"\r"_s, 60);
         QCOMPARE(store.shop.item("mi").stockQty, 96'000);
         QCOMPARE(store.error(), u"Harga modal paling besar 999.999.999 per satuan."_s);
@@ -126,20 +123,20 @@ private slots:
         QString asked;
         whenDialog([&](Dialog *dialog) {
             asked = visibleTexts(dialog).join(u'\n');
-            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return); // Enter berarti Kembali
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
         });
-        store.type("stock.cost", u"59000"_s); // seharusnya 5.900
+        store.type("stock.cost", u"59000"_s);
         store.save();
         QVERIFY2(asked.contains(u"Modalnya 29.500 per pcs, tapi dijual 3.500."_s), qPrintable(asked));
         QCOMPARE(store.shop.item("mi").stockQty, 96'000);
         QVERIFY(store.get<MoneyEdit>("stock.cost")->hasFocus());
 
-        whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"dialog.action"_s)); }); // memang segitu
+        whenDialog([](Dialog *dialog) { clickOn(find<Button>(dialog, u"dialog.action"_s)); });
         store.save();
         QCOMPARE(store.shop.item("mi").stockQty, 98'000);
         store.choose(u"mi goreng"_s);
         store.type("stock.qty", u"1"_s);
-        store.type("stock.cost", u"3500"_s); // sama dengan harga jualnya: tidak ditanya
+        store.type("stock.cost", u"3500"_s);
         store.save();
         QCOMPARE(store.shop.item("mi").stockQty, 99'000);
     }
@@ -154,7 +151,7 @@ private slots:
         store.mode(1);
         store.choose(u"kecap"_s);
         store.type("stock.actual", u"5"_s);
-        store.type("stock.unitCost", u"75000"_s); // seharusnya 7.500
+        store.type("stock.unitCost", u"75000"_s);
         whenDialog([](Dialog *dialog) { clickOn(dialog->back()); });
         store.save();
         QCOMPARE(store.shop.context->catalog().item(saved.value())->stockQty, 0);
@@ -173,7 +170,7 @@ private slots:
         store.save();
         QCOMPARE(store.error(), u"Isi harga modalnya dulu."_s);
         QVERIFY(store.get<MoneyEdit>("stock.cost")->hasFocus());
-        store.type("stock.cost", u"0"_s); // bonus dari sales memang gratis
+        store.type("stock.cost", u"0"_s);
         store.save();
         QCOMPARE(store.shop.item("mi").stockQty, 98'000);
     }
@@ -192,7 +189,7 @@ private slots:
         QCOMPARE(store.error(), u"Jumlahnya sama dengan catatan. Tidak ada yang diubah."_s);
         store.type("stock.actual", u"90"_s);
         QCOMPARE(store.effect(), u"Berkurang 6 pcs"_s);
-        store.get<QComboBox>("stock.reason")->setCurrentIndex(0); // Rusak
+        store.get<QComboBox>("stock.reason")->setCurrentIndex(0);
         store.save();
         QCOMPARE(store.shop.item("mi").stockQty, 90'000);
         QCOMPARE(toastText(&store.window), u"Stok Mi goreng instan sekarang 90 pcs."_s);
@@ -207,10 +204,10 @@ private slots:
         store.choose(u"telur"_s);
         store.type("stock.actual", u"0"_s);
         QCOMPARE(store.effect(), u"Berkurang 12,5 kg"_s);
-        store.save(); // semuanya pecah
+        store.save();
         QCOMPARE(store.shop.item("telur").stockQty, 0);
         QCOMPARE(toastText(&store.window), u"Stok Telur ayam sekarang 0 kg."_s);
-        store.mode(0); // barang masuk sebanyak nol tetap tidak masuk akal
+        store.mode(0);
         store.choose(u"telur"_s);
         store.type("stock.qty", u"0"_s);
         store.type("stock.cost", u"1000"_s);
@@ -251,13 +248,13 @@ private slots:
         store.save();
         QCOMPARE(store.shop.context->catalog().item(saved.value())->averageCost, 7500);
         store.choose(u"mi goreng"_s);
-        QVERIFY(!store.get<MoneyEdit>("stock.unitCost")->isVisible()); // memakai modal rata-ratanya
+        QVERIFY(!store.get<MoneyEdit>("stock.unitCost")->isVisible());
     }
 
     void scan_memilihBarang()
     {
         Store store;
-        store.scan(store.barcode("mi", 1)); // barcode dus: satuannya langsung dus
+        store.scan(store.barcode("mi", 1));
         QVERIFY(store.says(u"Stok sekarang 96 pcs"_s));
         QCOMPARE(store.get<Segmented>("stock.unit")->current(), 1);
         QVERIFY(store.get<QtyEdit>("stock.qty")->hasFocus());
@@ -283,7 +280,6 @@ private slots:
         QCOMPARE(store.shop.item("mi").stockQty, 96'000);
     }
 
-    // Memilih Kembali berarti tetap di barang yang sedang diisi. Barang yang tadi diklik tidak tersorot, dan bisa diklik lagi.
     void batalPindahBarang_masihBisaDipilih()
     {
         Store store;
@@ -310,7 +306,7 @@ private slots:
         QTest::keyClick(store.choices, Qt::Key_Down);
         QVERIFY(store.choices->isVisible());
         QTest::keyClick(store.choices, Qt::Key_Return);
-        QVERIFY(store.says(u"Stok sekarang 18 pcs"_s)); // Minyak goreng, yang kedua
+        QVERIFY(store.says(u"Stok sekarang 18 pcs"_s));
         QVERIFY(store.get<QtyEdit>("stock.qty")->hasFocus());
     }
 
@@ -348,7 +344,7 @@ private slots:
         store.shop.context->user = store.shop.owner();
         store.window.go(Page::Stock);
         store.mode(2);
-        QVERIFY(!store.get<QWidget>("stock.sheet")->isVisible()); // seluruh lebar untuk tabelnya
+        QVERIFY(!store.get<QWidget>("stock.sheet")->isVisible());
         const auto row = [&](int i) {
             QStringList cells;
             for (int c = 0; c < 6; ++c)
@@ -362,7 +358,7 @@ private slots:
         typeInto(store.get<QLineEdit>("stock.search"), u"telur"_s);
         QCOMPARE(store.history->rowCount(), 1);
         QCOMPARE(store.history->textAt(0, 1), u"Telur ayam"_s);
-        store.scan(store.barcode("mi")); // menyaring riwayat barang itu
+        store.scan(store.barcode("mi"));
         QCOMPARE(store.history->rowCount(), 3);
         typeInto(store.get<QLineEdit>("stock.search"), u"rokok"_s);
         QVERIFY(store.says(u"Belum ada perubahan stok yang cocok"_s));
@@ -376,7 +372,7 @@ private slots:
         store.mode(2);
         QCOMPARE(store.history->rowCount(), 200);
         store.history->scrollToBottom();
-        QTRY_COMPARE(store.history->rowCount(), 255); // 24 barang masuk, 1 koreksi es, 230 di atas
+        QTRY_COMPARE(store.history->rowCount(), 255);
         store.history->scrollToBottom();
         QTest::qWait(20);
         QCOMPARE(store.history->rowCount(), 255);

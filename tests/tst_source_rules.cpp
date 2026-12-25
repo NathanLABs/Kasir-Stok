@@ -1,4 +1,3 @@
-// Menjaga aturan proyek yang tidak bisa dijaga compiler.
 #include <QDirIterator>
 #include <QFile>
 #include <QRegularExpression>
@@ -11,7 +10,7 @@ namespace {
 struct Source
 {
     QString name;
-    QString text; // tanpa komentar
+    QString text;
 };
 
 QString withoutComments(QString text)
@@ -55,13 +54,13 @@ private slots:
         static const QRegularExpression rx(u"QSql|\\bQuery\\s|core/database\\.h"_s);
         for (const auto &f : sources(u"/src/app"_s, {u"*.h"_s, u"*.cpp"_s})) {
             if (f.name.startsWith(u"appcontext"_s))
-                continue; // satu-satunya tempat yang membuka database
+                continue;
             const auto m = rx.match(f.text);
             QVERIFY2(!m.hasMatch(), qPrintable(f.name + u": "_s + m.captured()));
         }
     }
 
-    // Nilai selalu lewat parameter. SQL tidak pernah dirangkai dari teks lain.
+    // SQL gak boleh dirangkai dari teks
     void sql_tidakDirangkai()
     {
         static const QRegularExpression statement(u"\\bQuery\\b[^;]*;"_s);
@@ -103,14 +102,14 @@ private slots:
         }
     }
 
-    // Roda mouse di atas QComboBox biasa mengganti pilihannya diam-diam.
+    // scroll di QComboBox bisa ganti pilihan diam-diam
     void daftarPilihan_tidakBerubahKarenaRoda()
     {
         for (const auto &f : sources(u"/src/app"_s, {u"*.h"_s, u"*.cpp"_s}))
             QVERIFY2(!f.text.contains(u"new QComboBox"_s), qPrintable(f.name));
     }
 
-    // Versi 0.1 tidak membuka jaringan.
+    // belum pakai jaringan
     void tanpaJaringan()
     {
         static const QRegularExpression rx(u"QNetwork|QTcp|QLocalServer|QLocalSocket|winhttp|wininet|winsock"_s,
@@ -121,7 +120,7 @@ private slots:
         }
     }
 
-    // Folder Preparation di komputer pembuat bisa berisi QRIS dan logonya sendiri.
+    // jangan sampai QRIS asli ikut keunggah
     void installer_tidakMembawaFilePribadi()
     {
         const auto read = [](const QString &name) {
@@ -135,13 +134,12 @@ private slots:
         QVERIFY2(!script.contains(u"[InstallDelete]"_s), "Folder pemasangannya bisa berisi file program lain");
     }
 
-    // "Batal" sebagai tombol penutup tertukar dengan Batalkan transaksi.
     void tombolPenutup_bukanBatal()
     {
         static const QRegularExpression rx(u"tr\\(\"Batal\"\\)|StandardButton|QMessageBox"_s);
         for (const auto &f : sources(u"/src/app"_s, {u"*.cpp"_s})) {
             if (f.name.startsWith(u"history"_s))
-                continue; // "Batal" di sini status transaksi
+                continue;
             const auto m = rx.match(f.text);
             QVERIFY2(!m.hasMatch(), qPrintable(f.name + u": "_s + m.captured()));
         }

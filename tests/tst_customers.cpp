@@ -1,4 +1,3 @@
-// Pelanggan, cicilan, dan koreksi kasbon.
 #include "support.h"
 
 #include <QTest>
@@ -10,7 +9,7 @@ namespace {
 
 ErrorCode codeOf(const auto &result)
 {
-    return result.ok() ? ErrorCode::Count : result.error().code; // Count: berhasil
+    return result.ok() ? ErrorCode::Count : result.error().code;
 }
 
 struct Book : Shop
@@ -49,7 +48,6 @@ private slots:
         const auto twin = shop.customers->save({0, u" bu   ANI "_s}, shop.cashier());
         QCOMPARE(codeOf(twin), ErrorCode::NameTaken);
         QCOMPARE(twin.error().args, QStringList{u"Bu Ani"_s});
-        // Mengubah pelanggan yang sama boleh memakai namanya sendiri.
         QCOMPARE(shop.customers->save({shop.ani, u"Bu ANI "_s, u" 0812  3456 "_s}, shop.cashier()).value(), shop.ani);
         QCOMPARE(shop.customers->customer(shop.ani)->name, u"Bu ANI"_s);
         QCOMPARE(shop.customers->customer(shop.ani)->phone, u"0812 3456"_s);
@@ -63,12 +61,12 @@ private slots:
     {
         Book shop;
         shop.owes(shop.ani, 60'000);
-        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0); // kasbon lama tidak lewat laci
+        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0);
         shop.clock.t = at("2026-12-23T15:00:00");
         QCOMPARE(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).value(), 35'000);
         QCOMPARE(shop.shifts->totals(shop.shiftId).installments, 25'000);
         QCOMPARE(shop.customers->payInstallment(shop.ani, 5000, PayMethod::Qris, shop.cashier()).value(), 30'000);
-        QCOMPARE(shop.shifts->totals(shop.shiftId).installments, 25'000); // QRIS tidak masuk laci
+        QCOMPARE(shop.shifts->totals(shop.shiftId).installments, 25'000);
         const auto tooMuch = shop.customers->payInstallment(shop.ani, 30'001, PayMethod::Cash, shop.cashier());
         QCOMPARE(codeOf(tooMuch), ErrorCode::InstallmentTooHigh);
         QCOMPARE(tooMuch.error().args, QStringList{u"30.000"_s});
@@ -147,7 +145,7 @@ private slots:
     {
         Book shop;
         shop.owes(shop.ani, 150'000);
-        shop.owes(shop.ani, 190'000); // bertambah 40.000
+        shop.owes(shop.ani, 190'000);
         QVERIFY(shop.customers->payInstallment(shop.ani, 100'000, PayMethod::Cash, shop.cashier()).ok());
         QVERIFY(shop.customers->correctDebt(shop.ani, 30'000, u"Diikhlaskan sebagian"_s, shop.owner()).ok());
         const auto items = debtItems(*shop.db, shop.ani);
@@ -208,7 +206,7 @@ private slots:
         const auto low = applyDebt(*shop.db, shop.clock, {shop.ani, DebtKind::Installment, -1, {}, {}, PayMethod::Cash}, shop.cashier());
         QCOMPARE(codeOf(low), ErrorCode::InstallmentTooHigh);
         QCOMPARE(shop.number(u"SELECT count(*) FROM debt_entries"_s), 0);
-        QVERIFY(applyDebt(*shop.db, shop.clock, {shop.ani, DebtKind::Correction, 0}, shop.owner()).ok()); // nol tidak dicatat
+        QVERIFY(applyDebt(*shop.db, shop.clock, {shop.ani, DebtKind::Correction, 0}, shop.owner()).ok());
         QCOMPARE(shop.number(u"SELECT count(*) FROM debt_entries"_s), 0);
     }
 

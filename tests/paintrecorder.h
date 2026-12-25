@@ -6,7 +6,6 @@
 
 #include <memory>
 
-// Kertas pura-pura: mencatat setiap tulisan dan gambar beserta letaknya, tanpa menggambarnya.
 class PaintRecorder : public QPaintDevice
 {
 public:
@@ -18,7 +17,7 @@ public:
 
     struct Drawing
     {
-        QStringList words() const; // semua tulisan menurut urutan digambar
+        QStringList words() const;
         QList<Text> texts;
         QList<QRectF> images;
     };

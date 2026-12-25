@@ -24,7 +24,6 @@ struct Till
         screen = window.findChild<CashierScreen *>();
     }
 
-    // Keranjang di mockup, total 125.000.
     void fill()
     {
         Cart cart = Cart::fresh();
@@ -63,7 +62,6 @@ private slots:
         QVERIFY(visibleTexts(&till.window).contains(u"Transaksi 0001 tersimpan"_s));
     }
 
-    // Banyak orang mengklik dua kali. Tombol Terima uang muncul di tempat yang sama dengan tombol Bayar.
     void klikDuaKaliBayar_tidakMenyelesaikan()
     {
         const HumanClicks clicks;
@@ -76,11 +74,10 @@ private slots:
         QCOMPARE(till.sales(), 0);
         QVERIFY(till.get<MoneyEdit>("pay.received")->isVisible());
         clicks.wait();
-        QTest::mouseClick(till.window.windowHandle(), Qt::LeftButton, {}, where); // yang ini disengaja
+        QTest::mouseClick(till.window.windowHandle(), Qt::LeftButton, {}, where);
         QCOMPARE(till.sales(), 1);
     }
 
-    // Dua klik cepat di rak berarti dua barang, juga waktu kembalian transaksi sebelumnya masih tampil.
     void klikCepatDiRak_setelahTransaksi()
     {
         const HumanClicks clicks;
@@ -97,7 +94,6 @@ private slots:
         QCOMPARE(till.screen->cart().lines[0].qty, 2000);
     }
 
-    // Tombol Ditahan ada di tempat yang sama dengan tombol Kembali.
     void klikDuaKaliKembali_tidakMembukaDitahan()
     {
         const HumanClicks clicks;
@@ -118,10 +114,9 @@ private slots:
         QTest::qWait(350);
         QVERIFY(!opened);
         QVERIFY(till.get<Button>("cart.pay")->isVisible());
-        QCOMPARE(till.window.childAt(where), till.get<Button>("cart.held")); // tempatnya memang sama
+        QCOMPARE(till.window.childAt(where), till.get<Button>("cart.held"));
     }
 
-    // Belanja grosir 8,9 juta dibayar satu ikat uang 10 juta.
     void belanjaBesar_kembalianSejutaLebihBoleh()
     {
         Till till;
@@ -129,7 +124,7 @@ private slots:
         const Actor owner{till.shop.owner().id};
         QVERIFY(till.shop.context->stock().receive(till.shop.id("mi"), mi, 3'000'000, 8'000'000, owner).ok());
         Cart cart = Cart::fresh();
-        cart.lines << CartLine{till.shop.id("mi"), mi, 2'543'000}; // 8.900.500
+        cart.lines << CartLine{till.shop.id("mi"), mi, 2'543'000};
         till.screen->setCart(cart);
         till.key(Qt::Key_F12);
         typeInto(till.get<MoneyEdit>("pay.received"), u"10000000"_s);
@@ -144,14 +139,14 @@ private slots:
         till.fill();
         till.key(Qt::Key_F12);
         auto *received = till.get<MoneyEdit>("pay.received");
-        for (const auto &wrong : {u"8990000001280"_s, u"96385074"_s, u"1500000"_s}) { // dua barcode, dan kelebihan satu nol
+        for (const auto &wrong : {u"8990000001280"_s, u"96385074"_s, u"1500000"_s}) {
             typeInto(received, wrong);
             QVERIFY(!till.get<Button>("pay.finish")->isEnabled());
             QCOMPARE(till.get<QLabel>("pay.changeLabel")->text(), u"Cek lagi angkanya"_s);
             till.key(Qt::Key_Return);
             QCOMPARE(till.sales(), 0);
         }
-        QTest::keyClicks(received, u"150000"_s); // langsung menggantikan yang salah
+        QTest::keyClicks(received, u"150000"_s);
         QCOMPARE(till.get<QLabel>("pay.change")->text(), u"25.000"_s);
         till.key(Qt::Key_Return);
         QCOMPARE(till.sales(), 1);
@@ -209,7 +204,7 @@ private slots:
         till.key(Qt::Key_F12);
         QTest::keyClicks(till.get<MoneyEdit>("pay.received"), u"150000"_s);
         till.key(Qt::Key_Return);
-        till.key(Qt::Key_Return); // tombol tertekan dua kali, atau Enter dari scanner
+        till.key(Qt::Key_Return);
         till.key(Qt::Key_Return);
         QCOMPARE(till.sales(), 1);
         QVERIFY(till.get<QLabel>("done.change")->isVisible());
@@ -263,7 +258,6 @@ private slots:
         QVERIFY(till.screen->cart().lines.isEmpty());
         QVERIFY(till.get<QLineEdit>("cashier.search")->hasFocus());
         QVERIFY(visibleTexts(&till.window).contains(u"Keranjang masih kosong"_s));
-        // Stok di rak ikut turun.
         for (const auto &item : till.screen->findChild<RackView *>()->items()) {
             if (item.id == till.shop.id("mi"))
                 QCOMPARE(item.stockQty, 91000);
@@ -281,21 +275,20 @@ private slots:
         QCOMPARE(till.sales(), 0);
     }
 
-    // Setelah memilih dengan mouse, keyboard langsung dipakai untuk langkah berikutnya.
     void caraBayarDipilihDenganMouse_keyboardLangsungBerlaku()
     {
         Till till;
         till.fill();
         till.key(Qt::Key_F12);
         auto *method = till.get<Segmented>("pay.method");
-        clickOn(method->button(1)); // QRIS
-        clickOn(method->button(0)); // kembali ke Tunai
+        clickOn(method->button(1));
+        clickOn(method->button(0));
         QTest::keyClicks(QApplication::focusWidget(), u"150000"_s);
         QCOMPARE(till.get<MoneyEdit>("pay.received")->text(), u"150.000"_s);
-        clickOn(method->button(0)); // yang sudah aktif diklik lagi
+        clickOn(method->button(0));
         QVERIFY(till.get<MoneyEdit>("pay.received")->hasFocus());
         QCOMPARE(till.get<MoneyEdit>("pay.received")->text(), u"150.000"_s);
-        clickOn(method->button(2)); // Transfer
+        clickOn(method->button(2));
         till.key(Qt::Key_Return);
         QCOMPARE(till.sales(), 1);
         QVERIFY(visibleTexts(&till.window).contains(u"Transfer Rp125.000 diterima"_s));
@@ -420,11 +413,10 @@ private slots:
         QCOMPARE(till.screen->cart(), cart);
         QVERIFY(till.get<Button>("pay.finish")->isEnabled());
         QVERIFY(Query(till.shop.context->db(), u"DROP TRIGGER uji"_s).ok());
-        till.key(Qt::Key_Return); // dicoba lagi
+        till.key(Qt::Key_Return);
         QCOMPARE(till.sales(), 1);
     }
 
-    // Kalau simpanannya gagal, keranjangnya hanya ada di layar. Berpindah layar atau berganti pengguna tidak menghapusnya.
     void diskPenuh_keranjangTidakHilang()
     {
         Till till;
@@ -441,7 +433,7 @@ private slots:
         QCOMPARE(till.screen->cart().lines.size(), 2);
         QVERIFY(Query(till.shop.context->db(), u"DROP TRIGGER penuh"_s).ok());
         till.window.go(Page::History);
-        till.window.go(Page::Cashier); // disknya sudah lega: disimpan lagi
+        till.window.go(Page::Cashier);
         const auto saved = till.shop.context->drafts().loadActive();
         QVERIFY(saved.has_value());
         QCOMPARE(saved->lines.size(), 2);
@@ -456,7 +448,7 @@ private slots:
                     .ok());
         till.key(Qt::Key_F12);
         QCOMPARE(toastText(&till.window), u"Stok Mi goreng instan tinggal 1 pcs."_s);
-        QVERIFY(till.get<Button>("cart.pay")->isVisible()); // tetap di keranjang
+        QVERIFY(till.get<Button>("cart.pay")->isVisible());
     }
 
     void klikRak_saatMembayarKembaliKeKeranjang()

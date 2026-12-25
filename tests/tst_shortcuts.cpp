@@ -77,7 +77,7 @@ private slots:
     {
         Till till;
         till.add("mi");
-        till.shortcut(Qt::Key_1, Qt::ControlModifier); // belum membayar: tidak ada akibatnya
+        till.shortcut(Qt::Key_1, Qt::ControlModifier);
         QVERIFY(!till.paying());
         till.shortcut(Qt::Key_F12);
         auto *method = till.get<Segmented>("pay.method");
@@ -99,18 +99,17 @@ private slots:
         till.shortcut(Qt::Key_F2);
         till.human(u"x"_s);
         till.press(Qt::Key_Home, {}, 200);
-        till.shortcut(Qt::Key_Delete); // masih ada tulisan: Del menghapus huruf, bukan barang
+        till.shortcut(Qt::Key_Delete);
         QVERIFY(till.search->text().isEmpty());
         QCOMPARE(till.lines().size(), 3);
-        till.shortcut(Qt::Key_Delete); // baris terakhir disorot
+        till.shortcut(Qt::Key_Delete);
         QCOMPARE(till.lines().size(), 2);
         QCOMPARE(till.lines()[1].itemId, till.shop.id("minyak"));
-        QCOMPARE(toastText(&till.window), u"Sabun mandi dihapus dari keranjang."_s); // supaya ketahuan kalau tidak sengaja
-        till.shortcut(Qt::Key_Delete); // sorotannya pindah ke baris di atasnya
+        QCOMPARE(toastText(&till.window), u"Sabun mandi dihapus dari keranjang."_s);
+        till.shortcut(Qt::Key_Delete);
         QCOMPARE(till.lines().size(), 1);
     }
 
-    // Yang lebih penting didahulukan: pembeli akan membayar lebih dari yang dijanjikan.
     void hapusBaris_diskonGugurDiberitahukan()
     {
         Till till;
@@ -139,12 +138,11 @@ private slots:
         QVERIFY(!till.paying());
         QCOMPARE(till.lines().size(), 1);
         typeInto(till.search, u"beras"_s);
-        till.shortcut(Qt::Key_Escape); // dari hasil pencarian kembali ke rak
+        till.shortcut(Qt::Key_Escape);
         QVERIFY(till.search->text().isEmpty());
         QCOMPARE(till.lines().size(), 1);
     }
 
-    // Kata yang dicari untuk pembeli sebelumnya tidak ikut ke pembeli berikutnya.
     void pembeliBerikutnya_mulaiDariPencarianKosong()
     {
         Till till;
@@ -160,9 +158,9 @@ private slots:
         enter(300);
         QCOMPARE(till.sales(), 1);
         QTest::qWait(700);
-        enter(800); // Transaksi baru
+        enter(800);
         QCOMPARE(till.search->text(), QString());
-        enter(150); // tertekan sekali lagi
+        enter(150);
         QCOMPARE(till.lines().size(), 0);
 
         pickMinyak();
@@ -178,7 +176,6 @@ private slots:
         QCOMPARE(till.shop.context->drafts().held().size(), 1);
     }
 
-    // Hasil pencarian diklik, lalu bayar, dan pembelinya masih mau menambah. Ketikan berikutnya mencari yang baru.
     void kembaliDariBayar_ketikanMenggantikanPencarianLama()
     {
         Till till;
@@ -194,7 +191,6 @@ private slots:
         QCOMPARE(till.lines()[1].itemId, till.shop.id("teh"));
     }
 
-    // Kasir sudah mengetik barang pembeli berikutnya selagi menunggu QRIS. Spasinya tidak boleh menyelesaikan pembayaran.
     void menungguQris_mengetikTidakMenyelesaikan()
     {
         for (const auto method : {Qt::Key_2, Qt::Key_3}) {
@@ -207,13 +203,12 @@ private slots:
             QCOMPARE(till.sales(), 0);
             QVERIFY(till.get<Button>("pay.finish")->isVisible());
             till.press(Qt::Key_Return, u"\r"_s, 800);
-            QTest::qWait(350); // Enter yang terlalu cepat setelah ketikan dianggap dari scanner
+            QTest::qWait(350);
             till.press(Qt::Key_Return, u"\r"_s, 800);
             QCOMPARE(till.sales(), 1);
         }
     }
 
-    // Kembaliannya masih tampil, dan kasir langsung mengetik barang pembeli berikutnya.
     void kembalianTampil_mengetikMemulaiTransaksiBaru()
     {
         Till till;
@@ -221,7 +216,7 @@ private slots:
         till.shortcut(Qt::Key_F12);
         till.press(Qt::Key_Return, u"\r"_s, 300);
         QVERIFY(till.get<Button>("done.new")->hasFocus());
-        till.press(Qt::Key_Space, u" "_s, 50); // tertekan tidak sengaja: kembaliannya tetap tampil
+        till.press(Qt::Key_Space, u" "_s, 50);
         QVERIFY(till.get<Button>("done.new")->isVisible());
         QTest::qWait(700);
         till.press(Qt::Key_Space, u" "_s, 700);
@@ -234,7 +229,6 @@ private slots:
         QCOMPARE(till.sales(), 1);
     }
 
-    // Disknya sempat penuh, jadi keranjang ini hanya ada di layar. Membuka yang ditahan tidak boleh menghilangkannya.
     void belumTersimpan_laluBukaYangDitahan()
     {
         Till till;
@@ -251,20 +245,19 @@ private slots:
                 dialog->reject();
             }
         });
-        till.shortcut(Qt::Key_F7); // masih penuh: tidak ada yang dibuka
+        till.shortcut(Qt::Key_F7);
         QTest::qWait(150);
         QVERIFY(!opened);
         QCOMPARE(till.lines().size(), 3);
         QVERIFY(Query(till.shop.context->db(), u"DROP TRIGGER penuh"_s).ok());
         whenDialog([](Dialog *d) { clickOn(find<Button>(d, u"held.open.0"_s)); });
         till.shortcut(Qt::Key_F7);
-        QCOMPARE(till.lines().size(), 1); // punya pembeli B
+        QCOMPARE(till.lines().size(), 1);
         const auto held = till.shop.context->drafts().held();
         QCOMPARE(held.size(), 1);
         QCOMPARE(held.first().cart.lines.size(), 3);
     }
 
-    // Ditahan untuk kedua kalinya: nama yang dulu sudah terisi.
     void tahanLagi_namanyaMasihAda()
     {
         Till till;
@@ -294,7 +287,7 @@ private slots:
         till.shortcut(Qt::Key_F12);
         till.get<Segmented>("pay.method")->button(0)->setFocus();
         bool dialogOpened = false;
-        QTimer watch; // menutup dialog yang tidak seharusnya terbuka, supaya tes ini gagal dan tidak macet
+        QTimer watch;
         connect(&watch, &QTimer::timeout, this, [&] {
             if (auto *dialog = QApplication::activeModalWidget()) {
                 dialogOpened = true;

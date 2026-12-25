@@ -38,7 +38,7 @@ int runPart(QObject *test, int argc, char **argv)
 }
 
 namespace {
-constexpr int kFastRounds = 1000; // hash PIN yang cepat, khusus tes
+constexpr int kFastRounds = 1000;
 }
 
 QString OldShop::script()
@@ -51,7 +51,6 @@ QString OldShop::script()
 
 OldShop::OldShop() : path(dir.filePath(QStringLiteral("KasirStok.db")))
 {
-    // Isinya dibaca seperti migrasi pertama, jadi hasilnya database versi 1 yang sudah berisi.
     const auto made = Database::open(path, {}, {Migration{1, script()}});
     if (!made.ok())
         qFatal("Toko 0.1 tidak bisa dibuat: %s", qPrintable(made.error().detail));
@@ -174,7 +173,6 @@ struct MockItem
     Rupiah packPrice = 0;
 };
 
-// Sama dengan daftar barang di mockup.
 const MockItem kMockItems[] = {
     {"beras", "Beras ramos", "Sembako", "kg", 15000, 13200, 48000, 20000, "karung", 25000, 360000},
     {"telur", "Telur ayam", "Sembako", "kg", 30000, 27100, 12500, 5000},
@@ -220,7 +218,6 @@ QHash<QString, qint64> seedMockItems(CatalogService &catalog, StockService &stoc
     for (const auto &m : kMockItems) {
         const QString unitName = QString::fromLatin1(m.unit);
         const QString key = QString::fromLatin1(m.key);
-        // Barang timbangan, galon, es, dan gas tidak punya barcode, seperti di toko.
         const bool plain = unitName == QStringLiteral("kg") || unitName == QStringLiteral("galon")
             || unitName == QStringLiteral("bungkus") || key == QStringLiteral("gas");
         const QString barcode = plain ? QString() : QStringLiteral("899000000%1").arg((100 + index * 7) * 10);
@@ -274,7 +271,7 @@ QHash<QString, StockState> Shop::allStates() const
     QHash<QString, StockState> states;
     for (auto it = ids.begin(); it != ids.end(); ++it) {
         auto s = state(qPrintable(it.key()));
-        s.lastUnitCost = 0; // boleh berubah; yang harus kembali tepat adalah stok dan nilainya
+        s.lastUnitCost = 0;
         states.insert(it.key(), s);
     }
     return states;
@@ -282,7 +279,7 @@ QHash<QString, StockState> Shop::allStates() const
 
 QString Shop::verifyAll() const
 {
-    // Tiap pertanyaan menghitung baris yang salah.
+    // tiap query ngitung baris yang salah
     const QList<std::pair<QString, QString>> checks{
         {QStringLiteral("stok berbeda dari jumlah riwayatnya"),
          QStringLiteral("SELECT count(*) FROM items i WHERE i.stock_qty <> (SELECT coalesce(sum(qty), 0) FROM stock_moves m"
@@ -368,7 +365,6 @@ QString Shop::verifyAll() const
                         " <> (SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE customer_id = c.id AND kind = 1)")},
     };
     QStringList wrong;
-    // Pembagian kasbon ke tiap belanja harus selalu habis, dan tidak ada bagian yang minus.
     for (const auto &customer : customers->list()) {
         Rupiah open = 0;
         bool good = true;
@@ -379,8 +375,6 @@ QString Shop::verifyAll() const
         if (!good || open != customer.debt)
             wrong << QStringLiteral("pembagian kasbon pelanggan %1 salah").arg(customer.id);
 
-        // Uang yang diterima dari pelanggan ini dikurangi yang dikembalikan. Tidak pernah kurang dari nol, dan harus
-        // sama dengan barang yang masih dibawanya dikurangi yang belum dibayar dan yang diikhlaskan.
         const auto one = [&](const char *sql) { return number(QString::fromLatin1(sql).arg(customer.id)); };
         const Rupiah money = one("SELECT coalesce(sum(p.amount), 0) FROM payments p JOIN debt_entries d ON d.sale_id = p.sale_id AND d.kind = 0"
                                  " WHERE p.method = 0 AND d.customer_id = %1")
@@ -395,7 +389,6 @@ QString Shop::verifyAll() const
         if (money < 0 || money != goods + corrected - customer.debt)
             wrong << QStringLiteral("uang dari pelanggan %1 tidak cocok dengan barangnya").arg(customer.id);
     }
-    // Laporan untuk seluruh isi toko: omzet, cara bayar, titik per hari, barang, dan daftar transaksi harus satu jumlah.
     Query span(*db, QStringLiteral("SELECT min(day), max(day) FROM (SELECT day FROM sales UNION ALL SELECT day FROM returns)"));
     if (span.next() && !span.isNull(0)) {
         const DateRange all{QDate::fromString(span.text(0), Qt::ISODate), QDate::fromString(span.text(1), Qt::ISODate)};
@@ -423,7 +416,6 @@ QString Shop::verifyAll() const
         if (profitByDay != summary.profit || profitByItem != summary.profit)
             wrong << QStringLiteral("laba laporan tidak satu jumlah: %1, hari %2, barang %3").arg(summary.profit).arg(profitByDay).arg(profitByItem);
 
-        // Tunai di laporan dan tunai di laci. Penjualan versi 0.1 tidak punya baris laci, jadi keduanya dihitung tanpa itu.
         const auto sum = [&](const char *sql, qint64 from) { return number(QString::fromLatin1(sql).arg(from)); };
         const auto reported = [&](qint64 from) {
             return sum("SELECT coalesce(sum(amount), 0) FROM payments WHERE method = 0 AND sale_id >= %1 AND sale_id NOT IN (SELECT sale_id FROM voids)", from)
@@ -585,7 +577,7 @@ CreditShop::CreditShop()
 
 Cart CreditShop::worth(Rupiah total) const
 {
-    return cart({{"beras", total / 15}}); // 15.000 per kg
+    return cart({{"beras", total / 15}});
 }
 
 SaleResult CreditShop::sellOnCredit(const Cart &cart, qint64 customerId, Rupiah down)
@@ -604,7 +596,6 @@ Refund CreditShop::voidAll(const SaleResult &sale)
     const auto done = sales->voidSale(sale.saleId, VoidReason::WrongItem, {}, PayMethod::Cash, owner());
     if (!preview.ok() || !done.ok())
         qFatal("Pembatalan contoh gagal: %s", done.ok() ? "" : qPrintable(errorText(done.error()) + done.error().detail));
-    // Yang tersimpan harus sama dengan yang ditunjukkan ke Pemilik.
     if (cashBefore - number(QStringLiteral("SELECT coalesce(sum(amount), 0) FROM cash_moves")) != preview.value().cash
         || debtBefore - debtOf(*db, ani) != preview.value().debt || preview.value().total() != sale.total)
         qFatal("Pratinjau pembatalan berbeda dari yang disimpan");
@@ -635,7 +626,6 @@ void fillBigShop(Database &db, qint64 cashierId)
                       " base_qty, unit_price, amount, discount_share, cost)"
                       " SELECT s.id, k.p, (s.id * 7 + k.p * 13) % 10000 + 1, 'Barang', 0, 'pcs', 1000, 1000, 1000, 1000, 1000, 0, 800"
                       " FROM sales s JOIN (SELECT 0 AS p UNION ALL SELECT 1 UNION ALL SELECT 2) k"_s));
-    // Tiap transaksi ke-20 dikasbon oleh salah satu dari 300 pelanggan.
     run(Query(db, u"INSERT INTO payments(sale_id, method, amount, tendered, change)"
                       " SELECT id, CASE WHEN id % 20 = 7 THEN 3 ELSE id % 3 END, 3000, 3000, 0 FROM sales"_s));
     run(Query(db,
@@ -658,7 +648,6 @@ void fillBigShop(Database &db, qint64 cashierId)
     run(Query(db, u"INSERT INTO cash_moves(shift_id, at, day, kind, amount, customer_id, user_id) SELECT h.id, d.at, d.day, 1, 3000, d.customer_id, ?"
                       " FROM debt_entries d JOIN shifts h ON h.opened_day = d.day WHERE d.kind = 1"_s,
               {cashierId}));
-    // Tiap transaksi ke-50 mengembalikan satu barang.
     run(Query(db, u"INSERT INTO returns(id, sale_id, at, day, user_id, approved_by, reason, note, total, to_debt, to_cash, to_transfer)"
                       " SELECT id, id, created_at + 5, day, ?, ?, 1, '', 1000, 0, 1000, 0 FROM sales WHERE id % 50 = 3"_s,
               {cashierId, cashierId}));

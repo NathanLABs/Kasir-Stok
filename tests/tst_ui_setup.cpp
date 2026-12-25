@@ -22,7 +22,6 @@ void next(QWidget *screen)
     clickOn(find<Button>(screen, u"setup.next"_s));
 }
 
-// Dari awal sampai layar kode pemulihan.
 void fillUntilCode(QWidget *screen)
 {
     clickOn(find<Button>(screen, u"setup.language.id"_s));
@@ -97,7 +96,7 @@ private slots:
         QCOMPARE(c.auth().users().size(), 2);
         QVERIFY(c.auth().login(c.auth().users().first().id, u"5678"_s).ok());
         QVERIFY(c.auth().verifyOwner(u"1234"_s).ok());
-        QVERIFY(c.auth().resetOwnerPin(code, u"9999"_s).ok()); // kode yang ditampilkan memang berlaku
+        QVERIFY(c.auth().resetOwnerPin(code, u"9999"_s).ok());
     }
 
     void kasirPertama_bolehDilewati()
@@ -115,7 +114,6 @@ private slots:
         QCOMPARE(shop.context->auth().users().size(), 1);
     }
 
-    // Yang diisi di pengaturan awal harus muat juga di Pengaturan, supaya tidak terpotong waktu disimpan lagi.
     void panjangIsian_samaDenganPengaturan()
     {
         UiShop shop;
@@ -208,7 +206,7 @@ private slots:
         clickOn(find<Button>(&screen, u"setup.back"_s));
         QCOMPARE(find<QLineEdit>(&screen, u"setup.ownerName"_s)->text(), u"Bu Siti"_s);
         next(&screen);
-        QCOMPARE(find<QLabel>(&screen, u"setup.code"_s)->text(), code); // kode yang sudah dicatat tidak berubah
+        QCOMPARE(find<QLabel>(&screen, u"setup.code"_s)->text(), code);
     }
 
     void gambarDiFolderPreparation_ditawarkan()
@@ -241,7 +239,7 @@ private slots:
         next(&screen);
 
         const auto stored = QImage::fromData(shop.context->settings().asset(AssetKey::Qris), "PNG");
-        QCOMPARE(stored.size(), QSize(1000, 750)); // diperkecil, perbandingannya tetap
+        QCOMPARE(stored.size(), QSize(1000, 750));
         QVERIFY(shop.context->settings().asset(AssetKey::Logo).isEmpty());
     }
 
@@ -269,7 +267,7 @@ private slots:
         auto *setup = window.findChild<SetupScreen *>();
         QVERIFY(!find<Button>(&window, u"setup.next"_s)->isEnabled());
         setup->chooseBackup(source.dir.path());
-        QVERIFY(!find<Button>(&window, u"setup.next"_s)->isEnabled()); // folder, bukan file
+        QVERIFY(!find<Button>(&window, u"setup.next"_s)->isEnabled());
         setup->chooseBackup(file);
         const auto texts = visibleTexts(&window).join(u'|');
         QVERIFY2(texts.contains(u"23 Desember 2026"_s) && texts.contains(u"24"_s), qPrintable(texts));
@@ -280,7 +278,7 @@ private slots:
         QVERIFY(login->isVisible());
         QCOMPARE(shop.context->catalog().search({}, {}).size(), 24);
         pickUser(&window, u"Rina"_s);
-        enterPin(&window, u"5678"_s); // PIN dari cadangan
+        enterPin(&window, u"5678"_s);
         QCOMPARE(window.current(), Page::Cashier);
         QVERIFY(!login->isVisible());
     }
@@ -303,7 +301,7 @@ private slots:
         QVERIFY(!pad->isEnabled());
         shop.clock->t = shop.clock->t.addSecs(12);
         QTRY_COMPARE_WITH_TIMEOUT(message->text(), u"Terlalu banyak PIN salah. Coba lagi dalam 18 detik."_s, 3000);
-        pickUser(&screen, u"Bu Siti"_s); // pengguna lain tetap bisa masuk
+        pickUser(&screen, u"Bu Siti"_s);
         QVERIFY(pad->isEnabled());
         pickUser(&screen, u"Rina"_s);
         QVERIFY(!pad->isEnabled());
@@ -315,7 +313,6 @@ private slots:
         QCOMPARE(spy.at(0).at(0).value<User>().name, u"Rina"_s);
     }
 
-    // Laptop Full HD dengan skala 150% hanya menyisakan 1280 x 640. Papan PIN tetap utuh, berapa pun penggunanya.
     void login_banyakPengguna_papanPinUtuh_data()
     {
         QTest::addColumn<QSize>("size");
@@ -356,7 +353,6 @@ private slots:
         QVERIFY(message.bottom() < forgot.top());
         QVERIFY(forgot.bottom() < size.height());
 
-        // Setiap nama bisa dicapai: langsung terlihat, atau setelah digulir.
         for (const auto &user : shop.context->auth().users()) {
             auto *button = find<Button>(&screen, u"login.user.%1"_s.arg(user.id));
             button->setFocus(Qt::TabFocusReason);
@@ -368,8 +364,6 @@ private slots:
         }
     }
 
-    // Setelah pengaturan awal, layar masuk baru pertama kali tampil waktu Pemilik mengunci aplikasinya. Namanya muat dalam
-    // dua baris, jadi semuanya terlihat tanpa digulir.
     void login_pertamaKaliTampil_semuaNamaTerlihat()
     {
         for (const auto &size : {QSize(1280, 640), QSize(1366, 688)}) {
@@ -386,7 +380,6 @@ private slots:
         }
     }
 
-    // Selama satu orang terkunci, orang lain tetap bisa dipilih dengan Tab.
     void login_terkunci_namaLainTercapaiKeyboard()
     {
         UiShop shop(UiShop::Fill::People);
@@ -395,14 +388,14 @@ private slots:
         QVERIFY(QTest::qWaitForWindowActive(&screen));
         screen.refresh();
         for (int i = 0; i < 5; ++i)
-            enterPin(&screen, u"0000"_s); // Rina, yang pertama
+            enterPin(&screen, u"0000"_s);
         QVERIFY(!screen.findChild<PinPad *>()->isEnabled());
         QStringList visited;
         for (int i = 0; i < 4; ++i) {
             QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
             if (const auto *button = qobject_cast<Button *>(QApplication::focusWidget()))
                 visited << button->label();
-            QTest::qWait(600); // sisa waktunya diperbarui tiap setengah detik
+            QTest::qWait(600);
         }
         QVERIFY2(visited.contains(u"Bu Siti, Pemilik"_s), qPrintable(visited.join(u", "_s)));
     }

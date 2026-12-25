@@ -1,16 +1,12 @@
 get_target_property(KS_QMAKE Qt6::qmake IMPORTED_LOCATION)
 get_filename_component(KS_QT_BIN "${KS_QMAKE}" DIRECTORY)
 
-# Toko contoh dan jam yang bisa diatur, dipakai hampir semua tes.
 add_library(kstest STATIC support.h support.cpp)
 target_include_directories(kstest PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(kstest PUBLIC kscore Qt6::Test)
 target_compile_definitions(kstest PUBLIC KS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_precompile_headers(kstest PRIVATE <QtCore/QtCore> <QtSql/QtSql> <QtTest/QtTest>)
 
-# ks_add_test(<nama> [APP] [SLOW] [SOURCES ...])
-# APP: ditautkan ke kode aplikasi dan berjalan tanpa jendela sungguhan.
-# Toko contoh yang sudah terbuka di aplikasi, untuk tes tampilan.
 add_library(kstest_ui STATIC
   uisupport.h uisupport.cpp
   paintrecorder.h paintrecorder.cpp
@@ -18,7 +14,8 @@ add_library(kstest_ui STATIC
 target_link_libraries(kstest_ui PUBLIC kstest ksapp)
 target_precompile_headers(kstest_ui PRIVATE <QtWidgets/QtWidgets> <QtTest/QtTest>)
 
-# PARTS a b c: tes yang sama dijalankan beberapa kali secara paralel, masing-masing dengan argumennya.
+# PARTS: tesnya dibagi biar jalan barengan
+# ks_add_test(<nama> [APP] [SLOW] [SOURCES ...])
 function(ks_add_test name)
   cmake_parse_arguments(KS "APP;SLOW" "" "SOURCES;PARTS" ${ARGN})
   add_executable(${name} ${name}.cpp ${KS_SOURCES})
@@ -67,7 +64,6 @@ ks_add_test(tst_reports)
 ks_add_test(tst_backup PARTS bagian:1/4 bagian:2/4 bagian:3/4 bagian:4/4)
 ks_add_test(tst_invariants PARTS tindakanAcak:20261223 tindakanAcak:1 tindakanAcak:2 tindakanAcak:3 tindakanAcak:4)
 
-# Program yang berjualan terus sampai dimatikan paksa oleh tst_crash.
 add_executable(crash_writer crash_writer.cpp)
 target_link_libraries(crash_writer PRIVATE kscore)
 ks_add_test(tst_crash PARTS dimatikanPaksa:1 dimatikanPaksa:2 dimatikanPaksa:3 dimatikanPaksa:4)
@@ -76,7 +72,6 @@ add_dependencies(tst_crash crash_writer)
 
 ks_add_test(tst_performance SLOW)
 
-# Semua layar dan dialog, untuk dipotret (screens) dan diperiksa tata letaknya (tst_ui_layout).
 add_library(ksscenes STATIC scenes.h scenes.cpp)
 target_link_libraries(ksscenes PUBLIC kstest_ui)
 target_precompile_headers(ksscenes REUSE_FROM kstest_ui)
@@ -110,7 +105,6 @@ ks_add_test(tst_ui_performance APP SLOW)
 ks_add_test(tst_upgrade APP)
 ks_add_test(tst_i18n)
 target_compile_definitions(tst_i18n PRIVATE KS_LUPDATE="${KS_QT_BIN}/lupdate.exe")
-# Tiap bagian memakai satu perbesaran layar dan satu bahasa, dan berjalan bersamaan.
 ks_add_test(tst_ui_layout APP PARTS id:1 id:1.5 id:2 en:1 en:1.5 en:2)
 target_link_libraries(tst_ui_layout PRIVATE ksscenes)
 target_compile_definitions(tst_ui_layout PRIVATE KS_SCREENS="${CMAKE_BINARY_DIR}/screens")

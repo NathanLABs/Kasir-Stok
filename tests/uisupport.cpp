@@ -107,7 +107,6 @@ void whenDialog(const std::function<void(Dialog *)> &action)
             }
             return;
         }
-        // Di komputer yang sibuk, dialognya bisa sudah terlihat tetapi belum menerima ketikan.
         if (const int waited = timer->property("waited").toInt(); !dialog->isActiveWindow() && waited < 200) {
             timer->setProperty("waited", waited + 1);
             return;
@@ -116,7 +115,6 @@ void whenDialog(const std::function<void(Dialog *)> &action)
         timer->deleteLater();
         const QPointer<Dialog> guard(dialog);
         action(dialog);
-        // Tes memproses antreannya sendiri, jadi exec() perlu dibangunkan supaya tahu dialognya sudah ditutup.
         QMetaObject::invokeMethod(qApp, [] {}, Qt::QueuedConnection);
         if (guard && guard->isVisible()) {
             guard->reject();
@@ -128,7 +126,7 @@ void whenDialog(const std::function<void(Dialog *)> &action)
 
 void clickOn(QWidget *widget)
 {
-    QCoreApplication::processEvents(); // tata letaknya selesai dulu, seperti waktu dilihat orang
+    QCoreApplication::processEvents();
     if (!widget->isVisible() || !widget->isEnabled())
         qFatal("%s tidak bisa diklik (terlihat %d, aktif %d)", qPrintable(widget->objectName()), widget->isVisible(),
                widget->isEnabled());
@@ -141,7 +139,7 @@ void clickAt(const QPoint &global)
     auto *window = QApplication::activeModalWidget() ? QApplication::activeModalWidget() : QApplication::activeWindow();
     if (!window)
         qFatal("Tidak ada jendela yang aktif");
-    if (window->geometry().contains(global)) // di luar dialog, kliknya tertahan
+    if (window->geometry().contains(global))
         QTest::mouseClick(window->windowHandle(), Qt::LeftButton, {}, window->mapFromGlobal(global), 10);
 }
 
@@ -178,7 +176,7 @@ void typeInto(QWidget *edit, const QString &text)
         qFatal("%s tidak bisa diisi", qPrintable(edit->objectName()));
     edit->setFocus();
     QTest::keyClick(edit, Qt::Key_A, Qt::ControlModifier);
-    QTest::keyClick(edit, Qt::Key_Backspace); // bukan Del: di kolom cari yang kosong, Del menghapus baris keranjang
+    QTest::keyClick(edit, Qt::Key_Backspace); // jangan Del, di kolom cari kosong itu hapus baris keranjang
     QTest::keyClicks(edit, text);
 }
 

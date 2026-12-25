@@ -21,7 +21,6 @@
 
 #include <memory>
 
-// Jam yang bisa diatur tes. Awalnya 23 Desember 2026 pukul 07.00 waktu komputer.
 class FixedClock : public ks::Clock
 {
 public:
@@ -29,46 +28,40 @@ public:
     QDateTime now() const override { return t; }
 };
 
-QDateTime at(const char *iso); // "2026-12-23T23:59:50" menurut waktu komputer
+QDateTime at(const char *iso);
 
-// Untuk main() tes yang dibagi: "bagian:2/4" menjalankan fungsi ke-2, 6, 10, dan seterusnya. Fungsi baru otomatis
-// kebagian, jadi tidak ada yang terlewat.
+// bagian:2/4 = fungsi ke-2, 6, 10, ...
 int runPart(QObject *test, int argc, char **argv);
 
-// 24 barang dari mockup, lengkap dengan kategori, satuan, harga, pengingat, stok, dan modalnya.
-// 10.000 barang dan 100.000 transaksi selama setahun, untuk mengukur kecepatan.
 void fillBigShop(ks::Database &db, qint64 cashierId);
 
 QHash<QString, qint64> seedMockItems(ks::CatalogService &catalog, ks::StockService &stock, const ks::Actor &owner);
 QStringList defaultCategories();
 
-// Toko yang dibuat Kasir Stok 0.1.0 yang asli, belum pernah dibuka versi ini: satu hari jualan (lima transaksi, 0003
-// dibatalkan), satu keranjang ditahan, Bu Siti (PIN 1234) dan Rina (PIN 5678).
+// dibuat pakai 0.1.0 yang asli
 struct OldShop
 {
     OldShop();
-    static QString script(); // isi tests/data/toko-0.1.sql
+    static QString script();
 
     QTemporaryDir dir;
-    QString path; // KasirStok.db di dalam dir
+    QString path;
 };
 
-// "mi" untuk satuan dasar, "mi/dus" untuk kemasan.
 ks::Cart cartOf(const ks::CatalogService &catalog, const QHash<QString, qint64> &ids,
                 std::initializer_list<std::pair<const char *, ks::Milli>> lines);
 
-// Hasil "Satu hari contoh": omzet 562.000, laba 61.950, laci 479.000, sisa kasbon Bu Ani 35.000. Barangnya harus sudah ada,
-// kasirnya belum dibuka. Tanpa returnya, omzetnya 578.000.
+// omzet 562.000, laba 61.950, laci 479.000, sisa kasbon 35.000
 struct SampleDay
 {
     enum Part { Full, WithoutReturn };
 
     qint64 ani = 0;
-    qint64 qris = 0;   // 0002, 34.000
-    qint64 dus = 0;    // 0005, satu dus mi goreng 128.000
-    qint64 credit = 0; // 0006, 97.000 dengan uang muka 37.000
+    qint64 qris = 0;
+    qint64 dus = 0;
+    qint64 credit = 0;
 };
-struct DayServices // dari Shop atau AppContext
+struct DayServices
 {
     FixedClock &clock;
     ks::CatalogService &catalog;
@@ -83,7 +76,6 @@ struct DayServices // dari Shop atau AppContext
 };
 SampleDay playSampleDay(const DayServices &on, SampleDay::Part part = SampleDay::Full);
 
-// Database kosong di folder sementara. Tidak pernah menyentuh data asli.
 struct TestShop
 {
     TestShop();
@@ -93,7 +85,7 @@ struct TestShop
     virtual void closeDb();
     virtual void reopenDb();
 
-    qint64 number(const QString &sql) const; // kolom pertama dari baris pertama
+    qint64 number(const QString &sql) const;
     bool exec(const QString &sql) const;
 
     QTemporaryDir dir;
@@ -101,7 +93,7 @@ struct TestShop
     std::unique_ptr<ks::Database> db;
 };
 
-// Toko yang sudah berisi Pemilik "Bu Siti" (PIN 1234) dan Kasir "Rina" (PIN 5678).
+// Bu Siti (PIN 1234) dan Rina (PIN 5678)
 struct Shop : TestShop
 {
     Shop();
@@ -111,32 +103,28 @@ struct Shop : TestShop
 
     ks::Actor owner() const { return {ownerId}; }
     ks::Actor cashier() const { return {cashierId}; }
-    ks::Actor approvedByOwner() const { return {cashierId, ownerId}; } // Rina melakukan, Bu Siti mengizinkan
+    ks::Actor approvedByOwner() const { return {cashierId, ownerId}; }
 
-    // Barang satu satuan dengan harga, dan kalau perlu barcode.
     qint64 addItem(const QString &name, ks::Rupiah price, const QString &barcode = {},
                    ks::SellKind kind = ks::SellKind::Count, const QString &unit = QStringLiteral("pcs"));
     qint64 category(const QString &name) const;
 
     void seedMockItems() { ids = ::seedMockItems(*catalog, *stock, owner()); }
     qint64 id(const char *key) const { return ids.value(QString::fromLatin1(key)); }
-    qint64 unit(const char *key, const QString &name = {}) const; // kosong: satuan dasar
+    qint64 unit(const char *key, const QString &name = {}) const;
     ks::StockState state(const char *key) const;
     QHash<QString, ks::StockState> allStates() const;
 
-    // Keranjang dengan satuan dasar, atau "mi/dus" untuk kemasan.
     ks::Cart cart(std::initializer_list<std::pair<const char *, ks::Milli>> lines) const;
-    ks::Cart mockCart() const; // keranjang di mockup: 7 barang, diskon 2.000, total 125.000
-    // Jual dengan uang pas, atau lewat cara bayar lain. Gagal menghentikan tes.
+    ks::Cart mockCart() const;
     ks::SaleResult sell(const ks::Cart &cart, ks::PayMethod method = ks::PayMethod::Cash, ks::Rupiah tendered = 0);
 
-    SampleDay sampleDay(SampleDay::Part part = SampleDay::Full); // sekalian mengisi barangnya
-    void returnFrom(qint64 saleId, const char *key, ks::Milli baseQty); // kembali tunai, diizinkan Pemilik
-    void adopt(const OldShop &old); // lanjutkan data versi 0.1 dengan versi ini
+    SampleDay sampleDay(SampleDay::Part part = SampleDay::Full);
+    void returnFrom(qint64 saleId, const char *key, ks::Milli baseQty);
+    void adopt(const OldShop &old);
 
-    // Kosong kalau semua angka di database saling cocok; kalau tidak, berisi yang salah.
+    // kosong = semua angka cocok
     QString verifyAll() const;
-    // Penjualan dan pembatalan sebelum ini dibuat versi 0.1, yang belum mencatat uang laci.
     qint64 firstSaleWithCash = 1;
     qint64 upgradedAt = 0;
 
@@ -156,15 +144,13 @@ struct Shop : TestShop
     QString recoveryCode;
 };
 
-// Toko dengan kasir yang sudah dibuka (modal awal 0) dan satu pelanggan.
 struct CreditShop : Shop
 {
     CreditShop();
 
-    ks::Cart groceries() const { return cart({{"beras", 5000}, {"minyak", 1000}}); } // 97.000
-    ks::Cart worth(ks::Rupiah total) const;                                          // beras kiloan seharga total
+    ks::Cart groceries() const { return cart({{"beras", 5000}, {"minyak", 1000}}); }
+    ks::Cart worth(ks::Rupiah total) const;
     ks::SaleResult sellOnCredit(const ks::Cart &cart, qint64 customerId, ks::Rupiah down = 0);
-    // Batalkan dan kembalikan rinciannya, yang harus sama dengan pratinjaunya.
     ks::Refund voidAll(const ks::SaleResult &sale);
 
     qint64 shiftId = 0;

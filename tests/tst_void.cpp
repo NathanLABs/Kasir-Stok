@@ -40,7 +40,7 @@ private slots:
         Shop shop;
         shop.seedMockItems();
         const auto before = shop.state("mi");
-        const auto sale = shop.sell(shop.cart({{"mi", 96000}})); // sampai habis
+        const auto sale = shop.sell(shop.cart({{"mi", 96000}}));
         QVERIFY(shop.stock->receive(shop.id("mi"), shop.unit("mi", u"dus"_s), 1000, 200000, shop.owner()).ok());
         QVERIFY(shop.sales->voidSale(sale.saleId, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner()).ok());
         QCOMPARE(shop.state("mi").qty, before.qty + 40000);
@@ -154,7 +154,7 @@ private slots:
 
         const auto today = shop.sales->list(u"2026-12-23"_s);
         QCOMPARE(today.size(), 2);
-        QCOMPARE(today[0].number, 2); // terbaru dulu
+        QCOMPARE(today[0].number, 2);
         QCOMPARE(today[0].method, PayMethod::Qris);
         QCOMPARE(today[0].total, 22000);
         QCOMPARE(today[0].voided, false);
@@ -167,7 +167,7 @@ private slots:
         };
         QCOMPARE(numbers(u"0002"_s), QList<int>{2});
         QCOMPARE(numbers(u"2"_s), QList<int>{2});
-        QCOMPARE(numbers(u"000"_s), (QList<int>{2, 1})); // nomornya belum selesai diketik
+        QCOMPARE(numbers(u"000"_s), (QList<int>{2, 1}));
         QCOMPARE(numbers(u"0003"_s), QList<int>());
         QCOMPARE(numbers(u"TELUR"_s), QList<int>{1});
         QCOMPARE(numbers(u"%"_s), QList<int>());
@@ -228,7 +228,7 @@ private slots:
         QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
         QCOMPARE(shop.voidAll(sale), (Refund{35'000, 0, 62'000, 0}));
         QCOMPARE(debtOf(*shop.db, shop.ani), 0);
-        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0); // 37.000 + 25.000 - 62.000
+        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0);
         QList<Rupiah> book;
         for (const auto &entry : shop.customers->entries(shop.ani))
             book.prepend(entry.amount);
@@ -243,12 +243,11 @@ private slots:
         const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
         shop.sellOnCredit(shop.worth(40'000), shop.ani);
         QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
-        QCOMPARE(shop.voidAll(sale), (Refund{60'000, 0, 37'000, 0})); // cicilannya melunasi kasbon yang lain
+        QCOMPARE(shop.voidAll(sale), (Refund{60'000, 0, 37'000, 0}));
         QCOMPARE(debtOf(*shop.db, shop.ani), 15'000);
         QCOMPARE(shop.verifyAll(), QString());
     }
 
-    // Yang diikhlaskan tidak pernah dibayar, jadi tidak boleh keluar sebagai uang tunai.
     void kasbon_pernahDiikhlaskan()
     {
         const auto forgive = [](CreditShop &shop) { QVERIFY(shop.customers->correctDebt(shop.ani, 0, u"Diikhlaskan"_s, shop.owner()).ok()); };
@@ -287,7 +286,7 @@ private slots:
             const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
             pay(shop, 100'000);
             forgive(shop);
-            QCOMPARE(shop.voidAll(sale), (Refund{0, 60'000, 37'000, 0})); // cicilannya untuk kasbon yang lebih lama
+            QCOMPARE(shop.voidAll(sale), (Refund{0, 60'000, 37'000, 0}));
             QCOMPARE(shop.verifyAll(), QString());
         }
         {

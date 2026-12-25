@@ -20,7 +20,7 @@ private slots:
         QCOMPARE(shop.state("es").qty, 0);
         QCOMPARE(shop.state("es").lastUnitCost, 600);
         QCOMPARE(shop.catalog->item(shop.id("beras"))->averageCost, 13200);
-        QVERIFY(shop.catalog->findBarcode(u"8990000001280"_s)); // barcode Mi goreng di mockup
+        QVERIFY(shop.catalog->findBarcode(u"8990000001280"_s));
         QCOMPARE(shop.verifyAll(), QString());
     }
 
@@ -55,22 +55,21 @@ private slots:
         };
         QCOMPARE(code("mi", {}, 0, 1000), ErrorCode::InvalidQty);
         QCOMPARE(code("mi", {}, -1000, 1000), ErrorCode::InvalidQty);
-        QCOMPARE(code("mi", {}, 1500, 1000), ErrorCode::InvalidQty);         // 1,5 pcs
-        QCOMPARE(code("beras", u"karung"_s, 500, 1000), ErrorCode::InvalidQty); // setengah karung
+        QCOMPARE(code("mi", {}, 1500, 1000), ErrorCode::InvalidQty);
+        QCOMPARE(code("beras", u"karung"_s, 500, 1000), ErrorCode::InvalidQty);
         QCOMPARE(code("mi", {}, 1000, -1), ErrorCode::CostRequired);
-        QCOMPARE(code("beras", {}, 1500, 20000), ErrorCode::Count); // 1,5 kg boleh
+        QCOMPARE(code("beras", {}, 1500, 20000), ErrorCode::Count);
         QCOMPARE(code("beras", u"karung"_s, 1000, 330000), ErrorCode::Count);
         QCOMPARE(shop.state("beras").qty, 48000 + 1500 + 25000);
         QCOMPARE(shop.verifyAll(), QString());
     }
 
-    // Modal disalin ke setiap penjualan berikutnya, jadi angka yang mustahil ditolak.
     void modalPerSatuan_adaBatasnya()
     {
         Shop shop;
         const auto mi = shop.addItem(u"Mi"_s, 3500), kapas = shop.addItem(u"Kapas"_s, 1000);
         const auto unit = shop.catalog->item(mi)->base().id;
-        const auto barcode = shop.stock->receive(mi, unit, 2000, 899'000'000'128, shop.owner()); // barcode di isian harga beli
+        const auto barcode = shop.stock->receive(mi, unit, 2000, 899'000'000'128, shop.owner());
         QVERIFY(!barcode.ok());
         QCOMPARE(errorText(barcode.error()), u"Harga modal paling besar 999.999.999 per satuan."_s);
         QVERIFY(!shop.stock->previewReceive(mi, unit, 2000, 899'000'000'128));
@@ -138,7 +137,7 @@ private slots:
         QCOMPARE(code("mi", 90000, CorrectionReason::Other, u"   "_s), ErrorCode::NoteRequired);
         QCOMPARE(code("mi", 1500, CorrectionReason::Lost), ErrorCode::InvalidQty);
         QCOMPARE(code("mi", -1000, CorrectionReason::Lost), ErrorCode::InvalidQty);
-        QCOMPARE(code("telur", 12250, CorrectionReason::Lost), ErrorCode::Count); // 12,25 kg boleh
+        QCOMPARE(code("telur", 12250, CorrectionReason::Lost), ErrorCode::Count);
         QCOMPARE(code("mi", 90000, CorrectionReason::Other, u"Diberikan ke tetangga"_s), ErrorCode::Count);
         QCOMPARE(shop.stock->history({shop.id("mi")}).first().note, u"Diberikan ke tetangga"_s);
     }
@@ -176,7 +175,7 @@ private slots:
         QCOMPARE(r.error().code, ErrorCode::OutOfStock);
         QCOMPARE(r.error().args, (QStringList{u"Mi goreng instan"_s, u"96 pcs"_s}));
         const auto good = applyMove(*shop.db, shop.clock, {shop.id("mi"), MoveKind::Sale, -5000}, shop.cashier());
-        QCOMPARE(good.value(), 14750); // modal yang keluar
+        QCOMPARE(good.value(), 14750);
     }
 
     void perkiraan_samaDenganHasilnya()
@@ -193,9 +192,9 @@ private slots:
             QCOMPARE(expected->stockQty, item->stockQty);
             QCOMPARE(expected->averageCost, item->averageCost);
         }
-        QVERIFY(!shop.stock->previewReceive(mi, dus, 500, 1000));     // setengah dus
+        QVERIFY(!shop.stock->previewReceive(mi, dus, 500, 1000));
         QVERIFY(!shop.stock->previewReceive(mi, dus, 0, 1000));
-        QVERIFY(!shop.stock->previewReceive(mi, 999'999, 1000, 1000)); // satuan yang tidak ada
+        QVERIFY(!shop.stock->previewReceive(mi, 999'999, 1000, 1000));
     }
 
     void riwayat_cariNamaBarang()
@@ -227,13 +226,13 @@ private slots:
 
         const auto all = shop.stock->history({shop.id("mi")});
         QCOMPARE(all.size(), 3);
-        QCOMPARE(all[0].kind, MoveKind::Correction); // terbaru dulu
+        QCOMPARE(all[0].kind, MoveKind::Correction);
         QCOMPARE(shop.stock->history({shop.id("mi"), MoveKind::In}).size(), 2);
         MoveFilter day;
         day.fromDay = day.toDay = u"2026-12-24"_s;
         QCOMPARE(shop.stock->history(day).size(), 1);
         QCOMPARE(shop.stock->history({}, 10).size(), 10);
-        QCOMPARE(shop.stock->history({}, 10, 20).size(), 7); // 24 barang masuk + 1 koreksi es + 2 di atas = 27
+        QCOMPARE(shop.stock->history({}, 10, 20).size(), 7);
     }
 };
 

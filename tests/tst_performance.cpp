@@ -1,4 +1,3 @@
-// Kecepatan dengan 10.000 barang dan 100.000 transaksi.
 #include "support.h"
 
 #include <QElapsedTimer>

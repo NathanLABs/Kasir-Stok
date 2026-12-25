@@ -11,7 +11,6 @@ class TstScanner : public QObject
 {
     Q_OBJECT
 private slots:
-    // --- mengenali scan, hanya dari waktunya
 
     void scanCepat_dikenali()
     {
@@ -22,7 +21,7 @@ private slots:
             QCOMPARE(d.key(code[i], t += 5), i == 0 ? Verdict::Pass : Verdict::Swallow);
         QCOMPARE(d.end(t += 5), Verdict::Scan);
         QCOMPARE(d.code(), code);
-        QCOMPARE(d.expire(t + 1000), QString()); // tidak ada yang tersisa untuk diketik
+        QCOMPARE(d.expire(t + 1000), QString());
     }
 
     void ketikanManusia_lewat()
@@ -41,9 +40,9 @@ private slots:
         QCOMPARE(d.key(u'a', 1000), Verdict::Pass);
         QCOMPARE(d.key(u'b', 1020), Verdict::Swallow);
         QCOMPARE(d.key(u'c', 1040), Verdict::Swallow);
-        QCOMPARE(d.expire(1140), QString()); // Enter masih mungkin datang
+        QCOMPARE(d.expire(1140), QString());
         QCOMPARE(d.expire(1141), u"abc"_s);
-        QCOMPARE(d.expire(2000), QString()); // hanya sekali
+        QCOMPARE(d.expire(2000), QString());
     }
 
     void batasWaktu()
@@ -73,7 +72,6 @@ private slots:
         QCOMPARE(gap.key(u'2', 1036), Verdict::Pass);
     }
 
-    // Scanner bisa tersendat sekali di tengah kode, atau memang sedikit lebih lambat dari batasnya.
     void jedaDiTengah_kodenyaUtuh()
     {
         const auto code = u"8990000001210"_s;
@@ -94,7 +92,7 @@ private slots:
     {
         ScanDetector d;
         QCOMPARE(d.key(u'k', 1000), ScanDetector::Verdict::Pass);
-        QCOMPARE(d.key(u'o', 1090), ScanDetector::Verdict::Pass); // orang yang mengetik cepat
+        QCOMPARE(d.key(u'o', 1090), ScanDetector::Verdict::Pass);
         qint64 ms = 1300;
         for (const QChar c : u"89901"_s)
             (void)d.key(c, ms += 10);
@@ -117,10 +115,10 @@ private slots:
         QCOMPARE(d.key(u'0', 1000), Verdict::Pass);
         QCOMPARE(d.key(u'0', 1010), Verdict::Swallow);
         QCOMPARE(d.key(u'5', 1090), Verdict::Pass);
-        QCOMPARE(d.expire(1090), u"00"_s); // ditulis lebih dulu, sebelum angka 5
+        QCOMPARE(d.expire(1090), u"00"_s);
     }
 
-    void akhiranGanda_ditelan() // scanner yang mengirim CR lalu LF
+    void akhiranGanda_ditelan()
     {
         ScanDetector d;
         qint64 t = 1000;
@@ -128,10 +126,8 @@ private slots:
             (void)d.key(c, t += 5);
         QCOMPARE(d.end(t += 5), Verdict::Scan);
         QCOMPARE(d.end(t += 5), Verdict::Swallow);
-        QCOMPARE(d.end(t += 400), Verdict::Pass); // Enter dari kasir setelahnya tetap berlaku
+        QCOMPARE(d.end(t += 400), Verdict::Pass);
     }
-
-    // --- di layar Kasir
 
     void scan_tanpaFokusDiPencarian()
     {
@@ -142,7 +138,7 @@ private slots:
         till.scan(till.barcode("mi"));
         QCOMPARE(till.lines().size(), 2);
         QCOMPARE(till.lines()[1].itemId, till.shop.id("mi"));
-        QVERIFY(!till.paying()); // Enter dari scanner tidak menekan tombol Bayar
+        QVERIFY(!till.paying());
         QVERIFY(till.search->text().isEmpty());
     }
 
@@ -151,7 +147,7 @@ private slots:
         Till till;
         till.scan(till.barcode("mi"), Qt::Key_Tab);
         QCOMPARE(till.lines().size(), 1);
-        QVERIFY(till.search->hasFocus()); // Tab dari scanner tidak memindahkan fokus
+        QVERIFY(till.search->hasFocus());
     }
 
     void scan_saatMembayar_diabaikan()
@@ -171,7 +167,6 @@ private slots:
         QCOMPARE(till.shop.beeps, QList{Beep::Fail});
     }
 
-    // Jeda antarhurufnya terlalu lama untuk dikenali sebagai scan, jadi sampai ke layar sebagai ketikan.
     void scannerLambat_saatMembayar_tidakMenyimpan()
     {
         for (const auto method : {Qt::Key_1, Qt::Key_2, Qt::Key_3}) {
@@ -186,7 +181,6 @@ private slots:
         }
     }
 
-    // Kasir lupa bahwa pembayarannya masih terbuka: mengetik nama barang, melihat raknya sebentar, lalu Enter.
     void scanTersendat_data()
     {
         QTest::addColumn<int>("pause");
@@ -194,13 +188,11 @@ private slots:
             QTest::addRow("jeda sebelum angka ke-%d", pause + 1) << pause;
     }
 
-    // Satu jeda di tengah scan dulu membuat hanya ujung kodenya yang terbaca.
     void scanTersendat()
     {
         QFETCH(int, pause);
         Till till;
         const auto code = till.barcode("minyak");
-        // Toko ini juga punya kode pendek sendiri, sama dengan ujung barcode minyak.
         const auto kerupuk = till.shop.item("kerupuk");
         auto units = kerupuk.units;
         units[0].barcode = code.last(4);
@@ -218,7 +210,6 @@ private slots:
         QCOMPARE(till.search->text(), QString());
         QCOMPARE(till.shop.beeps, QList<Beep>{Beep::Ok});
 
-        // Di layar bayar tidak ada yang terisi dan tidak ada yang tersimpan.
         till.shortcut(Qt::Key_F12);
         scan();
         QCOMPARE(till.get<MoneyEdit>("pay.received")->text(), QString());
@@ -238,14 +229,13 @@ private slots:
             QCOMPARE(till.sales(), 0);
             QCOMPARE(toastText(&till.window), u"Pembayarannya belum selesai. Untuk menambah barang, tekan Esc dulu."_s);
             QTest::qWait(350);
-            till.press(Qt::Key_Return, u"\r"_s, 350, true); // jarinya masih menekan Enter yang sama
+            till.press(Qt::Key_Return, u"\r"_s, 350, true);
             QCOMPARE(till.sales(), 0);
-            till.press(Qt::Key_Return, u"\r"_s, 350); // yang ini disengaja
+            till.press(Qt::Key_Return, u"\r"_s, 350);
             QCOMPARE(till.sales(), 1);
         }
     }
 
-    // Scanner tersenggol selagi menunggu QRIS. Angka pertamanya milik scanner, jadi Enter sesudahnya memang persetujuan.
     void scanTersenggol_saatMembayar_enterBerikutnyaBerlaku()
     {
         for (const auto method : {Qt::Key_1, Qt::Key_2, Qt::Key_3}) {
@@ -261,7 +251,6 @@ private slots:
         }
     }
 
-    // Huruf yang nyasar sebelum jumlah uangnya tidak menghalangi. Yang diketik terakhir yang menentukan.
     void ketikHurufLaluUang_tetapBisaDiselesaikan()
     {
         Till till;
@@ -273,7 +262,6 @@ private slots:
         QCOMPARE(till.get<QLabel>("done.change")->text(), u"Rp28.000"_s);
     }
 
-    // Angkanya tersorot setelah tombol uang diklik. Huruf yang nyasar tidak menghapusnya menjadi uang pas.
     void hurufNyasar_uangnyaTetap()
     {
         Till till;
@@ -285,11 +273,10 @@ private slots:
         QVERIFY(received->value() > 22'000);
         till.human(u"k"_s);
         QCOMPARE(received->text(), money);
-        till.human(u"25000"_s); // angka tetap menggantikan
+        till.human(u"25000"_s);
         QCOMPARE(received->text(), u"25.000"_s);
     }
 
-    // Uangnya sudah diketik, lalu pembeli menambah barang.
     void ketikUangLaluNama_tidakMenyelesaikan()
     {
         Till till;
@@ -301,11 +288,10 @@ private slots:
         till.press(Qt::Key_Return, u"\r"_s, 350);
         QCOMPARE(till.sales(), 0);
         QCOMPARE(till.get<MoneyEdit>("pay.received")->text(), u"50.000"_s);
-        clickOn(till.get<Button>("pay.finish")); // tombolnya tetap bisa diklik
+        clickOn(till.get<Button>("pay.finish"));
         QCOMPARE(till.sales(), 1);
     }
 
-    // Di Riwayat, Enter dari scanner tidak boleh menekan tombol yang sedang aktif.
     void scan_diRiwayat_tidakMembatalkan()
     {
         Till till(true);
@@ -323,7 +309,7 @@ private slots:
             QVERIFY(dialog->isVisible());
             dialog->reject();
         });
-        till.shortcut(Qt::Key_Return); // tombolnya sendiri tetap bekerja
+        till.shortcut(Qt::Key_Return);
         QCOMPARE(till.sales(), 1);
         till.target = nullptr;
         till.window.go(Page::Settings);
@@ -346,7 +332,7 @@ private slots:
 
     void scan_saatKembalianTampil_mulaiTransaksiBaru()
     {
-        for (const int pause : {0, 700}) { // langsung, dan setelah kembaliannya dibaca
+        for (const int pause : {0, 700}) {
             Till till;
             till.add("minyak");
             till.shortcut(Qt::Key_F12);
@@ -357,13 +343,12 @@ private slots:
             QCOMPARE(till.lines().size(), 1);
             QCOMPARE(till.lines()[0].itemId, till.shop.id("mi"));
             QVERIFY(till.get<Button>("cart.pay")->isVisible());
-            QCOMPARE(till.search->text(), QString()); // angka pertamanya tidak tertinggal
+            QCOMPARE(till.search->text(), QString());
             till.press(Qt::Key_Return, u"\r"_s, 900);
             QCOMPARE(till.lines().size(), 1);
         }
     }
 
-    // Kasir sudah mengetik begitu transaksinya selesai, dan dua huruf pertamanya hampir bersamaan.
     void ketik_saatKembalianTampil_hurufnyaLengkap()
     {
         Till till;
@@ -376,12 +361,11 @@ private slots:
         till.press(Qt::Key_A, u"a"_s, 90);
         QTest::qWait(150);
         QCOMPARE(till.search->text(), u"gula"_s);
-        QVERIFY(till.get<QLabel>("done.change")->isVisible()); // kembaliannya masih terbaca sampai barangnya dipilih
+        QVERIFY(till.get<QLabel>("done.change")->isVisible());
         till.press(Qt::Key_Escape, {}, 300);
         QVERIFY(till.get<Button>("cart.pay")->isVisible());
     }
 
-    // Hasil pencarian diklik, lalu barang berikutnya di-scan. Enter sesudahnya tidak menambah yang tadi lagi.
     void scan_setelahMengklikHasilPencarian()
     {
         Till till;
@@ -452,7 +436,6 @@ private slots:
         till.type(u"gor"_s, 20);
         QTRY_COMPARE_WITH_TIMEOUT(till.search->text(), u"mi gor"_s, 1000);
 
-        // Dua angka yang hampir bersamaan, lalu angka berikutnya. Isian uang tetap menulis titiknya sendiri.
         till.search->clear();
         till.add("minyak");
         till.shortcut(Qt::Key_F12);
@@ -489,7 +472,6 @@ private slots:
         QVERIFY(till.shop.beeps.isEmpty());
     }
 
-    // Scan tanpa melihat layar tidak dihitung sebagai PIN yang salah.
     void scan_diLayarPin_bukanPercobaan()
     {
         Till till;
@@ -502,7 +484,7 @@ private slots:
         QCOMPARE(till.get<QLabel>("login.message")->text(), u"Masukkan PIN dulu sebelum scan barang."_s);
         till.human(u"1111"_s);
         till.press(Qt::Key_Return, u"\r"_s, 120);
-        QCOMPARE(till.get<QLabel>("login.message")->text(), u"PIN salah. Sisa 4 percobaan."_s); // yang ini memang dihitung
+        QCOMPARE(till.get<QLabel>("login.message")->text(), u"PIN salah. Sisa 4 percobaan."_s);
         till.human(u"5678"_s);
         till.press(Qt::Key_Return, u"\r"_s, 120);
         QVERIFY(till.shop.context->user.has_value());
@@ -520,7 +502,7 @@ private slots:
         QVERIFY(texts.contains(u"Minta Pemilik menambah barang ini."_s));
         QVERIFY(!texts.contains(u"Tambah barang ini"_s));
 
-        till.scan(till.barcode("mi")); // langsung bisa lanjut
+        till.scan(till.barcode("mi"));
         QCOMPARE(till.lines().size(), 1);
         QVERIFY(till.search->text().isEmpty());
         QVERIFY(find<RackView>(&till.window, u"cashier.rack"_s)->isVisible());
@@ -575,7 +557,7 @@ private slots:
     void stokHabisAtauKurang_bunyiGagal()
     {
         Till till;
-        till.add("wafer"); // stoknya 3
+        till.add("wafer");
         till.scan(till.barcode("wafer"));
         till.scan(till.barcode("wafer"));
         QCOMPARE(till.shop.beeps, (QList{Beep::Ok, Beep::Ok}));
@@ -583,8 +565,6 @@ private slots:
         QCOMPARE(till.shop.beeps.last(), Beep::Fail);
         QCOMPARE(till.lines()[0].qty, 3000);
     }
-
-    // --- bunyi
 
     void bunyi_bisaDimatikan()
     {

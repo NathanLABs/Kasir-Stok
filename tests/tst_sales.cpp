@@ -12,7 +12,6 @@ ErrorCode codeOf(const Result<SaleResult> &r)
     return r.ok() ? ErrorCode::Count : r.error().code;
 }
 
-// Isi database yang tidak boleh berubah kalau penjualan gagal.
 QList<qint64> snapshot(const Shop &shop)
 {
     QList<qint64> values;
@@ -63,12 +62,11 @@ private slots:
         shop.seedMockItems();
         const auto total = [&](Rupiah step) {
             [&] { QVERIFY(shop.settings->setCashier({step, 5000, true}).ok()); }();
-            return shop.sales->price(shop.cart({{"gula", 1250}})).total; // 23.125
+            return shop.sales->price(shop.cart({{"gula", 1250}})).total;
         };
         QCOMPARE(total(0), 23125);
         QCOMPARE(total(100), 23100);
         QCOMPARE(total(500), 23000);
-        // Kemasan selalu utuh, jadi harganya tidak dibulatkan.
         QVERIFY(shop.exec(u"UPDATE item_units SET price = 360030 WHERE name = 'karung'"_s));
         QCOMPARE(shop.sales->price(shop.cart({{"beras/karung", 1000}})).total, 360030);
     }
@@ -89,7 +87,7 @@ private slots:
     {
         Shop shop;
         shop.seedMockItems();
-        const auto cart = shop.cart({{"mi/dus", 2000}, {"mi", 20000}}); // 80 + 20 = 100, stok 96
+        const auto cart = shop.cart({{"mi/dus", 2000}, {"mi", 20000}});
         const auto before = snapshot(shop);
         const auto priced = shop.sales->price(cart);
         QVERIFY(!priced.lines[0].enoughStock && !priced.lines[1].enoughStock);
@@ -148,7 +146,7 @@ private slots:
         QCOMPARE(shop.shifts->totals(shop.shiftId).sales, 37'000);
 
         const auto rows = shop.sales->list(u"2026-12-23"_s);
-        QCOMPARE(rows.size(), 1); // dua cara bayar tetap satu transaksi
+        QCOMPARE(rows.size(), 1);
         QCOMPARE(rows.first().method, PayMethod::Debt);
         QCOMPARE(rows.first().customer, u"Bu Ani"_s);
         QCOMPARE(rows.first().total, 97'000);
@@ -187,7 +185,7 @@ private slots:
         QCOMPARE(pay(shop.ani, 97'000), ErrorCode::NothingOwed);
         QCOMPARE(pay(shop.ani, 100'000), ErrorCode::NothingOwed);
         QCOMPARE(pay(shop.ani, -1), ErrorCode::AmountRequired);
-        QCOMPARE(pay(99, 0), ErrorCode::SaveFailed); // pelanggannya tidak ada
+        QCOMPARE(pay(99, 0), ErrorCode::SaveFailed);
         QCOMPARE(snapshot(shop), before);
         QCOMPARE(debtOf(*shop.db, shop.ani), 0);
         QCOMPARE(shop.verifyAll(), QString());
@@ -274,7 +272,7 @@ private slots:
         Shop shop;
         shop.seedMockItems();
         const auto attempt = [&](Rupiah approvedFor) {
-            auto cart = shop.cart({{"gas", 1000}}); // 22.000
+            auto cart = shop.cart({{"gas", 1000}});
             cart.discount = 10000;
             cart.discountApprovedBy = shop.ownerId;
             cart.discountApprovedFor = approvedFor;
@@ -293,7 +291,7 @@ private slots:
         QCOMPARE(codeOf(shop.sales->finalize(cart, {PayMethod::Cash, 1000}, {0}, shop.owner())), ErrorCode::DiscountTooLarge);
         cart.discount = -1;
         QCOMPARE(codeOf(shop.sales->finalize(cart, {PayMethod::Cash, 2000}, {1001}, shop.owner())), ErrorCode::DiscountTooLarge);
-        cart.discount = 1000; // gratis boleh
+        cart.discount = 1000;
         QCOMPARE(codeOf(shop.sales->finalize(cart, {PayMethod::Cash, 0}, {0}, shop.owner())), ErrorCode::Count);
         QCOMPARE(shop.verifyAll(), QString());
     }
@@ -320,12 +318,12 @@ private slots:
         const auto attempt = [&](const Actor &actor, bool approved) {
             return codeOf(shop.sales->finalize(shop.cart({{"mi", 1000}}), {PayMethod::Cash, 3500}, {3500, approved}, actor));
         };
-        shop.clock.t = at("2026-12-23T11:49:00"); // 11 menit
+        shop.clock.t = at("2026-12-23T11:49:00");
         QCOMPARE(attempt(shop.cashier(), false), ErrorCode::ClockBehind);
-        QCOMPARE(attempt(shop.cashier(), true), ErrorCode::ClockBehind); // tanpa izin Pemilik
+        QCOMPARE(attempt(shop.cashier(), true), ErrorCode::ClockBehind);
         QCOMPARE(attempt(shop.approvedByOwner(), true), ErrorCode::Count);
-        QCOMPARE(attempt(shop.cashier(), false), ErrorCode::Count); // cukup diizinkan sekali
-        shop.clock.t = at("2026-12-23T11:40:00"); // 9 menit dari transaksi terakhir
+        QCOMPARE(attempt(shop.cashier(), false), ErrorCode::Count);
+        shop.clock.t = at("2026-12-23T11:40:00");
         QCOMPARE(attempt(shop.cashier(), false), ErrorCode::Count);
     }
 
@@ -340,11 +338,11 @@ private slots:
         const auto sellBig = [&] { return shop.sales->finalize(cart, {PayMethod::Cash, total}, {total}, shop.cashier()); };
 
         const auto before = snapshot(shop);
-        QVERIFY(shop.exec(u"PRAGMA max_page_count = 1"_s)); // file tidak bisa tumbuh, seperti disk penuh
+        QVERIFY(shop.exec(u"PRAGMA max_page_count = 1"_s));
         QCOMPARE(codeOf(sellBig()), ErrorCode::SaveFailed);
         QCOMPARE(snapshot(shop), before);
         QVERIFY(shop.exec(u"PRAGMA max_page_count = 1073741823"_s));
-        QCOMPARE(codeOf(sellBig()), ErrorCode::Count); // keranjang yang sama bisa dibayar lagi
+        QCOMPARE(codeOf(sellBig()), ErrorCode::Count);
         QCOMPARE(shop.verifyAll(), QString());
     }
 
@@ -385,7 +383,7 @@ private slots:
     {
         Shop shop;
         shop.seedMockItems();
-        shop.clock.t = at("2026-11-22T10:00:00"); // 31 hari sebelumnya
+        shop.clock.t = at("2026-11-22T10:00:00");
         for (int i = 0; i < 5; ++i)
             shop.sell(shop.cart({{"korek", 1000}}));
         shop.clock.t = at("2026-12-23T10:00:00");

@@ -1,4 +1,3 @@
-// Ribuan tindakan acak, lalu semua angka harus tetap saling cocok.
 #include "support.h"
 
 #include <QRandomGenerator>
@@ -23,7 +22,7 @@ private slots:
         QFETCH(uint, seed);
         QRandomGenerator random(seed);
         Shop shop;
-        QVERIFY(shop.exec(u"PRAGMA synchronous = OFF"_s)); // yang diuji angkanya, bukan ketahanan disk
+        QVERIFY(shop.exec(u"PRAGMA synchronous = OFF"_s));
         shop.seedMockItems();
         const auto keys = [&] {
             auto list = shop.ids.keys();
@@ -42,7 +41,7 @@ private slots:
         const auto person = [&] { return people[random.bounded(people.size())]; };
         const auto someone = [&] { return random.bounded(2) ? shop.owner() : shop.cashier(); };
 
-        QHash<int, int> outcomes; // kode kesalahan -> berapa kali
+        QHash<int, int> outcomes;
         QList<Cart> waiting;
         int sold = 0, voided = 0, credit = 0, returned = 0, installments = 0, corrected = 0, closed = 0;
         for (int step = 1; step <= 3000; ++step) {
@@ -99,7 +98,6 @@ private slots:
                         error = r.error();
                 }
             } else if (dice < 72) {
-                // Sebagian barang dari transaksi mana pun, kadang lebih banyak dari yang masih bisa diretur.
                 const auto last = shop.number(u"SELECT coalesce(max(id), 0) FROM sales"_s);
                 if (last > 0) {
                     ReturnInput in{random.bounded(last) + 1, {}, ReturnReason(random.bounded(4)), u"x"_s,
@@ -140,7 +138,6 @@ private slots:
                 if (!r.ok())
                     error = r.error();
             } else if (dice < 94) {
-                // Tutup kasir yang sedang buka, kadang dengan penjualan di antara hitungan dan penutupannya.
                 const auto count = shop.shifts->count(random.bounded(0, 500000), someone());
                 if (count.ok()) {
                     if (random.bounded(4) == 0)
@@ -152,10 +149,10 @@ private slots:
                         error = r.error();
                 } else {
                     error = count.error();
-                    if (random.bounded(4)) // kadang berjualan dulu tanpa kasir buka
+                    if (random.bounded(4))
                         QVERIFY(shop.shifts->open(random.bounded(0, 300000), someone()).ok());
                 }
-                shop.clock.t = shop.clock.t.addSecs(random.bounded(1, 30000)); // kadang sudah berganti hari
+                shop.clock.t = shop.clock.t.addSecs(random.bounded(1, 30000));
             } else {
                 ItemDraft draft{item.id, item.name, item.categoryId, item.kind, item.lowQty, item.units};
                 draft.units[0].price = random.bounded(1, 60000);
@@ -176,7 +173,7 @@ private slots:
         QVERIFY2(sold > 200 && voided > 50 && credit >= 50 && returned >= 50 && installments >= 30 && corrected >= 20 && closed >= 10, qPrintable(played));
         for (const auto code : {ErrorCode::OutOfStock, ErrorCode::NeedsOwner, ErrorCode::AlreadyVoided, ErrorCode::HasReturns,
                                 ErrorCode::ReturnTooMuch, ErrorCode::InstallmentTooHigh, ErrorCode::NothingOwed, ErrorCode::ShiftNotOpen,
-                                ErrorCode::ShiftChanged}) // penolakan juga ikut teruji
+                                ErrorCode::ShiftChanged})
             QVERIFY2(outcomes.value(int(code)) > 0, qPrintable(errorText({code})));
 
         shop.reopenDb();

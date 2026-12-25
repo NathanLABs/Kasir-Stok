@@ -1,5 +1,4 @@
--- Toko contoh yang dibuat Kasir Stok 0.1.0: satu hari jualan, lima transaksi, satu dibatalkan, satu ditahan.
--- Dipakai untuk memastikan data dari versi itu terbuka utuh. Jangan diubah, dan jangan dibuat ulang dengan versi lain.
+-- dibuat pakai 0.1.0 yang asli, jangan diubah
 PRAGMA application_id = 1263752241;
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE assets (key TEXT PRIMARY KEY, data BLOB NOT NULL);

@@ -31,7 +31,6 @@ QString describe(const QWidget *w)
     return u"%1 %2 \"%3\" (%4 x %5)"_s.arg(QString::fromLatin1(w->metaObject()->className()), w->objectName(), text.left(70)).arg(w->width()).arg(w->height());
 }
 
-// Teks yang terpotong, atau isi yang keluar dari tempatnya.
 QStringList problems(QWidget *root)
 {
     QStringList list;
@@ -59,7 +58,7 @@ QStringList problems(QWidget *root)
                 }
             }
         } else if (const auto *button = qobject_cast<const Button *>(w)) {
-            if (button->isElided() && button->toolTip().isEmpty()) // nama bikinan pengguna boleh disingkat, asal bisa dilihat utuh
+            if (button->isElided() && button->toolTip().isEmpty())
                 complain(w, u"tombol terpotong"_s);
         } else if (const auto *check = qobject_cast<const QCheckBox *>(w)) {
             if (check->sizeHint().width() > check->width() + 1)
@@ -70,7 +69,7 @@ QStringList problems(QWidget *root)
         } else if (const auto *edit = qobject_cast<const QLineEdit *>(w); edit && !edit->parentWidget()->inherits("QComboBox")) {
             if (edit->text().isEmpty() && edit->fontMetrics().horizontalAdvance(edit->placeholderText()) > edit->contentsRect().width() - (edit->property("bare").toBool() ? 4 : 24))
                 complain(w, u"contoh isian terpotong"_s);
-            if (qobject_cast<const MoneyEdit *>(edit)) { // harga yang kehilangan digit depannya terbaca sebagai harga lain
+            if (qobject_cast<const MoneyEdit *>(edit)) {
                 QStyleOptionFrame option;
                 option.initFrom(edit);
                 const auto room = edit->style()->subElementRect(QStyle::SE_LineEditContents, &option, edit).width() - 4;
@@ -85,7 +84,7 @@ QStringList problems(QWidget *root)
                     list << u"judul kolom terpotong: "_s + title;
             }
         } else if (const auto *table = qobject_cast<const DataTable *>(w)) {
-            // Nama barang boleh dipersingkat, tetapi angka dan lencana harus terbaca utuh.
+            // nama boleh disingkat, angka jangan
             for (int column = 0; column < table->model()->columnCount(); ++column) {
                 const auto align = table->model()->headerData(column, Qt::Horizontal, Qt::TextAlignmentRole).value<Qt::Alignment>();
                 for (int row = 0; row < qMin(60, table->rowCount()) && (align & Qt::AlignRight) && !table->isColumnHidden(column); ++row) {
@@ -97,14 +96,12 @@ QStringList problems(QWidget *root)
             if (QFontMetrics(theme::font(13, 600)).horizontalAdvance(item->text()) > w->width() - 6)
                 complain(w, u"menu terpotong"_s);
         }
-        // Di dalam daftar yang bisa digulir, isi yang lebih panjang memang boleh.
         const auto *parent = w->parentWidget();
         const bool scrolled = qobject_cast<QAbstractScrollArea *>(parent ? parent->parentWidget() : nullptr);
         if (parent && parent != root->window() && !scrolled && !w->isWindow() && !w->size().isEmpty()
             && !parent->rect().adjusted(-1, -1, 1, 1).contains(w->geometry()))
             complain(w, u"keluar dari tempatnya"_s);
     }
-    // Isi yang digulir ke bawah tidak boleh lebih lebar dari tempatnya: tidak ada penggulung ke samping.
     for (const auto *area : root->findChildren<QScrollArea *>()) {
         if (area->isVisibleTo(root) && area->widget() && area->widget()->width() > area->viewport()->width() + 1)
             complain(area->widget(), u"lebih lebar dari layarnya"_s);
@@ -112,7 +109,6 @@ QStringList problems(QWidget *root)
     return list;
 }
 
-// Teks Indonesia di kode yang terjemahannya berbeda, sebagai pola yang mencocokkan seluruh teksnya.
 QList<std::pair<QRegularExpression, QString>> indonesianTexts()
 {
     QFile file(QStringLiteral(KS_SOURCE_DIR "/i18n/kasirstok_en.ts"));
@@ -151,7 +147,6 @@ QSet<QString> shopWords(const UiShop &shop)
         for (const auto &unit : item.units)
             words << unit.name;
     }
-    // Yang ditulis pengguna sendiri tidak diterjemahkan.
     for (const auto &customer : shop.context->customers().list()) {
         words << customer.name;
         for (const auto &entry : shop.context->customers().entries(customer.id))
@@ -169,7 +164,6 @@ class TstUiLayout : public QObject
 {
     Q_OBJECT
 private slots:
-    // Pemeriksanya sendiri harus bisa menemukan yang salah, supaya hasil "bersih" di bawah bisa dipercaya.
     void pemeriksa_menemukanYangSalah()
     {
         QWidget window;
@@ -222,7 +216,7 @@ private slots:
         QTest::addColumn<QSize>("size");
         for (const auto &size : {QSize(1280, 640), QSize(1366, 688), QSize(1536, 880)}) {
             for (const auto &scene : sceneNames()) {
-                if (scene != u"galeri"_s) // kumpulan contoh kontrol, bukan layar aplikasi
+                if (scene != u"galeri"_s)
                     QTest::addRow("%s-%d", qPrintable(scene), size.width()) << scene << size;
             }
         }
@@ -277,11 +271,10 @@ private slots:
         QVERIFY(lines.contains(english ? u"Change"_s : u"Kembalian"_s));
         QVERIFY(lines.contains(english ? u"Copy"_s : u"Salinan"_s));
         QVERIFY(lines.contains(english ? u"Cashier: Rina"_s : u"Kasir: Rina"_s));
-        QVERIFY(lines.contains(u"Rp105.000"_s)); // angka tetap ditulis cara Indonesia
+        QVERIFY(lines.contains(u"Rp105.000"_s));
         QVERIFY(lines.contains(u"3 kg \u00d7 15.000"_s));
     }
 
-    // Tab mengunjungi setiap kontrol yang aktif, dan semuanya punya nama untuk pembaca layar.
     void keyboard_menjangkauSemua_data()
     {
         QTest::addColumn<int>("page");
@@ -314,7 +307,7 @@ private slots:
         for (auto *w : window.findChildren<QWidget *>()) {
             if (!w->isVisible() || !w->isEnabled() || !(w->focusPolicy() & Qt::TabFocus) || w->focusProxy())
                 continue;
-            if (qobject_cast<QScrollArea *>(w)) // digulir lewat isinya
+            if (qobject_cast<QScrollArea *>(w))
                 continue;
             QVERIFY2(visited.contains(w), qPrintable(u"tidak terjangkau: "_s + describe(w)));
         }
@@ -324,7 +317,7 @@ private slots:
     }
 };
 
-// Argumen "en:1.5" berarti bahasa Inggris dengan perbesaran layar 150%.
+// en:1.5 = bahasa Inggris, layar 150%
 int main(int argc, char *argv[])
 {
     const auto choice = QString::fromLocal8Bit(argc > 1 ? argv[1] : "id:1").split(u':');

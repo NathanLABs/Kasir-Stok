@@ -21,7 +21,6 @@ ItemDraft draftOf(const Item &item)
     return {item.id, item.name, item.categoryId, item.kind, item.lowQty, item.units};
 }
 
-// Tandai barang sudah punya riwayat stok, tanpa layanan stok.
 void giveHistory(Shop &shop, qint64 item)
 {
     Query q(*shop.db,
@@ -100,10 +99,8 @@ private slots:
             QCOMPARE(r.error().code, ErrorCode::BarcodeTaken);
             QCOMPARE(r.error().args, QStringList{u"Teh"_s});
         }
-        // Kembar di dalam barang yang sama.
         draft.units = {{0, u"pcs"_s, 1000, true, 1000, u"555"_s}, {0, u"dus"_s, 10000, false, 9000, u"555"_s}};
         QCOMPARE(shop.catalog->saveItem(draft, shop.owner()).error().code, ErrorCode::BarcodeTaken);
-        // Menyimpan ulang barangnya sendiri tidak dianggap kembar.
         const auto teh = shop.catalog->findBarcode(u"0899000000135"_s)->itemId;
         QVERIFY(shop.catalog->saveItem(draftOf(*shop.catalog->item(teh)), shop.owner()).ok());
     }
@@ -117,7 +114,7 @@ private slots:
         QVERIFY(arsip && arsip->archived);
 
         const auto baru = shop.addItem(u"Teh baru"_s, 4500, u"111"_s);
-        QCOMPARE(shop.catalog->findBarcode(u"111"_s)->itemId, baru); // yang aktif didahulukan
+        QCOMPARE(shop.catalog->findBarcode(u"111"_s)->itemId, baru);
         QCOMPARE(shop.catalog->findBarcode(u"111"_s)->archived, false);
         const auto r = shop.catalog->setArchived(lama, false, shop.owner());
         QVERIFY(!r.ok());
@@ -178,7 +175,7 @@ private slots:
         const auto beras = shop.addItem(u"Beras"_s, 15000, {}, SellKind::Weight, u"kg"_s);
         auto draft = draftOf(*shop.catalog->item(beras));
         draft.units[0].name = u"gram"_s;
-        QVERIFY(shop.catalog->saveItem(draft, shop.owner()).ok()); // belum ada riwayat
+        QVERIFY(shop.catalog->saveItem(draft, shop.owner()).ok());
         giveHistory(shop, beras);
         QVERIFY(shop.catalog->item(beras)->hasHistory);
         draft.units[0].name = u"kg"_s;
@@ -201,7 +198,7 @@ private slots:
         const auto id = shop.addItem(u"Mi"_s, 3500);
         auto draft = draftOf(*shop.catalog->item(id));
         QVERIFY(shop.catalog->saveItem(draft, shop.owner()).ok());
-        QCOMPARE(shop.number(u"SELECT count(*) FROM audit_log WHERE action = 'price'"_s), 0); // harga tidak berubah
+        QCOMPARE(shop.number(u"SELECT count(*) FROM audit_log WHERE action = 'price'"_s), 0);
         draft.units[0].price = 4000;
         QVERIFY(shop.catalog->saveItem(draft, shop.owner()).ok());
         Query q(*shop.db, u"SELECT detail FROM audit_log WHERE action = 'price'"_s);
@@ -313,7 +310,6 @@ private slots:
         QVERIFY(!shop.catalog->removeCategory(shop.category(u"Sembako"_s), shop.owner()).ok());
     }
 
-    // Tanpa kategori, tidak ada barang yang bisa disimpan.
     void kategoriTerakhir_tidakBisaDihapus()
     {
         Shop shop;

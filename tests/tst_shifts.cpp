@@ -1,4 +1,3 @@
-// Uang laci: dari modal awal sampai Tutup kasir.
 #include "support.h"
 
 #include <QTest>
@@ -10,7 +9,7 @@ namespace {
 
 ErrorCode codeOf(const auto &result)
 {
-    return result.ok() ? ErrorCode::Count : result.error().code; // Count: berhasil
+    return result.ok() ? ErrorCode::Count : result.error().code;
 }
 
 struct Till : Shop
@@ -32,10 +31,10 @@ private slots:
     {
         Till shop;
         shop.openWith(200'000);
-        shop.sell(shop.mockCart(), PayMethod::Cash, 150'000);                                 // yang masuk laci 125.000, bukan 150.000
-        shop.sell(shop.cart({{"gas", 1000}, {"galon", 2000}}), PayMethod::Qris);              // tidak lewat laci
-        shop.sell(shop.cart({{"beras", 10000}, {"minyak", 2000}}), PayMethod::Transfer);      // tidak lewat laci
-        const auto wrong = shop.sell(shop.cart({{"deterjen", 1000}, {"sabun", 3000}}));       // 34.500
+        shop.sell(shop.mockCart(), PayMethod::Cash, 150'000);
+        shop.sell(shop.cart({{"gas", 1000}, {"galon", 2000}}), PayMethod::Qris);
+        shop.sell(shop.cart({{"beras", 10000}, {"minyak", 2000}}), PayMethod::Transfer);
+        const auto wrong = shop.sell(shop.cart({{"deterjen", 1000}, {"sabun", 3000}}));
         QVERIFY(shop.sales->voidSale(wrong.saleId, VoidReason::WrongItem, {}, PayMethod::Cash, shop.approvedByOwner()).ok());
         QVERIFY(shop.shifts->addCash(CashKind::In, 50'000, u"  Tukar uang  kecil "_s, shop.cashier()).ok());
         QVERIFY(shop.shifts->addCash(CashKind::Out, 20'000, u"Beli es batu"_s, shop.cashier()).ok());
@@ -88,7 +87,7 @@ private slots:
         QVERIFY(!shop.shifts->current());
         shop.sell(shop.cart({{"mi", 1000}}));
         QCOMPARE(shop.number(u"SELECT count(*) FROM cash_moves WHERE shift_id IS NULL AND amount = 3500"_s), 1);
-        shop.openWith(10'000); // uang yang ada di laci sekarang, termasuk hasil penjualan tadi
+        shop.openWith(10'000);
         QCOMPARE(shop.totals().expected(), 10'000);
         QCOMPARE(shop.verifyAll(), QString());
     }
@@ -122,7 +121,7 @@ private slots:
         shop.openWith(100'000);
         QVERIFY(shop.sales->voidSale(sale.saleId, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner()).ok());
         QCOMPARE(shop.totals().refunds, 34'500);
-        QCOMPARE(shop.totals().expected(), 65'500); // uangnya keluar dari laci yang sedang buka
+        QCOMPARE(shop.totals().expected(), 65'500);
         const auto after = shop.shifts->closed().first();
         QCOMPARE(after.expected, before.expected);
         QCOMPARE(after.counted, before.counted);
@@ -179,7 +178,7 @@ private slots:
         Till shop;
         QCOMPARE(codeOf(shop.shifts->open(-1, shop.cashier())), ErrorCode::AmountRequired);
         QCOMPARE(codeOf(shop.shifts->open(kMaxPrice + 1, shop.cashier())), ErrorCode::AmountTooHigh);
-        shop.openWith(0); // laci yang memang kosong
+        shop.openWith(0);
         const auto add = [&](Rupiah amount, const QString &note) { return codeOf(shop.shifts->addCash(CashKind::Out, amount, note, shop.cashier())); };
         QCOMPARE(add(0, u"x"_s), ErrorCode::AmountRequired);
         QCOMPARE(add(-5000, u"x"_s), ErrorCode::AmountRequired);
@@ -199,7 +198,7 @@ private slots:
         QVERIFY(shop.shifts->close(13'000, 13'500, {}, shop.cashier()).ok());
         const auto text = [&] { return shop.db ? shop.number(u"SELECT expected * 1000000 + counted FROM shifts WHERE id = 1"_s) : 0; };
         const auto before = text();
-        shop.sell(shop.cart({{"mi", 1000}})); // belum ada kasir yang dibuka lagi
+        shop.sell(shop.cart({{"mi", 1000}}));
         shop.openWith(5000);
         QVERIFY(shop.shifts->addCash(CashKind::Out, 1000, u"Parkir"_s, shop.cashier()).ok());
         QCOMPARE(text(), before);
@@ -216,7 +215,7 @@ private slots:
         shop.openWith(0);
         auto cart = shop.cart({{"mi", 1000}});
         cart.discount = 3500;
-        const auto free = shop.sell(cart); // diberikan gratis
+        const auto free = shop.sell(cart);
         QCOMPARE(free.total, 0);
         QVERIFY(shop.sales->voidSale(free.saleId, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner()).ok());
         QCOMPARE(shop.rows(u"cash_moves"_s), 0);

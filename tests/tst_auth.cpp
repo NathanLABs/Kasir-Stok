@@ -91,14 +91,14 @@ private slots:
         QCOMPARE(shop.auth->lockedSeconds(shop.cashierId), 30);
 
         shop.clock.t = shop.clock.t.addSecs(10);
-        QCOMPARE(shop.auth->login(shop.cashierId, u"5678"_s).error().code, ErrorCode::PinLocked); // PIN benar pun menunggu
+        QCOMPARE(shop.auth->login(shop.cashierId, u"5678"_s).error().code, ErrorCode::PinLocked);
         QCOMPARE(shop.auth->lockedSeconds(shop.cashierId), 20);
-        QVERIFY(shop.auth->login(shop.ownerId, u"1234"_s).ok()); // pengguna lain tidak ikut terkunci
+        QVERIFY(shop.auth->login(shop.ownerId, u"1234"_s).ok());
 
         shop.clock.t = shop.clock.t.addSecs(21);
         QCOMPARE(shop.auth->lockedSeconds(shop.cashierId), 0);
         QVERIFY(shop.auth->login(shop.cashierId, u"5678"_s).ok());
-        QCOMPARE(shop.auth->login(shop.cashierId, u"0000"_s).error().args.at(0), u"4"_s); // hitungan mulai lagi
+        QCOMPARE(shop.auth->login(shop.cashierId, u"0000"_s).error().args.at(0), u"4"_s);
     }
 
     void kunciBerlipat_danBertahan()
@@ -109,7 +109,7 @@ private slots:
         for (const int seconds : {30, 60, 120, 240, 480, 900, 900}) {
             QVERIFY(!shop.auth->login(shop.cashierId, u"0000"_s).ok());
             QCOMPARE(shop.auth->lockedSeconds(shop.cashierId), seconds);
-            shop.reopenDb(); // aplikasi ditutup dan dibuka lagi
+            shop.reopenDb();
             QCOMPARE(shop.auth->lockedSeconds(shop.cashierId), seconds);
             QCOMPARE(shop.auth->login(shop.cashierId, u"5678"_s).error().code, ErrorCode::PinLocked);
             shop.clock.t = shop.clock.t.addSecs(seconds);
@@ -129,7 +129,6 @@ private slots:
         QVERIFY(shop.auth->login(shop.cashierId, u"5678"_s).ok());
     }
 
-    // Layar masuk mematikan papan PIN selama lockedSeconds() belum 0, jadi tidak ada percobaan baru yang membetulkannya.
     void jamMundur_kunciHabisSendiri()
     {
         Shop shop;
@@ -231,7 +230,7 @@ private slots:
         QCOMPARE(shop.auth->users(true).size(), 2);
         QVERIFY(shop.auth->setActive(shop.cashierId, true, shop.owner()).ok());
         QVERIFY(shop.auth->login(shop.cashierId, u"5678"_s).ok());
-        QVERIFY(!shop.auth->setActive(shop.ownerId, false, shop.owner()).ok()); // Pemilik selalu aktif
+        QVERIFY(!shop.auth->setActive(shop.ownerId, false, shop.owner()).ok());
     }
 
     void daftar_kasirDuluPemilikTerakhir()

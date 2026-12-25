@@ -33,6 +33,7 @@ private:
     void fill();
     void open(qint64 id); // tampilkan di daftar dan di formulir
     void categories();
+    void searchNext(); // selesai di formulir: yang berikutnya mencari atau scan barang lain
 
     AppContext &m_context;
     ItemFilter m_filter = ItemFilter::All;

@@ -42,10 +42,12 @@ private:
     QWidget *buildPayPage();
     QWidget *buildCash();
     QWidget *buildQris();
+    QWidget *buildCredit();
     QWidget *buildDonePage();
     PayMethod method() const;
     void sync(); // kembalian, tombol, dan bagian yang terlihat
     void focusInput();
+    void askCustomer(); // kasbon perlu nama pelanggannya
     void finish();
     void showDone(const SaleResult &result);
     bool willPrint() const; // struk dicetak begitu transaksi tersimpan
@@ -62,6 +64,8 @@ private:
     QElapsedTimer m_doneSince;
     QElapsedTimer m_typed; // ketikan nyasar terakhir
     bool m_stray = false;  // yang terakhir diketik bukan uang, misalnya nama barang
+    std::optional<Customer> m_customer; // yang kasbon
+    QElapsedTimer m_pickedSince;
 
     QStackedWidget *m_pages;
     QLabel *m_title;
@@ -81,6 +85,14 @@ private:
     QWidget *m_qrisEmpty;
     QLabel *m_qrisMissing;
     QLabel *m_qrisHelp;
+    QWidget *m_credit;
+    QLabel *m_customerName;
+    QLabel *m_customerDebt;
+    Button *m_customerButton;
+    class Field *m_downField;
+    MoneyEdit *m_down;
+    QLabel *m_debtLabel;
+    QLabel *m_debt;
     QFrame *m_check;
     QLabel *m_checkTitle;
     QLabel *m_checkText;

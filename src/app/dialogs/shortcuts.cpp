@@ -27,7 +27,7 @@ public:
         add({u"F6"_s}, tr("Tahan transaksi"));
         add({u"F7"_s}, tr("Buka transaksi yang ditahan"));
         add({u"F12"_s}, tr("Bayar"));
-        add({u"Ctrl+1"_s, u"Ctrl+2"_s, u"Ctrl+3"_s}, tr("Pilih cara bayar"));
+        add({u"Ctrl+1"_s, u"Ctrl+2"_s, u"Ctrl+3"_s, u"Ctrl+4"_s}, tr("Pilih cara bayar"));
         add({u"Enter"_s}, tr("Selesaikan pembayaran, atau mulai transaksi baru"));
         add({u"Del"_s}, tr("Hapus baris yang disorot"));
         add({u"Esc"_s}, tr("Kembali"));

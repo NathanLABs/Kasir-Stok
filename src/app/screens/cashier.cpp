@@ -124,7 +124,7 @@ void CashierScreen::addShortcuts()
     addForCart(Qt::Key_F7, [this] { openHeld(); });
     addForCart(Qt::Key_Delete, [this] { removeLine(m_highlight); });
     add(Qt::Key_F12, [this] { openPayment(); });
-    for (const auto method : {PayMethod::Cash, PayMethod::Qris, PayMethod::Transfer}) {
+    for (const auto method : {PayMethod::Cash, PayMethod::Qris, PayMethod::Transfer, PayMethod::Debt}) {
         add(QKeySequence(Qt::CTRL | Qt::Key(Qt::Key_1 + int(method))), [this, method] {
             if (paying())
                 m_payment->choose(method);

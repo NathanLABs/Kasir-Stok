@@ -2,6 +2,7 @@
 
 #include "app/dialogs/confirm.h"
 #include "app/dialogs/ownerpin.h"
+#include "app/dialogs/pickcustomer.h"
 #include "app/ui/controls.h"
 #include "app/ui/secondclick.h"
 #include "app/ui/theme.h"
@@ -112,6 +113,8 @@ QWidget *PaymentPanel::buildPayPage()
     layout->addWidget(m_cash);
     m_qrisBox = buildQris();
     layout->addWidget(m_qrisBox, 1);
+    m_credit = buildCredit();
+    layout->addWidget(m_credit);
 
     m_check = makePanel("quiet");
     m_checkTitle = makeLabel({}, "strong");
@@ -136,7 +139,11 @@ QWidget *PaymentPanel::buildPayPage()
 
     connect(m_back, &QPushButton::clicked, this, &PaymentPanel::back);
     connect(m_method, &Segmented::changed, this, &PaymentPanel::sync);
-    connect(m_method, &Segmented::clicked, this, &PaymentPanel::focusInput); // yang memakai tombol panah tetap di deretannya
+    connect(m_method, &Segmented::clicked, this, [this] { // yang memakai tombol panah tetap di deretannya
+        focusInput();
+        if (method() == PayMethod::Debt && !m_customer)
+            askCustomer();
+    });
     connect(m_received, &QLineEdit::textChanged, this, &PaymentPanel::sync);
     connect(m_received, &QLineEdit::returnPressed, this, &PaymentPanel::finish);
     connect(m_finish, &QPushButton::clicked, this, &PaymentPanel::finish);
@@ -224,6 +231,58 @@ QWidget *PaymentPanel::buildQris()
     return box;
 }
 
+QWidget *PaymentPanel::buildCredit()
+{
+    auto *credit = new QWidget;
+    auto *layout = new QVBoxLayout(credit);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(12);
+
+    auto *customer = makePanel("quiet");
+    m_customerName = makeLabel({}, "strong");
+    m_customerName->setWordWrap(true);
+    m_customerName->setMinimumWidth(1); // tombolnya tetap di tempatnya
+    m_customerDebt = makeLabel({}, "note");
+    m_customerDebt->setWordWrap(true);
+    m_customerButton = new Button({}, nullptr, Button::Kind::White);
+    m_customerButton->setObjectName(u"pay.customer"_s);
+    auto *texts = new QVBoxLayout;
+    texts->setSpacing(0);
+    texts->addWidget(m_customerName);
+    texts->addWidget(m_customerDebt);
+    auto *row = new QHBoxLayout(customer);
+    row->setContentsMargins(18, 10, 12, 10);
+    row->setSpacing(12);
+    row->addLayout(texts, 1);
+    row->addWidget(m_customerButton);
+    layout->addWidget(customer);
+
+    m_down = new MoneyEdit;
+    m_down->setObjectName(u"pay.down"_s);
+    m_down->setProperty("size", "large");
+    m_down->installEventFilter(this);
+    m_downField = new Field({}, m_down);
+    layout->addWidget(m_downField);
+
+    auto *owed = makePanel("warn");
+    owed->setMinimumHeight(74);
+    m_debtLabel = makeLabel({}, "strong");
+    m_debtLabel->setWordWrap(true);
+    m_debt = new FitLabel(40, 800);
+    m_debt->setObjectName(u"pay.debt"_s);
+    m_debt->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    auto *sum = new QHBoxLayout(owed);
+    sum->setContentsMargins(18, 8, 18, 8);
+    sum->addWidget(m_debtLabel, 1);
+    sum->addWidget(m_debt, 1);
+    layout->addWidget(owed);
+
+    connect(m_customerButton, &QPushButton::clicked, this, &PaymentPanel::askCustomer);
+    connect(m_down, &QLineEdit::textChanged, this, &PaymentPanel::sync);
+    connect(m_down, &QLineEdit::returnPressed, this, &PaymentPanel::finish);
+    return credit;
+}
+
 QWidget *PaymentPanel::buildDonePage()
 {
     auto *page = new QWidget;
@@ -295,13 +354,15 @@ void PaymentPanel::retranslate()
     m_back->setLabel(tr("Kembali"));
     m_totalLabel->setText(tr("Total"));
     m_method->setAccessibleName(tr("Cara bayar"));
-    m_method->setOptions({tr("Tunai"), tr("QRIS"), tr("Transfer")});
+    m_method->setOptions({tr("Tunai"), tr("QRIS"), tr("Transfer"), tr("Kasbon")});
     m_receivedLabel->setText(tr("Uang diterima"));
     m_received->setPlaceholderText(tr("Uang pas"));
     m_received->setAccessibleName(tr("Uang diterima"));
     m_quick[0]->setLabel(tr("Uang pas"));
     m_qrisMissing->setText(tr("Gambar QRIS toko belum diisi"));
     m_qrisHelp->setText(tr("Pemilik mengisi gambarnya sekali lewat Pengaturan. Setelah itu QRIS toko tampil di sini."));
+    m_downField->setLabel(tr("Dibayar sekarang"));
+    m_down->setPlaceholderText(u"0"_s);
     m_new->setLabel(tr("Transaksi baru"));
     sync();
     if (m_result)
@@ -315,6 +376,8 @@ void PaymentPanel::start(const Cart &cart, Rupiah total)
     m_result.reset();
     m_method->setCurrent(int(PayMethod::Cash));
     m_received->clear();
+    m_customer.reset();
+    m_down->clear();
     m_total->setText(formatRupiah(total, true));
     const auto amounts = quickCash(total);
     for (int i = 1; i < m_quick.size(); ++i) {
@@ -343,6 +406,18 @@ void PaymentPanel::choose(PayMethod method)
     m_method->setCurrent(int(method));
     sync();
     focusInput();
+    if (method == PayMethod::Debt && !m_customer)
+        askCustomer();
+}
+
+void PaymentPanel::askCustomer()
+{
+    if (auto chosen = pickCustomer(this, m_context)) {
+        m_customer = std::move(chosen);
+        m_pickedSince.start(); // Enter yang tertekan dua kali di dialognya tidak boleh menyimpan kasbon
+    }
+    sync();
+    focusInput();
 }
 
 void PaymentPanel::scanRefused()
@@ -362,7 +437,9 @@ void PaymentPanel::sync()
     const bool cash = chosen == PayMethod::Cash;
     m_cash->setVisible(cash);
     m_qrisBox->setVisible(chosen == PayMethod::Qris);
-    m_check->setVisible(!cash);
+    const bool onCredit = chosen == PayMethod::Debt;
+    m_credit->setVisible(onCredit);
+    m_check->setVisible(!cash && !onCredit);
     m_checkTitle->setText(chosen == PayMethod::Qris ? tr("Cek HP toko dulu") : tr("Cek rekening toko dulu"));
     m_checkText->setText(tr("Tekan tombol di bawah setelah uang %1 benar-benar masuk.").arg(formatRupiah(m_due, true)));
 
@@ -371,10 +448,22 @@ void PaymentPanel::sync()
     m_changeLabel->setText(change < 0 ? tr("Masih kurang") : suspicious ? tr("Cek lagi angkanya") : tr("Kembalian"));
     m_change->setText(formatRupiah(qAbs(change)));
     setPanel(m_changeBox, change < 0 || suspicious ? "warn" : "good");
+
+    const Rupiah owed = m_due - m_down->value();
+    m_customerName->setText(m_customer ? m_customer->name : tr("Pelanggan belum dipilih"));
+    m_customerDebt->setText(!m_customer ? tr("Kasbon dicatat atas namanya.")
+                            : m_customer->debt > 0 ? tr("Sisa kasbon sekarang %1").arg(formatRupiah(m_customer->debt, true))
+                                                   : tr("Belum punya kasbon"));
+    m_customerButton->setLabel(m_customer ? tr("Ganti") : tr("Pilih pelanggan"));
+    m_downField->setVisible(m_customer.has_value());
+    m_debtLabel->setText(owed > 0 ? tr("Masuk kasbon") : errorText({ErrorCode::NothingOwed}));
+    m_debt->setText(formatRupiah(owed));
+    m_debt->setVisible(owed > 0);
+
     m_error->clear();
     m_error->hide();
-    m_finish->setLabel(!cash ? tr("Uang sudah masuk") : willPrint() ? tr("Terima dan cetak struk") : tr("Terima uang"));
-    m_finish->setEnabled(!m_busy && (!cash || (change >= 0 && !suspicious)));
+    m_finish->setLabel(onCredit ? tr("Catat kasbon") : !cash ? tr("Uang sudah masuk") : willPrint() ? tr("Terima dan cetak struk") : tr("Terima uang"));
+    m_finish->setEnabled(!m_busy && (onCredit ? m_customer && owed > 0 : !cash || (change >= 0 && !suspicious)));
 }
 
 void PaymentPanel::focusInput()
@@ -383,6 +472,13 @@ void PaymentPanel::focusInput()
     if (method() == PayMethod::Cash) {
         m_received->setFocus();
         m_received->selectAll(); // angka yang diketik berikutnya langsung menggantikan
+    } else if (method() == PayMethod::Debt) {
+        if (m_customer) {
+            m_down->setFocus();
+            m_down->selectAll();
+        } else {
+            m_customerButton->setFocus();
+        }
     } else {
         m_finish->setFocus();
     }
@@ -393,13 +489,15 @@ void PaymentPanel::finish()
     if (m_busy)
         return;
     if (!m_finish->isEnabled()) {
-        if (looksMistyped(m_due, m_received->value()))
+        if (method() == PayMethod::Cash && looksMistyped(m_due, m_received->value()))
             focusInput(); // ketikan berikutnya menggantikan angka yang salah
         return;
     }
     m_busy = true;
     m_finish->setEnabled(false);
-    const PaymentInput input{method(), m_received->isBlank() ? m_due : m_received->value()};
+    const bool onCredit = method() == PayMethod::Debt;
+    const PaymentInput input{method(), onCredit ? m_down->value() : m_received->isBlank() ? m_due : m_received->value(),
+                             onCredit ? std::optional(m_customer->id) : std::nullopt};
     auto &sales = m_context.sales();
     auto saved = sales.finalize(m_cart, input, {m_due}, m_context.actor());
     if (!saved.ok() && saved.error().code == ErrorCode::ClockBehind) {
@@ -456,7 +554,7 @@ bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
             return true;
         }
     }
-    if ((object == m_finish || object == m_received) && pressed) {
+    if ((object == m_finish || object == m_received || object == m_down) && pressed) {
         const auto *key = static_cast<QKeyEvent *>(event);
         const bool shortcut = key->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
         const auto typed = key->text().size() == 1 && !shortcut ? key->text()[0] : QChar();
@@ -467,8 +565,8 @@ bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
             else
                 m_typed.invalidate();
         } else if (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) {
-            if (key->isAutoRepeat())
-                return true; // Enter yang masih tertekan bukan persetujuan
+            if (key->isAutoRepeat() || (m_pickedSince.isValid() && !m_pickedSince.hasExpired(kReadChangeMs)))
+                return true; // Enter yang masih tertekan, atau tertekan dua kali di dialog sebelumnya, bukan persetujuan
             if (m_stray) {
                 m_stray = false; // Enter berikutnya disengaja
                 m_typed.start();
@@ -487,12 +585,15 @@ void PaymentPanel::showDone(const SaleResult &result)
     m_result = result;
     const auto paid = method();
     m_doneTitle->setText(tr("Transaksi %1 tersimpan").arg(receiptNumber(result.number)));
-    m_doneLabel->setText(tr("Kembalian"));
-    m_doneChange->setText(formatRupiah(result.change, true));
+    const bool onCredit = paid == PayMethod::Debt;
+    m_doneLabel->setText(onCredit ? tr("Kasbon %1").arg(m_customer->name) : tr("Kembalian"));
+    m_doneLabel->setWordWrap(onCredit);
+    m_doneChange->setText(formatRupiah(onCredit ? result.debt : result.change, true));
     m_doneText->setText((paid == PayMethod::Qris ? tr("QRIS %1 diterima") : tr("Transfer %1 diterima")).arg(formatRupiah(result.total, true)));
-    m_doneLabel->setVisible(paid == PayMethod::Cash);
-    m_doneChange->setVisible(paid == PayMethod::Cash);
-    m_doneText->setVisible(paid != PayMethod::Cash);
+    const bool number = paid == PayMethod::Cash || onCredit; // selain itu cukup kalimatnya
+    m_doneLabel->setVisible(number);
+    m_doneChange->setVisible(number);
+    m_doneText->setVisible(!number);
     showPrintState();
     m_pages->setCurrentIndex(1);
 }

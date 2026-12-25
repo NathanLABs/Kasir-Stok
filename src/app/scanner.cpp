@@ -17,10 +17,16 @@ constexpr qint64 kForever = std::numeric_limits<qint64>::max();
 ScanDetector::Verdict ScanDetector::key(QChar c, qint64 ms)
 {
     const bool fast = !m_series.isEmpty() && within(ms, kFastMs);
+    if (!within(ms, kPatienceMs)) {
+        m_burst.clear();
+        m_longest = 0;
+    }
     m_last = ms;
     m_justScanned = false;
+    m_burst += c;
     if (fast) {
         m_series += c;
+        m_longest = qMax(m_longest, m_series.size());
         return Verdict::Swallow;
     }
     if (m_series.size() > 1)
@@ -36,8 +42,9 @@ ScanDetector::Verdict ScanDetector::end(qint64 ms)
         return Verdict::Swallow; // sebagian scanner mengirim dua akhiran, misalnya CR lalu LF
     m_justScanned = false;
     const auto series = std::exchange(m_series, {});
-    if (series.size() >= kShortest && soon) {
-        m_code = series;
+    const auto burst = std::exchange(m_burst, {});
+    if (std::exchange(m_longest, 0) >= kShortest && soon) {
+        m_code = burst; // jeda di tengah kode tidak memotongnya
         m_last = ms;
         m_justScanned = true;
         return Verdict::Scan;
@@ -51,6 +58,10 @@ QString ScanDetector::expire(qint64 ms)
 {
     if (m_series.size() > 1 && !within(ms, kPatienceMs))
         m_rejected += std::exchange(m_series, {});
+    if (!within(ms, kPatienceMs)) {
+        m_burst.clear();
+        m_longest = 0;
+    }
     return std::exchange(m_rejected, {});
 }
 
@@ -99,8 +110,10 @@ bool ScannerFilter::handle(QKeyEvent *event)
         const auto verdict = m_detector.end(ms);
         m_patience.stop();
         giveBack(m_detector.expire(ms));
-        if (verdict == ScanDetector::Verdict::Scan)
+        if (verdict == ScanDetector::Verdict::Scan) {
+            restore(m_start); // bagian sebelum jedanya sempat masuk sebagai ketikan
             emit scanned(m_detector.code());
+        }
         return verdict != ScanDetector::Verdict::Pass;
     }
     const auto text = event->text();
@@ -114,9 +127,11 @@ bool ScannerFilter::handle(QKeyEvent *event)
         m_patience.stop();
         giveBack(m_detector.expire(ms));
         remember();
+        if (m_detector.startsBurst())
+            m_start = m_before;
         return false;
     }
-    restore();
+    restore(m_before);
     m_patience.start(ScanDetector::kPatienceMs + 5);
     return true;
 }
@@ -131,17 +146,17 @@ void ScannerFilter::remember()
         m_before = Before{edit, edit->text(), edit->cursorPosition(), edit->selectionStart(), int(edit->selectedText().size())};
 }
 
-// Menghapus karakter pertama yang terlanjur masuk.
-void ScannerFilter::restore()
+// Menghapus karakter yang terlanjur masuk.
+void ScannerFilter::restore(const std::optional<Before> &before)
 {
-    if (!m_before || !m_before->edit || m_before->edit->text() == m_before->text)
+    if (!before || !before->edit || before->edit->text() == before->text)
         return;
-    auto *edit = m_before->edit.data();
-    edit->setText(m_before->text);
-    if (m_before->selectionLength > 0)
-        edit->setSelection(m_before->selectionStart, m_before->selectionLength);
+    auto *edit = before->edit.data();
+    edit->setText(before->text);
+    if (before->selectionLength > 0)
+        edit->setSelection(before->selectionStart, before->selectionLength);
     else
-        edit->setCursorPosition(m_before->cursor);
+        edit->setCursorPosition(before->cursor);
 }
 
 void ScannerFilter::giveBack(const QString &typed)

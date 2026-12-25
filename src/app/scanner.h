@@ -12,8 +12,8 @@ class QLineEdit;
 
 namespace ks {
 
-// Membedakan scanner dari orang yang mengetik, hanya dari waktunya: scanner mengirim setiap karakter dalam
-// 35 milidetik dan menutupnya dengan Enter atau Tab. Tidak mengenal layar.
+// Membedakan scanner dari orang yang mengetik, hanya dari waktunya: scanner mengirim karakternya dalam 35 milidetik dan
+// menutupnya dengan Enter atau Tab. Scanner yang tersendat di tengah kode tetap satu scan. Tidak mengenal layar.
 class ScanDetector
 {
 public:
@@ -31,6 +31,9 @@ public:
     // Panggil setelah key() dan end(), dan setelah menunggu kPatienceMs.
     QString expire(qint64 ms);
 
+    // Benar kalau karakter terakhir memulai deretan baru: sebelumnya sudah diam lebih lama dari kPatienceMs.
+    bool startsBurst() const { return m_burst.size() == 1; }
+
     static constexpr int kFastMs = 35;
     static constexpr int kPatienceMs = 100;
     static constexpr int kShortest = 4;
@@ -38,7 +41,9 @@ public:
 private:
     bool within(qint64 ms, int limit) const { return ms >= m_last && ms - m_last <= limit; }
 
-    QString m_series;
+    QString m_series; // yang cepat berturut-turut
+    QString m_burst;  // semuanya sejak terakhir diam; berisi seluruh kodenya kalau ternyata scan
+    qsizetype m_longest = 0; // deretan cepat terpanjang di dalamnya
     QString m_rejected;
     QString m_code;
     qint64 m_last = 0;
@@ -75,7 +80,7 @@ private:
 
     bool handle(QKeyEvent *event); // true: tidak diteruskan ke isian
     void remember();
-    void restore();
+    void restore(const std::optional<Before> &before);
     void giveBack(const QString &typed);
     void waitedLongEnough();
 
@@ -83,6 +88,7 @@ private:
     QTimer m_patience;
     std::function<QLineEdit *()> m_target;
     std::optional<Before> m_before;
+    std::optional<Before> m_start; // sebelum karakter pertama deretannya
     bool m_active = false;
 };
 

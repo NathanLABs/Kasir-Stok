@@ -73,6 +73,44 @@ private slots:
         QCOMPARE(gap.key(u'2', 1036), Verdict::Pass);
     }
 
+    // Scanner bisa tersendat sekali di tengah kode, atau memang sedikit lebih lambat dari batasnya.
+    void jedaDiTengah_kodenyaUtuh()
+    {
+        const auto code = u"8990000001210"_s;
+        for (int pause = 1; pause < code.size(); ++pause) {
+            ScanDetector d;
+            qint64 ms = 1000;
+            for (int i = 0; i < code.size(); ++i) {
+                ms += i == pause ? 47 : 12;
+                (void)d.key(code[i], ms);
+                (void)d.expire(ms);
+            }
+            QVERIFY2(d.end(ms + 12) == ScanDetector::Verdict::Scan, qPrintable(u"jeda sebelum angka ke-%1"_s.arg(pause + 1)));
+            QCOMPARE(d.code(), code);
+        }
+    }
+
+    void ketikanSebelumScan_bukanBagianKodenya()
+    {
+        ScanDetector d;
+        QCOMPARE(d.key(u'k', 1000), ScanDetector::Verdict::Pass);
+        QCOMPARE(d.key(u'o', 1090), ScanDetector::Verdict::Pass); // orang yang mengetik cepat
+        qint64 ms = 1300;
+        for (const QChar c : u"89901"_s)
+            (void)d.key(c, ms += 10);
+        QCOMPARE(d.end(ms + 10), ScanDetector::Verdict::Scan);
+        QCOMPARE(d.code(), u"89901"_s);
+    }
+
+    void ketikanCepatOrang_bukanScan()
+    {
+        ScanDetector d;
+        qint64 ms = 1000;
+        for (const QChar c : u"indomie goreng"_s)
+            QCOMPARE(d.key(c, ms += 60), ScanDetector::Verdict::Pass);
+        QCOMPARE(d.end(ms + 60), ScanDetector::Verdict::Pass);
+    }
+
     void pasanganCepatLaluLambat_urutannyaTetap()
     {
         ScanDetector d;
@@ -149,6 +187,44 @@ private slots:
     }
 
     // Kasir lupa bahwa pembayarannya masih terbuka: mengetik nama barang, melihat raknya sebentar, lalu Enter.
+    void scanTersendat_data()
+    {
+        QTest::addColumn<int>("pause");
+        for (const int pause : {1, 2, 3, 5, 9, 10, 12})
+            QTest::addRow("jeda sebelum angka ke-%d", pause + 1) << pause;
+    }
+
+    // Satu jeda di tengah scan dulu membuat hanya ujung kodenya yang terbaca.
+    void scanTersendat()
+    {
+        QFETCH(int, pause);
+        Till till;
+        const auto code = till.barcode("minyak");
+        // Toko ini juga punya kode pendek sendiri, sama dengan ujung barcode minyak.
+        const auto kerupuk = till.shop.item("kerupuk");
+        auto units = kerupuk.units;
+        units[0].barcode = code.last(4);
+        QVERIFY(till.shop.context->catalog().saveItem({kerupuk.id, kerupuk.name, kerupuk.categoryId, kerupuk.kind, kerupuk.lowQty, units},
+                                                      {till.shop.owner().id}).ok());
+        const auto scan = [&] {
+            till.now += 500;
+            for (int i = 0; i < code.size(); ++i)
+                till.press(code[i].unicode(), code[i], i == pause ? 47 : 12);
+            till.press(Qt::Key_Return, u"\r"_s, 12);
+        };
+        scan();
+        QCOMPARE(till.lines().size(), 1);
+        QCOMPARE(till.lines().first().itemId, till.shop.id("minyak"));
+        QCOMPARE(till.search->text(), QString());
+        QCOMPARE(till.shop.beeps, QList<Beep>{Beep::Ok});
+
+        // Di layar bayar tidak ada yang terisi dan tidak ada yang tersimpan.
+        till.shortcut(Qt::Key_F12);
+        scan();
+        QCOMPARE(till.get<MoneyEdit>("pay.received")->text(), QString());
+        QCOMPARE(till.sales(), 0);
+    }
+
     void ketikNamaBarang_saatMembayar_tidakMenyelesaikan()
     {
         for (const auto method : {Qt::Key_1, Qt::Key_2, Qt::Key_3}) {

@@ -64,7 +64,7 @@ private slots:
         auto db = Database::open(dir.filePath(u"a.db"_s));
         QVERIFY2(db.ok(), db.ok() ? "" : qPrintable(db.error().detail));
         QCOMPARE(pragma(*db.value(), u"application_id"_s), 0x4B535431);
-        QCOMPARE(pragma(*db.value(), u"user_version"_s), 1);
+        QCOMPARE(pragma(*db.value(), u"user_version"_s), 2);
         QCOMPARE(pragmaText(*db.value(), u"journal_mode"_s), u"wal"_s);
         QCOMPARE(pragma(*db.value(), u"synchronous"_s), 2);
         QCOMPARE(pragma(*db.value(), u"foreign_keys"_s), 1);
@@ -311,20 +311,20 @@ private slots:
         QVERIFY(shop.exec(u"INSERT INTO settings(key, value) VALUES ('a', '1')"_s));
         shop.closeDb();
         auto migrations = builtinMigrations();
-        migrations << Migration{2, u"CREATE TABLE baru(x INTEGER);\nINSERT INTO baru VALUES (7);"_s};
+        migrations << Migration{3, u"CREATE TABLE baru(x INTEGER);\nINSERT INTO baru VALUES (7);"_s};
         int calls = 0;
         const auto before = [&](const QString &path, int from) -> Result<void> {
             ++calls;
             [&] {
                 QCOMPARE(path, shop.path());
-                QCOMPARE(from, 1);
+                QCOMPARE(from, 2);
             }();
             return {};
         };
         {
             auto db = Database::open(shop.path(), before, migrations);
             QVERIFY(db.ok());
-            QCOMPARE(pragma(*db.value(), u"user_version"_s), 2);
+            QCOMPARE(pragma(*db.value(), u"user_version"_s), 3);
             Query q(*db.value(), u"SELECT x FROM baru"_s);
             QVERIFY(q.next());
             QCOMPARE(q.i64(0), 7);
@@ -349,13 +349,13 @@ private slots:
         TestShop shop;
         shop.closeDb();
         auto migrations = builtinMigrations();
-        migrations << Migration{2, u"CREATE TABLE baru(x INTEGER);"_s};
+        migrations << Migration{3, u"CREATE TABLE baru(x INTEGER);"_s};
         auto db = Database::open(
             shop.path(), [](const QString &, int) -> Result<void> { return ErrorCode::BackupFailed; }, migrations);
         QVERIFY(!db.ok());
         QCOMPARE(db.error().code, ErrorCode::BackupFailed);
         shop.reopenDb();
-        QCOMPARE(pragma(*shop.db, u"user_version"_s), 1);
+        QCOMPARE(pragma(*shop.db, u"user_version"_s), 2);
     }
 
     void migrasiGagal_tetapVersiLama()
@@ -363,11 +363,11 @@ private slots:
         TestShop shop;
         shop.closeDb();
         auto migrations = builtinMigrations();
-        migrations << Migration{2, u"CREATE TABLE baru(x INTEGER);\nCREATE TABEL salah(x);"_s};
+        migrations << Migration{3, u"CREATE TABLE baru(x INTEGER);\nCREATE TABEL salah(x);"_s};
         auto db = Database::open(shop.path(), {}, migrations);
         QVERIFY(!db.ok());
         shop.reopenDb();
-        QCOMPARE(pragma(*shop.db, u"user_version"_s), 1);
+        QCOMPARE(pragma(*shop.db, u"user_version"_s), 2);
         QCOMPARE(shop.number(u"SELECT count(*) FROM sqlite_master WHERE name = 'baru'"_s), 0);
     }
 

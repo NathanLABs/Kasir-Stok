@@ -145,7 +145,7 @@ private slots:
 
         const auto info = shop.backup.inspect(made.value().path);
         QVERIFY(info.ok());
-        QCOMPARE(info.value().schemaVersion, 1);
+        QCOMPARE(info.value().schemaVersion, 2);
         QCOMPARE(info.value().itemCount, 24);
         QCOMPARE(info.value().madeAt, shop.clock.now());
         QCOMPARE(info.value().lastSale, std::optional(shop.clock.now()));
@@ -909,16 +909,16 @@ private slots:
         shop.seedMockItems();
         shop.closeDb();
         auto migrations = builtinMigrations();
-        migrations << Migration{2, u"CREATE TABLE baru(x INTEGER);"_s};
+        migrations << Migration{3, u"CREATE TABLE baru(x INTEGER);"_s};
         const auto before = [&](const QString &path, int from) -> Result<void> {
             const auto saved = shop.backup.backupBeforeUpgrade(path, from);
             return saved.ok() ? Result<void>() : saved.error();
         };
         QVERIFY(Database::open(shop.path(), before, migrations).ok());
-        const auto saved = shop.folder() + u"/sebelum-pembaruan_v1_2026-12-23.db"_s;
+        const auto saved = shop.folder() + u"/sebelum-pembaruan_v2_2026-12-23.db"_s;
         const auto info = shop.backup.inspect(saved);
         QVERIFY(info.ok());
-        QCOMPARE(info.value().schemaVersion, 1);
+        QCOMPARE(info.value().schemaVersion, 2);
     }
 
     void databaseRusak_ditawarkanCadangan()

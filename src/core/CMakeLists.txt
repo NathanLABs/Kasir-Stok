@@ -20,7 +20,7 @@ add_library(kscore STATIC
   volumes.h volumes.cpp
   backup.h backup.cpp
 )
-qt_add_resources(kscore kscore_schema PREFIX /kscore FILES schema_v1.sql)
+qt_add_resources(kscore kscore_schema PREFIX /kscore FILES schema_v1.sql schema_v2.sql)
 target_include_directories(kscore PUBLIC "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(kscore PUBLIC Qt6::Core Qt6::Sql PRIVATE bcrypt)
 target_compile_options(kscore PRIVATE /WX)

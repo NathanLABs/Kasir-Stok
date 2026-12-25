@@ -108,10 +108,14 @@ std::optional<qint64> number(const QVariant &value)
 
 QList<Migration> builtinMigrations()
 {
-    QFile file(u":/kscore/schema_v1.sql"_s);
-    if (!file.open(QIODevice::ReadOnly))
-        qFatal("schema_v1.sql tidak ada di dalam program");
-    return {Migration{1, QString::fromUtf8(file.readAll())}};
+    QList<Migration> list;
+    for (const int version : {1, 2}) {
+        QFile file(u":/kscore/schema_v%1.sql"_s.arg(version));
+        if (!file.open(QIODevice::ReadOnly))
+            qFatal("schema_v%d.sql tidak ada di dalam program", version);
+        list << Migration{version, QString::fromUtf8(file.readAll())};
+    }
+    return list;
 }
 
 Database::Database(QString connection, QString path) : m_connection(std::move(connection)), m_path(std::move(path)) {}

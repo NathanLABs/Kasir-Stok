@@ -314,6 +314,7 @@ void CashierScreen::scan(const QString &code)
     if (paying()) {
         m_payment->scanRefused();
         return refuse(tr("Selesaikan pembayaran dulu sebelum scan barang lain."));
+    }
     // Angka pertama scannya sempat masuk ke kolom cari, jadi m_searchUsed sudah tidak bisa dipakai di sini.
     if (searchingUnknown() || m_search->edit()->text() == m_usedSearch)
         m_search->edit()->clear();
@@ -445,7 +446,7 @@ void CashierScreen::step(int line, int direction)
     if (next.lines[line].qty <= 0) {
         next.lines.removeAt(line);
         apply(next, -1);
-        ignoreSecondClick(); // tombolnya sekarang milik barang berikutnya
+        ignoreSecondClick(true); // tombolnya sekarang milik barang berikutnya
         m_search->edit()->setFocus();
     } else if (direction < 0) {
         apply(next, line);

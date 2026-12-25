@@ -4,6 +4,7 @@
 #include "app/ui/controls.h"
 #include "uisupport.h"
 
+#include <QElapsedTimer>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalSpy>
@@ -282,6 +283,24 @@ private slots:
     }
 
     // Kotak yang diklik bukan kotak pertama, dan Enter sesudahnya tidak boleh menambah kotak pertama.
+    // Pembelinya batal, dan kasir mengosongkan keranjang dengan terus mengklik tombol kurang di baris teratas.
+    void kurangDiklikTerus_keranjangnyaKosong()
+    {
+        const HumanClicks clicks;
+        Till till;
+        QVERIFY(QTest::qWaitForWindowActive(&till.screen));
+        for (const char *key : {"mi", "minyak", "kerupuk"})
+            QVERIFY(till.screen.addUnit(till.shop.id(key), till.shop.item(key).base().id));
+        const auto where = middleOf(till.button("cart.minus.0"));
+        QElapsedTimer steady;
+        steady.start();
+        while (!till.screen.cart().lines.isEmpty() && steady.elapsed() < 4000) {
+            clickAt(where);
+            QTest::qWait(180);
+        }
+        QCOMPARE(till.screen.cart().lines.size(), 0);
+    }
+
     void klikRak_enterTidakMenambahBarangLain()
     {
         Till till;

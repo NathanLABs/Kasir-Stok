@@ -18,10 +18,12 @@ class SecondClick : public QObject
 public:
     explicit SecondClick(QObject *parent) : QObject(parent) { qApp->installEventFilter(this); }
 
-    void arm()
+    void arm(bool briefly)
     {
-        if (m_working || recent())
-            m_replaced = true;
+        if (!m_working && !recent())
+            return;
+        m_replaced = true;
+        m_briefly = briefly;
     }
 
 protected:
@@ -69,12 +71,14 @@ private:
             target = top;
         const bool again = recent() && (where - m_where).manhattanLength() < 2 * QApplication::startDragDistance();
         if (again && (m_replaced || target != m_target)) {
-            m_since.start(); // selama masih diklik cepat, semuanya susulan
+            if (target != m_target || !m_briefly)
+                m_since.start(); // selama masih diklik cepat, semuanya susulan
             return false;
         }
         m_target = target;
         m_where = where;
         m_replaced = false;
+        m_briefly = false;
         m_working = true;
         m_since.start();
         return true;
@@ -104,6 +108,7 @@ private:
     QElapsedTimer m_since;
     bool m_working = false;  // akibat klik pertama belum selesai
     bool m_replaced = false; // artinya sudah berganti, walau bendanya sama
+    bool m_briefly = false;  // susulannya hanya selama satu jeda
     bool m_ignoring = false; // klik yang sedang ditekan diabaikan, begitu juga waktu dilepas
 };
 
@@ -122,9 +127,9 @@ void watchClicks()
     instance();
 }
 
-void ignoreSecondClick()
+void ignoreSecondClick(bool briefly)
 {
-    instance()->arm();
+    instance()->arm(briefly);
 }
 
 } // namespace ks

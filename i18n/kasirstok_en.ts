@@ -87,6 +87,29 @@
         </message>
     </context>
     <context>
+        <name>CustomerDialog</name>
+        <message>
+            <source>Ubah pelanggan</source>
+            <translation>Edit customer</translation>
+        </message>
+        <message>
+            <source>Pelanggan baru</source>
+            <translation>New customer</translation>
+        </message>
+        <message>
+            <source>Nama</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Nomor telepon (boleh kosong)</source>
+            <translation>Phone number (optional)</translation>
+        </message>
+        <message>
+            <source>Simpan</source>
+            <translation>Save</translation>
+        </message>
+    </context>
+    <context>
         <name>DateDialog</name>
         <message>
             <source>Pilih tanggal</source>
@@ -422,6 +445,45 @@
         </message>
     </context>
     <context>
+        <name>Money</name>
+        <message>
+            <source>Tunai</source>
+            <translation>Cash</translation>
+        </message>
+        <message>
+            <source>QRIS</source>
+            <translation>QRIS</translation>
+        </message>
+        <message>
+            <source>Transfer</source>
+            <translation>Transfer</translation>
+        </message>
+        <message>
+            <source>Kasbon</source>
+            <translation>Credit</translation>
+        </message>
+        <message>
+            <source>Kasbon %1 berkurang %2.</source>
+            <translation>What %1 owes goes down by %2.</translation>
+        </message>
+        <message>
+            <source>Kembalikan uang tunai %1 ke pembeli.</source>
+            <translation>Give %1 in cash back to the customer.</translation>
+        </message>
+        <message>
+            <source>Kembalikan %1 ke pembeli lewat transfer.</source>
+            <translation>Return %1 to the customer by transfer.</translation>
+        </message>
+        <message>
+            <source>Tidak ada uang yang perlu dikembalikan.</source>
+            <translation>No money needs to be returned.</translation>
+        </message>
+        <message>
+            <source>Kasbon %1 pernah dikoreksi tanpa pembayaran, jadi tidak ikut dikembalikan.</source>
+            <translation>%1 of the credit was corrected without a payment, so it isn't returned.</translation>
+        </message>
+    </context>
+    <context>
         <name>OwnerPinDialog</name>
         <message>
             <source>PIN Pemilik</source>
@@ -548,6 +610,57 @@
         </message>
     </context>
     <context>
+        <name>PickDialog</name>
+        <message>
+            <source>Pilih pelanggan</source>
+            <translation>Choose customer</translation>
+        </message>
+        <message>
+            <source>Cari nama atau nomor telepon</source>
+            <translation>Search by name or phone number</translation>
+        </message>
+        <message>
+            <source>Daftar pelanggan</source>
+            <translation>Customer list</translation>
+        </message>
+        <message>
+            <source>Nama</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Sisa kasbon</source>
+            <translation>Balance owed</translation>
+        </message>
+        <message>
+            <source>Pilih</source>
+            <translation>Choose</translation>
+        </message>
+        <message>
+            <source>Pelanggan baru</source>
+            <translation>New customer</translation>
+        </message>
+        <message>
+            <source>Lunas</source>
+            <translation>Paid</translation>
+        </message>
+        <message>
+            <source>Belum ada pelanggan</source>
+            <translation>No customers yet</translation>
+        </message>
+        <message>
+            <source>Tambahkan pelanggan yang boleh kasbon.</source>
+            <translation>Add the customers who may buy on credit.</translation>
+        </message>
+        <message>
+            <source>Pelanggan tidak ditemukan</source>
+            <translation>Customer not found</translation>
+        </message>
+        <message>
+            <source>Tekan Enter untuk menambah %1.</source>
+            <translation>Press Enter to add %1.</translation>
+        </message>
+    </context>
+    <context>
         <name>QuantityDialog</name>
         <message>
             <source>Ubah banyaknya</source>
@@ -635,6 +748,14 @@
         <message>
             <source>Transfer</source>
             <translation>Transfer</translation>
+        </message>
+        <message>
+            <source>Dibayar</source>
+            <translation>Paid</translation>
+        </message>
+        <message>
+            <source>Kasbon %1</source>
+            <translation>Credit for %1</translation>
         </message>
     </context>
     <context>
@@ -875,10 +996,6 @@
                 <numerusform>Stock for %n item comes back and %1 no longer counts in reports. The record of the sale stays.</numerusform>
                 <numerusform>Stock for %n items comes back and %1 no longer counts in reports. The record of the sale stays.</numerusform>
             </translation>
-        </message>
-        <message>
-            <source>Kembalikan uang tunai %1 ke pembeli.</source>
-            <translation>Give %1 in cash back to the customer.</translation>
         </message>
         <message>
             <source>Tunai</source>
@@ -1148,7 +1265,7 @@
         </message>
         <message>
             <source>Tambah %1</source>
-            <translation>More %1</translation>
+            <translation>Add %1</translation>
         </message>
     </context>
     <context>
@@ -1352,20 +1469,12 @@
             <translation>Pick a date</translation>
         </message>
         <message>
-            <source>Tunai</source>
-            <translation>Cash</translation>
-        </message>
-        <message>
-            <source>QRIS</source>
-            <translation>QRIS</translation>
-        </message>
-        <message>
-            <source>Transfer</source>
-            <translation>Transfer</translation>
-        </message>
-        <message>
             <source>Batal</source>
             <translation>Voided</translation>
+        </message>
+        <message>
+            <source>Kasbon</source>
+            <translation>Credit</translation>
         </message>
         <message>
             <source>Lunas</source>
@@ -1929,6 +2038,10 @@
             <translation>Transfer</translation>
         </message>
         <message>
+            <source>Kasbon</source>
+            <translation>Credit</translation>
+        </message>
+        <message>
             <source>Uang diterima</source>
             <translation>Cash received</translation>
         </message>
@@ -1943,6 +2056,10 @@
         <message>
             <source>Pemilik mengisi gambarnya sekali lewat Pengaturan. Setelah itu QRIS toko tampil di sini.</source>
             <translation>The owner adds the picture once in Settings. After that, the shop's QRIS appears here.</translation>
+        </message>
+        <message>
+            <source>Dibayar sekarang</source>
+            <translation>Paid now</translation>
         </message>
         <message>
             <source>Transaksi baru</source>
@@ -1973,6 +2090,34 @@
             <translation>Check the amount</translation>
         </message>
         <message>
+            <source>Pelanggan belum dipilih</source>
+            <translation>No customer chosen</translation>
+        </message>
+        <message>
+            <source>Kasbon dicatat atas namanya.</source>
+            <translation>Credit is recorded per customer.</translation>
+        </message>
+        <message>
+            <source>Sisa kasbon sekarang %1</source>
+            <translation>Owes %1 now</translation>
+        </message>
+        <message>
+            <source>Belum punya kasbon</source>
+            <translation>Owes nothing yet</translation>
+        </message>
+        <message>
+            <source>Ganti</source>
+            <translation>Change</translation>
+        </message>
+        <message>
+            <source>Pilih pelanggan</source>
+            <translation>Choose customer</translation>
+        </message>
+        <message>
+            <source>Masuk kasbon</source>
+            <translation>On credit</translation>
+        </message>
+        <message>
             <source>Uang sudah masuk</source>
             <translation>Money received</translation>
         </message>
@@ -1983,6 +2128,10 @@
         <message>
             <source>Terima uang</source>
             <translation>Take cash</translation>
+        </message>
+        <message>
+            <source>Catat kasbon</source>
+            <translation>Record credit</translation>
         </message>
         <message>
             <source>Jam komputer mundur</source>
@@ -2003,6 +2152,10 @@
         <message>
             <source>Transaksi %1 tersimpan</source>
             <translation>Sale %1 saved</translation>
+        </message>
+        <message>
+            <source>Kasbon %1</source>
+            <translation>Credit for %1</translation>
         </message>
         <message>
             <source>QRIS %1 diterima</source>

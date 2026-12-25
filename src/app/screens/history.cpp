@@ -213,14 +213,17 @@ void HistoryScreen::fill()
     const auto text = m_search->edit()->text().simplified();
     QList<TableRow> rows;
     for (const auto &sale : m_context.sales().list(day, text)) {
-        const auto method = sale.method == PayMethod::Cash ? tr("Tunai") : sale.method == PayMethod::Qris ? tr("QRIS") : tr("Transfer");
-        const auto status = sale.voided ? TableCell{tr("Batal"), TableCell::Look::Badge, theme::color(Token::Red), theme::color(Token::White)}
-                                        : TableCell{tr("Lunas"), TableCell::Look::Badge, theme::color(Token::Good), theme::color(Token::GoodText)};
+        const auto badge = [](const QString &text, Token back, Token front) {
+            return TableCell{text, TableCell::Look::Badge, theme::color(back), theme::color(front)};
+        };
+        const auto status = sale.voided ? badge(tr("Batal"), Token::Red, Token::White)
+            : sale.method == PayMethod::Debt ? badge(tr("Kasbon"), Token::Warn, Token::Ink)
+                                             : badge(tr("Lunas"), Token::Good, Token::GoodText);
         rows << TableRow{sale.id,
                          {{uiTime(sale.at)},
                           {receiptNumber(sale.number), TableCell::Look::Strong},
                           {sale.items},
-                          {method},
+                          {payMethodText(sale.method)},
                           {formatRupiah(sale.total), sale.voided ? TableCell::Look::Struck : TableCell::Look::Strong},
                           status}};
     }

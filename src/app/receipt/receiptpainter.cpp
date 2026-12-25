@@ -126,6 +126,11 @@ ReceiptPainter::ReceiptPainter(const Receipt &r, int paperMm)
     case PayMethod::Transfer:
         pair(ReceiptText::tr("Transfer"), formatRupiah(r.total));
         break;
+    case PayMethod::Debt:
+        if (r.tendered > 0)
+            pair(ReceiptText::tr("Dibayar"), formatRupiah(r.tendered));
+        pair(ReceiptText::tr("Kasbon %1").arg(r.customer), formatRupiah(r.debt));
+        break;
     }
     if (!r.shop.footer.simplified().isEmpty()) {
         rule();

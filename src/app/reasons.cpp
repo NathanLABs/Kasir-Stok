@@ -16,6 +16,11 @@ struct MoveText
     Q_DECLARE_TR_FUNCTIONS(StockMove)
 };
 
+struct MoneyText
+{
+    Q_DECLARE_TR_FUNCTIONS(Money)
+};
+
 } // namespace
 
 QString voidReasonText(VoidReason reason)
@@ -69,6 +74,37 @@ QString moveReasonText(const StockMove &move)
     }
     const auto reason = move.reason.value_or(CorrectionReason::Other);
     return MoveText::tr("Koreksi: %1").arg(reason == CorrectionReason::Other && !move.note.isEmpty() ? move.note : correctionReasonText(reason));
+}
+
+QString payMethodText(PayMethod method)
+{
+    switch (method) {
+    case PayMethod::Cash:
+        return MoneyText::tr("Tunai");
+    case PayMethod::Qris:
+        return MoneyText::tr("QRIS");
+    case PayMethod::Transfer:
+        return MoneyText::tr("Transfer");
+    case PayMethod::Debt:
+        return MoneyText::tr("Kasbon");
+    }
+    return {};
+}
+
+QString refundText(const Refund &refund, const QString &customer)
+{
+    QStringList sentences;
+    if (refund.debt > 0)
+        sentences << MoneyText::tr("Kasbon %1 berkurang %2.").arg(customer, formatRupiah(refund.debt, true));
+    if (refund.cash > 0)
+        sentences << MoneyText::tr("Kembalikan uang tunai %1 ke pembeli.").arg(formatRupiah(refund.cash, true));
+    else if (refund.transfer > 0)
+        sentences << MoneyText::tr("Kembalikan %1 ke pembeli lewat transfer.").arg(formatRupiah(refund.transfer, true));
+    else
+        sentences << MoneyText::tr("Tidak ada uang yang perlu dikembalikan.");
+    if (refund.forgiven > 0)
+        sentences << MoneyText::tr("Kasbon %1 pernah dikoreksi tanpa pembayaran, jadi tidak ikut dikembalikan.").arg(formatRupiah(refund.forgiven, true));
+    return sentences.join(QLatin1Char(' '));
 }
 
 } // namespace ks

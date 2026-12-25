@@ -10,4 +10,8 @@ QString voidReasonText(VoidReason reason);
 QString correctionReasonText(CorrectionReason reason);
 QString moveReasonText(const StockMove &move); // "Struk 0047", "Barang masuk", atau "Koreksi: Rusak"
 
+QString payMethodText(PayMethod method);
+// Apa yang harus dilakukan dengan uangnya waktu barang kembali. customer hanya untuk penjualan kasbon.
+QString refundText(const Refund &refund, const QString &customer);
+
 } // namespace ks

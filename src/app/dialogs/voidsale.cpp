@@ -23,9 +23,9 @@ public:
         const auto total = formatRupiah(receipt.total, true);
         addText(tr("Stok %n barang kembali dan %1 tidak dihitung di laporan. Catatan transaksinya tetap ada.", nullptr, int(receipt.lines.size()))
                     .arg(total));
-        const bool cash = receipt.method == PayMethod::Cash;
-        if (cash)
-            addText(tr("Kembalikan uang tunai %1 ke pembeli.").arg(total));
+        const bool cash = receipt.method == PayMethod::Cash || receipt.method == PayMethod::Debt;
+        if (const auto back = context.sales().voidPreview(receipt.saleId, PayMethod::Cash); cash && back.ok())
+            addText(refundText(back.value(), receipt.customer));
         m_refund->setObjectName(u"void.refund"_s);
         m_refund->setOptions({tr("Tunai"), tr("Transfer")});
         m_refund->setCurrent(0);
@@ -70,7 +70,7 @@ protected:
                 return refuse(errorText(owner.error()), m_pin);
             approvedBy = owner.value().id;
         }
-        const auto refund = m_receipt.method != PayMethod::Cash && m_refund->current() == 1 ? PayMethod::Transfer : PayMethod::Cash;
+        const auto refund = m_receipt.method != PayMethod::Cash && m_receipt.method != PayMethod::Debt && m_refund->current() == 1 ? PayMethod::Transfer : PayMethod::Cash;
         const auto done = m_context.sales().voidSale(m_receipt.saleId, reason(), m_note->text(), refund, m_context.actor(approvedBy));
         if (!done.ok())
             return refuse(errorText(done.error()), m_reason);

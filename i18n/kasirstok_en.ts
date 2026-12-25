@@ -267,6 +267,26 @@
             <translation>Cash sales are refunded in cash.</translation>
         </message>
         <message>
+            <source>Jumlah uangnya belum diisi.</source>
+            <translation>Enter the amount.</translation>
+        </message>
+        <message>
+            <source>Jumlah paling besar 999.999.999.</source>
+            <translation>The highest amount is 999.999.999.</translation>
+        </message>
+        <message>
+            <source>Kasir belum dibuka. Isi modal awalnya dulu.</source>
+            <translation>The register isn't open yet. Enter the opening cash first.</translation>
+        </message>
+        <message>
+            <source>Kasir masih terbuka. Tutup dulu yang sebelumnya.</source>
+            <translation>The register is still open. Close the previous one first.</translation>
+        </message>
+        <message>
+            <source>Ada uang masuk atau keluar sejak dihitung. Hitung lagi.</source>
+            <translation>Cash came in or went out since you counted. Count again.</translation>
+        </message>
+        <message>
             <source>Cadangan gagal dibuat di %1.</source>
             <translation>The backup to %1 failed.</translation>
         </message>

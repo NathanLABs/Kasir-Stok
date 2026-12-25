@@ -17,6 +17,8 @@ add_library(kscore STATIC
   stock.h stock.cpp
   sales.h sales.cpp
   drafts.h drafts.cpp
+  paymethod.h
+  shifts.h shifts.cpp
   volumes.h volumes.cpp
   backup.h backup.cpp
 )

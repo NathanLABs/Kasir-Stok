@@ -3,14 +3,13 @@
 #include "core/actor.h"
 #include "core/clock.h"
 #include "core/database.h"
+#include "core/paymethod.h"
 #include "core/quantity.h"
 #include "core/settings.h"
 
 namespace ks {
 
 class AuthService;
-
-enum class PayMethod { Cash = 0, Qris = 1, Transfer = 2, Debt = 3 }; // Kasbon baru ada di versi 0.2
 
 struct CartLine
 {

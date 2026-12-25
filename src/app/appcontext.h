@@ -7,6 +7,7 @@
 #include "core/drafts.h"
 #include "core/sales.h"
 #include "core/settings.h"
+#include "core/shifts.h"
 #include "core/stock.h"
 
 namespace ks {
@@ -58,6 +59,7 @@ public:
     StockService &stock() { return *m_stock; }
     SaleService &sales() { return *m_sales; }
     DraftService &drafts() { return *m_drafts; }
+    ShiftService &shifts() { return *m_shifts; }
     BackupService &backup() { return *m_backup; }
     ReceiptPrinter &printer() { return m_printer; }
     BackupScheduler &scheduler() { return *m_scheduler; }
@@ -83,6 +85,7 @@ private:
     std::unique_ptr<StockService> m_stock;
     std::unique_ptr<SaleService> m_sales;
     std::unique_ptr<DraftService> m_drafts;
+    std::unique_ptr<ShiftService> m_shifts;
     ReceiptPrinter m_printer;
     std::unique_ptr<BackupScheduler> m_scheduler; // selesai lebih dulu dari yang lain
 };

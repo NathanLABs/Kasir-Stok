@@ -128,6 +128,7 @@ qint64 Shop::addItem(const QString &name, Rupiah price, const QString &barcode, 
 
 void Shop::closeDb()
 {
+    returns.reset();
     customers.reset();
     shifts.reset();
     drafts.reset();
@@ -151,6 +152,7 @@ void Shop::reopenDb()
     drafts = std::make_unique<DraftService>(*db, clock);
     shifts = std::make_unique<ShiftService>(*db, clock);
     customers = std::make_unique<CustomerService>(*db, clock, *auth);
+    returns = std::make_unique<ReturnService>(*db, clock, *auth);
 }
 
 namespace {
@@ -344,6 +346,20 @@ QString Shop::verifyAll() const
         {QStringLiteral("kasbon transaksi batal belum dikembalikan"),
          QStringLiteral("SELECT count(*) FROM voids v WHERE (SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE sale_id = v.sale_id"
                         " AND kind IN (0, 2)) <> 0")},
+        {QStringLiteral("retur melebihi yang dijual, atau yang kembali seluruhnya tidak tepat"),
+         QStringLiteral("SELECT count(*) FROM (SELECT l.base_qty AS q, l.amount - l.discount_share AS a, l.cost AS c, sum(r.base_qty) AS rq,"
+                        " sum(r.amount) AS ra, sum(r.cost) AS rc FROM return_lines r JOIN sale_lines l ON l.id = r.sale_line_id GROUP BY l.id)"
+                        " WHERE rq > q OR ra > a OR rc > c OR (rq = q AND (ra <> a OR rc <> c))")},
+        {QStringLiteral("uang retur berbeda dari barisnya, lacinya, atau kasbonnya"),
+         QStringLiteral("SELECT count(*) FROM returns t WHERE t.total <> (SELECT sum(amount) FROM return_lines WHERE return_id = t.id)"
+                        " OR t.to_cash <> -(SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE return_id = t.id AND kind = 5)"
+                        " OR t.to_debt <> -(SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE return_id = t.id AND kind IN (3, 4))")},
+        {QStringLiteral("stok retur berbeda dari barisnya"),
+         QStringLiteral("SELECT count(*) FROM (SELECT DISTINCT sale_id AS id FROM returns) s WHERE"
+                        " (SELECT sum(r.base_qty) || '/' || sum(r.cost) FROM return_lines r JOIN returns t ON t.id = r.return_id WHERE t.sale_id = s.id)"
+                        " <> (SELECT sum(qty) || '/' || sum(value) FROM stock_moves WHERE sale_id = s.id AND kind = 3)")},
+        {QStringLiteral("transaksi batal punya retur"),
+         QStringLiteral("SELECT count(*) FROM returns WHERE sale_id IN (SELECT sale_id FROM voids)")},
         {QStringLiteral("cicilan tunai berbeda dari yang masuk laci"),
          QStringLiteral("SELECT count(*) FROM customers c WHERE"
                         " -(SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE customer_id = c.id AND kind = 1 AND method = 0)"

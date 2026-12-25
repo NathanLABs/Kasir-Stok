@@ -1,0 +1,337 @@
+// Retur sebagian: uang, modal, stok, kasbon, dan laci kembali sebesar yang seharusnya.
+#include "support.h"
+
+#include <QTest>
+
+using namespace ks;
+using namespace Qt::StringLiterals;
+
+namespace {
+
+ErrorCode codeOf(const auto &result)
+{
+    return result.ok() ? ErrorCode::Count : result.error().code; // Count: berhasil
+}
+
+struct Counter : CreditShop
+{
+    qint64 line(qint64 saleId, const char *key) const
+    {
+        return number(u"SELECT id FROM sale_lines WHERE sale_id = %1 AND item_id = %2"_s.arg(saleId).arg(id(key)));
+    }
+    ReturnInput input(qint64 saleId, std::initializer_list<std::pair<const char *, Milli>> lines, ReturnReason reason = ReturnReason::WrongItem,
+                      PayMethod refund = PayMethod::Cash) const
+    {
+        ReturnInput in{saleId, {}, reason, {}, refund};
+        for (const auto &[key, qty] : lines)
+            in.lines << ReturnLine{line(saleId, key), qty};
+        return in;
+    }
+    // Simpan dan kembalikan rinciannya, yang harus sama dengan pratinjaunya.
+    Refund give(const ReturnInput &in)
+    {
+        const auto preview = returns->preview(in);
+        const auto saved = returns->save(in, approvedByOwner());
+        if (!preview.ok() || !saved.ok())
+            qFatal("Retur contoh gagal: %s", saved.ok() ? "pratinjau" : qPrintable(errorText(saved.error()) + saved.error().detail));
+        if (preview.value() != saved.value())
+            qFatal("Pratinjau retur berbeda dari yang disimpan");
+        return saved.value();
+    }
+    qint64 rows(const QString &table) const { return number(u"SELECT count(*) FROM "_s + table); }
+};
+
+} // namespace
+
+class TstReturns : public QObject
+{
+    Q_OBJECT
+private slots:
+    void bertahap_jumlahnyaTepat()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.mockCart(), PayMethod::Cash, 150'000).saleId; // baris mi 17.500 - 276, modal 14.750
+        QCOMPARE(shop.state("mi").qty, 91'000);
+        QCOMPARE(shop.give(shop.input(sale, {{"mi", 2000}})), (Refund{0, 0, 6890, 0}));
+        QCOMPARE(shop.give(shop.input(sale, {{"mi", 1000}})), (Refund{0, 0, 3444, 0}));
+        QCOMPARE(shop.give(shop.input(sale, {{"mi", 2000}})), (Refund{0, 0, 6890, 0}));
+        QCOMPARE(shop.number(u"SELECT sum(amount) FROM return_lines"_s), 17'224);
+        QCOMPARE(shop.number(u"SELECT sum(cost) FROM return_lines"_s), 14'750);
+        QCOMPARE(shop.state("mi").qty, 96'000);
+        QCOMPARE(shop.shifts->totals(shop.shiftId).refunds, 17'224);
+        QCOMPARE(shop.verifyAll(), QString());
+        QCOMPARE(codeOf(shop.returns->save(shop.input(sale, {{"mi", 1000}}), shop.owner())), ErrorCode::ReturnTooMuch);
+    }
+
+    void timbangan()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.mockCart(), PayMethod::Cash, 150'000).saleId;
+        QCOMPARE(shop.give(shop.input(sale, {{"telur", 200}})).total(), 5906);
+        QCOMPARE(shop.number(u"SELECT cost FROM return_lines"_s), 5420);
+        QCOMPARE(shop.give(shop.input(sale, {{"telur", 300}})).total(), 14'764 - 5906);
+        QCOMPARE(shop.state("telur").qty, 12'500);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void semuaBarang_samaDenganTotal()
+    {
+        Counter shop;
+        const auto before = shop.allStates();
+        const auto sale = shop.sell(shop.mockCart(), PayMethod::Qris).saleId;
+        const auto refund = shop.give(shop.input(sale, {{"mi", 5000}, {"telur", 500}, {"beras", 2000}, {"minyak", 1000}, {"gula", 1000}, {"kopi", 1000}, {"teh", 2000}},
+                                                 ReturnReason::ChangedMind, PayMethod::Transfer));
+        QCOMPARE(refund, (Refund{0, 0, 0, 125'000}));
+        QCOMPARE(shop.allStates(), before);
+        QCOMPARE(shop.rows(u"cash_moves"_s), 0);
+        QCOMPARE(shop.sales->list(u"2026-12-23"_s).first().returned, 125'000);
+        for (const auto &line : shop.returns->lines(sale))
+            QCOMPARE(line.returnedQty, line.baseQty);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void dus_dikembalikanPerPcs()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.cart({{"mi/dus", 1000}})).saleId; // 40 pcs, 128.000
+        const auto lines = shop.returns->lines(sale);
+        QCOMPARE(lines.size(), 1);
+        QCOMPARE(lines.first().itemName, u"Mi goreng instan"_s);
+        QCOMPARE(lines.first().soldAs, u"1 dus"_s);
+        QCOMPARE(lines.first().baseUnit, u"pcs"_s);
+        QCOMPARE(lines.first().baseQty, 40'000);
+        QCOMPARE(lines.first().net, 128'000);
+        QCOMPARE(shop.give(shop.input(sale, {{"mi", 5000}})).total(), 16'000);
+        QCOMPARE(shop.number(u"SELECT cost FROM return_lines"_s), 14'750);
+        QCOMPARE(shop.returns->lines(sale).first().returnedQty, 5000);
+        QCOMPARE(shop.returns->lines(sale).first().returnedAmount, 16'000);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void terlaluBanyak()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.mockCart(), PayMethod::Cash, 150'000).saleId;
+        const auto six = shop.returns->save(shop.input(sale, {{"mi", 6000}}), shop.owner());
+        QCOMPARE(codeOf(six), ErrorCode::ReturnTooMuch);
+        QCOMPARE(six.error().args, (QStringList{u"Mi goreng instan"_s, u"5 pcs"_s}));
+        shop.give(shop.input(sale, {{"mi", 2000}}));
+        QCOMPARE(shop.returns->preview(shop.input(sale, {{"mi", 4000}})).error().args, (QStringList{u"Mi goreng instan"_s, u"3 pcs"_s}));
+        // Baris yang sama ditulis dua kali tetap dijumlahkan.
+        QCOMPARE(codeOf(shop.returns->save(shop.input(sale, {{"mi", 2000}, {"mi", 2000}}), shop.owner())), ErrorCode::ReturnTooMuch);
+        QCOMPARE(shop.rows(u"returns"_s), 1);
+    }
+
+    void isianSalah()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.mockCart(), PayMethod::Cash, 150'000).saleId;
+        const auto other = shop.sell(shop.cart({{"kopi", 1000}})).saleId;
+        const auto code = [&](const ReturnInput &in) { return codeOf(shop.returns->save(in, shop.owner())); };
+        QCOMPARE(code(shop.input(sale, {})), ErrorCode::NothingToReturn);
+        QCOMPARE(code(shop.input(sale, {{"mi", 0}, {"telur", 0}})), ErrorCode::NothingToReturn);
+        QCOMPARE(code(shop.input(sale, {{"mi", 500}})), ErrorCode::InvalidQty);
+        QCOMPARE(code(shop.input(sale, {{"mi", -1000}})), ErrorCode::InvalidQty);
+        QCOMPARE(code(ReturnInput{sale, {{shop.line(other, "kopi"), 1000}}, ReturnReason::WrongItem}), ErrorCode::SaveFailed);
+        QCOMPARE(code(ReturnInput{999, {{1, 1000}}, ReturnReason::WrongItem}), ErrorCode::SaveFailed);
+        QCOMPARE(code(shop.input(sale, {{"mi", 1000}}, ReturnReason::Other)), ErrorCode::NoteRequired);
+        auto noted = shop.input(sale, {{"mi", 1000}}, ReturnReason::Other);
+        noted.note = u" Bungkusnya  sobek "_s;
+        QCOMPARE(code(noted), ErrorCode::Count);
+        QCOMPARE(shop.sales->receipt(sale)->returns.first().note, u"Bungkusnya sobek"_s);
+        QCOMPARE(shop.rows(u"returns"_s), 1);
+    }
+
+    void rusak_langsungKeluarLagi()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.cart({{"mi", 5000}})).saleId;
+        const auto before = shop.state("mi");
+        QCOMPARE(shop.give(shop.input(sale, {{"mi", 2000}}, ReturnReason::Damaged)).cash, 7000);
+        QCOMPARE(shop.state("mi"), before); // modalnya belum berubah, jadi nilainya juga sama
+        const auto moves = shop.stock->history({shop.id("mi")});
+        QCOMPARE(moves[0].kind, MoveKind::Correction);
+        QCOMPARE(moves[0].qty, -2000);
+        QCOMPARE(moves[0].reason, std::optional(CorrectionReason::Damaged));
+        QCOMPARE(moves[0].approvedByName, u"Bu Siti"_s);
+        QCOMPARE(moves[1].kind, MoveKind::Return);
+        QCOMPARE(moves[1].qty, 2000);
+        QCOMPARE(moves[1].saleNumber, std::optional(1));
+        QCOMPARE(shop.verifyAll(), QString());
+
+        // Stoknya sudah habis dan modalnya sudah lain waktu barangnya kembali.
+        const auto last = shop.sell(shop.cart({{"mi", 91'000}})).saleId;
+        QVERIFY(shop.stock->receive(shop.id("mi"), shop.unit("mi"), 10'000, 50'000, shop.owner()).ok());
+        shop.give(shop.input(last, {{"mi", 1000}}, ReturnReason::Damaged));
+        QCOMPARE(shop.state("mi").qty, 10'000);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_dipotongDulu()
+    {
+        Counter shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000).saleId;
+        QCOMPARE(shop.give(shop.input(sale, {{"beras", 5000}})), (Refund{60'000, 0, 15'000, 0}));
+        QCOMPARE(debtOf(*shop.db, shop.ani), 0);
+        QCOMPARE(shop.verifyAll(), QString());
+        QCOMPARE(shop.give(shop.input(sale, {{"minyak", 1000}})), (Refund{0, 0, 22'000, 0}));
+        QCOMPARE(shop.shifts->totals(shop.shiftId).refunds, 37'000); // sebesar uang mukanya
+        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_sudahDicicil()
+    {
+        Counter shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000).saleId;
+        QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
+        QCOMPARE(shop.give(shop.input(sale, {{"beras", 5000}})), (Refund{35'000, 0, 40'000, 0}));
+        QCOMPARE(debtOf(*shop.db, shop.ani), 0);
+        QCOMPARE(shop.verifyAll(), QString());
+        QCOMPARE(shop.give(shop.input(sale, {{"minyak", 1000}})), (Refund{0, 0, 22'000, 0}));
+        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_punyaKasbonLain()
+    {
+        Counter shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000).saleId;
+        shop.sellOnCredit(shop.worth(40'000), shop.ani);
+        QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
+        QCOMPARE(shop.give(shop.input(sale, {{"beras", 5000}})), (Refund{60'000, 0, 15'000, 0})); // cicilannya untuk yang lain
+        QCOMPARE(debtOf(*shop.db, shop.ani), 15'000);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_pernahDiikhlaskan()
+    {
+        Counter shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000).saleId;
+        QVERIFY(shop.customers->correctDebt(shop.ani, 0, u"Diikhlaskan"_s, shop.owner()).ok());
+        QCOMPARE(shop.give(shop.input(sale, {{"beras", 5000}})), (Refund{0, 60'000, 15'000, 0}));
+        QCOMPARE(shop.give(shop.input(sale, {{"minyak", 1000}})), (Refund{0, 0, 22'000, 0}));
+        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0);
+        QCOMPARE(debtOf(*shop.db, shop.ani), 0);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void caraUangKembali()
+    {
+        Counter shop;
+        const auto cash = shop.sell(shop.cart({{"mi", 5000}})).saleId;
+        const auto qris = shop.sell(shop.cart({{"mi", 5000}}), PayMethod::Qris).saleId;
+        for (const auto sale : {cash, qris}) {
+            for (const auto method : {PayMethod::Qris, PayMethod::Debt})
+                QCOMPARE(codeOf(shop.returns->preview(shop.input(sale, {{"mi", 1000}}, ReturnReason::WrongItem, method))), ErrorCode::InvalidRefund);
+            QCOMPARE(shop.give(shop.input(sale, {{"mi", 1000}})), (Refund{0, 0, 3500, 0}));
+            QCOMPARE(shop.give(shop.input(sale, {{"mi", 1000}}, ReturnReason::WrongItem, PayMethod::Transfer)), (Refund{0, 0, 0, 3500}));
+        }
+        QCOMPARE(shop.shifts->totals(shop.shiftId).refunds, 7000);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void perluPemilik()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.cart({{"mi", 5000}})).saleId;
+        QCOMPARE(codeOf(shop.returns->save(shop.input(sale, {{"mi", 1000}}), shop.cashier())), ErrorCode::NeedsOwner);
+        shop.give(shop.input(sale, {{"mi", 1000}}));
+        QVERIFY(shop.returns->save(shop.input(sale, {{"mi", 1000}}), shop.owner()).ok());
+        const auto returns = shop.sales->receipt(sale)->returns;
+        QCOMPARE(returns[0].by, u"Rina"_s);
+        QCOMPARE(returns[0].allowedBy, u"Bu Siti"_s);
+        QCOMPARE(returns[1].by, u"Bu Siti"_s);
+        QCOMPARE(returns[1].allowedBy, u"Bu Siti"_s);
+    }
+
+    void batalDanRetur()
+    {
+        Counter shop;
+        const auto voided = shop.sell(shop.cart({{"mi", 5000}}));
+        shop.voidAll(voided);
+        QCOMPARE(codeOf(shop.returns->save(shop.input(voided.saleId, {{"mi", 1000}}), shop.owner())), ErrorCode::AlreadyVoided);
+        const auto sale = shop.sell(shop.cart({{"mi", 5000}})).saleId;
+        shop.give(shop.input(sale, {{"mi", 1000}}));
+        QCOMPARE(codeOf(shop.sales->voidSale(sale, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner())), ErrorCode::HasReturns);
+        QCOMPARE(codeOf(shop.sales->voidPreview(sale, PayMethod::Cash)), ErrorCode::HasReturns);
+        QCOMPARE(shop.rows(u"voids"_s), 1);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void besoknya()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.cart({{"mi", 5000}})).saleId;
+        QVERIFY(shop.shifts->close(17'500, 17'500, {}, shop.cashier()).ok());
+        shop.clock.t = at("2026-12-24T09:30:00");
+        const auto next = shop.shifts->open(100'000, shop.cashier()).value();
+        shop.give(shop.input(sale, {{"mi", 1000}}));
+        QCOMPARE(shop.number(u"SELECT count(*) FROM returns WHERE day = '2026-12-24'"_s), 1);
+        QCOMPARE(shop.shifts->totals(next).refunds, 3500);
+        QCOMPARE(shop.shifts->closed().first().expected, 17'500);
+        QCOMPARE(shop.sales->receipt(sale)->returns.first().at, at("2026-12-24T09:30:00"));
+        QCOMPARE(shop.sales->list(u"2026-12-23"_s).first().returned, 3500);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void barangSudahDiarsipkan()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.cart({{"mi", 5000}})).saleId;
+        QVERIFY(shop.catalog->setArchived(shop.id("mi"), true, shop.owner()).ok());
+        shop.give(shop.input(sale, {{"mi", 1000}}));
+        QCOMPARE(shop.state("mi").qty, 92'000);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void struk_memuatRetur()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.mockCart(), PayMethod::Cash, 150'000).saleId;
+        shop.clock.t = at("2026-12-23T14:20:00");
+        shop.give(shop.input(sale, {{"mi", 2000}, {"telur", 200}}));
+        const auto receipt = shop.sales->receipt(sale);
+        QCOMPARE(receipt->returns.size(), 1);
+        const auto &back = receipt->returns.first();
+        QCOMPARE(back.at, at("2026-12-23T14:20:00"));
+        QCOMPARE(back.total, 6890 + 5906);
+        QCOMPARE(back.reason, ReturnReason::WrongItem);
+        QCOMPARE(back.lines.size(), 2);
+        QCOMPARE(back.lines[0].name, u"Mi goreng instan"_s);
+        QCOMPARE(back.lines[0].unit, u"pcs"_s);
+        QCOMPARE(back.lines[0].qty, 2000);
+        QCOMPARE(back.lines[0].amount, 6890);
+        QCOMPARE(back.lines[1].unit, u"kg"_s);
+        QCOMPARE(shop.sales->list(u"2026-12-23"_s).first().returned, 12'796);
+        QVERIFY(shop.sales->receipt(shop.sell(shop.cart({{"mi", 1000}})).saleId)->returns.isEmpty());
+    }
+
+    void gagalDiTengah_semuaBatal_data()
+    {
+        QTest::addColumn<QString>("trigger");
+        QTest::newRow("laci") << u"CREATE TRIGGER uji BEFORE INSERT ON cash_moves BEGIN SELECT RAISE(ABORT, 'uji'); END"_s;
+        QTest::newRow("kasbon") << u"CREATE TRIGGER uji BEFORE INSERT ON debt_entries BEGIN SELECT RAISE(ABORT, 'uji'); END"_s;
+        QTest::newRow("baris") << u"CREATE TRIGGER uji BEFORE INSERT ON return_lines BEGIN SELECT RAISE(ABORT, 'uji'); END"_s;
+        QTest::newRow("stok") << u"CREATE TRIGGER uji BEFORE INSERT ON stock_moves BEGIN SELECT RAISE(ABORT, 'uji'); END"_s;
+    }
+
+    void gagalDiTengah_semuaBatal()
+    {
+        QFETCH(QString, trigger);
+        Counter shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000).saleId;
+        const auto before = shop.allStates();
+        QVERIFY(shop.exec(trigger));
+        QCOMPARE(codeOf(shop.returns->save(shop.input(sale, {{"beras", 5000}}), shop.owner())), ErrorCode::SaveFailed);
+        QCOMPARE(shop.rows(u"returns"_s), 0);
+        QCOMPARE(shop.allStates(), before);
+        QCOMPARE(debtOf(*shop.db, shop.ani), 60'000);
+        QVERIFY(shop.exec(u"DROP TRIGGER uji"_s));
+        shop.give(shop.input(sale, {{"beras", 5000}}));
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+};
+
+QTEST_GUILESS_MAIN(TstReturns)
+#include "tst_returns.moc"

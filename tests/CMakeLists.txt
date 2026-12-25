@@ -62,6 +62,7 @@ ks_add_test(tst_void)
 ks_add_test(tst_drafts)
 ks_add_test(tst_shifts)
 ks_add_test(tst_customers)
+ks_add_test(tst_returns)
 ks_add_test(tst_backup PARTS bagian:1/4 bagian:2/4 bagian:3/4 bagian:4/4)
 ks_add_test(tst_invariants PARTS tindakanAcak:20261223 tindakanAcak:1 tindakanAcak:2 tindakanAcak:3 tindakanAcak:4)
 

@@ -286,12 +286,14 @@ Result<qint64> CatalogService::saveItem(const ItemDraft &draft, const Actor &act
     }
 
     std::optional<Item> existing;
+    bool converted = false;
     if (draft.id) {
         existing = item(*draft.id);
         if (!existing)
             return ErrorCode::SaveFailed;
         const bool renamed = existing->base().name.compare(units.first().name, Qt::CaseInsensitive) != 0;
-        if (existing->hasHistory && (existing->kind != draft.kind || (draft.kind != SellKind::Count && renamed)))
+        converted = existing->kind != draft.kind || (draft.kind != SellKind::Count && renamed);
+        if (existing->hasHistory && converted)
             return ErrorCode::KindLocked;
         units.first().id = existing->base().id;
     }
@@ -311,6 +313,10 @@ Result<qint64> CatalogService::saveItem(const ItemDraft &draft, const Actor &act
         return {ErrorCode::SaveFailed, {}, saved.error()};
     if (!existing)
         id = saved.lastId();
+
+    // modal per kg gak berlaku buat gram
+    if (converted && !Query(m_db, u"UPDATE items SET last_unit_cost = 0, has_cost = 0 WHERE id = ?"_s, {id}).ok())
+        return ErrorCode::SaveFailed;
 
     if (existing) {
         for (const auto &old : existing->units) {

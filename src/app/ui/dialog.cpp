@@ -82,6 +82,11 @@ void Dialog::setTitle(const QString &title)
     setAccessibleName(title);
 }
 
+void Dialog::setContentWidth(int width)
+{
+    setFixedWidth(width + 2 * kShadow);
+}
+
 void Dialog::addText(const QString &text)
 {
     auto *label = makeLabel(text, nullptr, this);

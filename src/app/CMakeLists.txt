@@ -27,6 +27,7 @@ add_library(ksapp STATIC
   dialogs/pickdate.h dialogs/pickdate.cpp
   dialogs/quantity.h dialogs/quantity.cpp
   dialogs/restorebackup.h dialogs/restorebackup.cpp
+  dialogs/returnsale.h dialogs/returnsale.cpp
   dialogs/shortcuts.h dialogs/shortcuts.cpp
   dialogs/unsaved.h dialogs/unsaved.cpp
   dialogs/voidsale.h dialogs/voidsale.cpp

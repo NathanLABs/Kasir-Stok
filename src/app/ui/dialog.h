@@ -20,6 +20,7 @@ public:
     ~Dialog() override;
 
     void setTitle(const QString &title);
+    void setContentWidth(int width);
     void addText(const QString &text);
     void addWidget(QWidget *widget);
     void addLayout(QLayout *layout);

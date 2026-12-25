@@ -640,8 +640,11 @@ void reveal(QWidget *widget)
         return;
     QTimer::singleShot(0, area, [area, widget = QPointer(widget)] {
         QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest); // pesan yang baru muncul mendapat tempatnya dulu
-        if (widget && widget->isVisible())
-            area->ensureWidgetVisible(widget, 0, 12);
+        if (!widget || !widget->isVisible())
+            return;
+        // ensureWidgetVisible cuma ngejar kursornya
+        const QRect box(widget->mapTo(area->widget(), QPoint()), widget->size());
+        area->ensureVisible(box.center().x(), box.center().y(), 0, box.height() / 2 + 12);
     });
 }
 

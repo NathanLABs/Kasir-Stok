@@ -11,6 +11,11 @@ struct VoidText
     Q_DECLARE_TR_FUNCTIONS(VoidReason)
 };
 
+struct ReturnText
+{
+    Q_DECLARE_TR_FUNCTIONS(ReturnReason)
+};
+
 struct MoveText
 {
     Q_DECLARE_TR_FUNCTIONS(StockMove)
@@ -34,6 +39,21 @@ QString voidReasonText(VoidReason reason)
         return VoidText::tr("Salah cara bayar");
     case VoidReason::Other:
         return VoidText::tr("Alasan lain");
+    }
+    return {};
+}
+
+QString returnReasonText(ReturnReason reason)
+{
+    switch (reason) {
+    case ReturnReason::Damaged:
+        return ReturnText::tr("Rusak atau kedaluwarsa");
+    case ReturnReason::WrongItem:
+        return ReturnText::tr("Salah barang");
+    case ReturnReason::ChangedMind:
+        return ReturnText::tr("Pembeli berubah pikiran");
+    case ReturnReason::Other:
+        return ReturnText::tr("Alasan lain");
     }
     return {};
 }

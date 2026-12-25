@@ -345,6 +345,12 @@ void PaymentPanel::choose(PayMethod method)
     focusInput();
 }
 
+void PaymentPanel::scanRefused()
+{
+    m_stray = false;
+    m_typed.invalidate();
+}
+
 PayMethod PaymentPanel::method() const
 {
     return PayMethod(qMax(0, m_method->current()));

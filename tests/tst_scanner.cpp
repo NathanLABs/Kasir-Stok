@@ -180,7 +180,6 @@ private slots:
             till.scan(till.barcode("mi"));
             QCOMPARE(toastText(&till.window), u"Selesaikan pembayaran dulu sebelum scan barang lain."_s);
             QCOMPARE(till.sales(), 0);
-            QTest::qWait(350);
             till.press(Qt::Key_Return, u"\r"_s, 5000);
             QCOMPARE(till.sales(), 1);
         }

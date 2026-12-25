@@ -7,6 +7,7 @@
 #include "core/customers.h"
 #include "core/database.h"
 #include "core/drafts.h"
+#include "core/reports.h"
 #include "core/returns.h"
 #include "core/sales.h"
 #include "core/settings.h"
@@ -51,6 +52,36 @@ struct OldShop
     QTemporaryDir dir;
     QString path; // KasirStok.db di dalam dir
 };
+
+// "mi" untuk satuan dasar, "mi/dus" untuk kemasan.
+ks::Cart cartOf(const ks::CatalogService &catalog, const QHash<QString, qint64> &ids,
+                std::initializer_list<std::pair<const char *, ks::Milli>> lines);
+
+// Hasil "Satu hari contoh": omzet 562.000, laba 61.950, laci 479.000, sisa kasbon Bu Ani 35.000. Barangnya harus sudah ada,
+// kasirnya belum dibuka. Tanpa returnya, omzetnya 578.000.
+struct SampleDay
+{
+    enum Part { Full, WithoutReturn };
+
+    qint64 ani = 0;
+    qint64 qris = 0;   // 0002, 34.000
+    qint64 dus = 0;    // 0005, satu dus mi goreng 128.000
+    qint64 credit = 0; // 0006, 97.000 dengan uang muka 37.000
+};
+struct DayServices // dari Shop atau AppContext
+{
+    FixedClock &clock;
+    ks::CatalogService &catalog;
+    ks::StockService &stock;
+    ks::SaleService &sales;
+    ks::ShiftService &shifts;
+    ks::CustomerService &customers;
+    ks::ReturnService &returns;
+    const QHash<QString, qint64> &ids;
+    ks::Actor owner;
+    ks::Actor cashier;
+};
+SampleDay playSampleDay(const DayServices &on, SampleDay::Part part = SampleDay::Full);
 
 // Database kosong di folder sementara. Tidak pernah menyentuh data asli.
 struct TestShop
@@ -99,6 +130,10 @@ struct Shop : TestShop
     // Jual dengan uang pas, atau lewat cara bayar lain. Gagal menghentikan tes.
     ks::SaleResult sell(const ks::Cart &cart, ks::PayMethod method = ks::PayMethod::Cash, ks::Rupiah tendered = 0);
 
+    SampleDay sampleDay(SampleDay::Part part = SampleDay::Full); // sekalian mengisi barangnya
+    void returnFrom(qint64 saleId, const char *key, ks::Milli baseQty); // kembali tunai, diizinkan Pemilik
+    void adopt(const OldShop &old); // lanjutkan data versi 0.1 dengan versi ini
+
     // Kosong kalau semua angka di database saling cocok; kalau tidak, berisi yang salah.
     QString verifyAll() const;
     // Penjualan dan pembatalan sebelum ini dibuat versi 0.1, yang belum mencatat uang laci.
@@ -114,6 +149,7 @@ struct Shop : TestShop
     std::unique_ptr<ks::ShiftService> shifts;
     std::unique_ptr<ks::CustomerService> customers;
     std::unique_ptr<ks::ReturnService> returns;
+    std::unique_ptr<ks::ReportService> reports;
     QHash<QString, qint64> ids;
     qint64 ownerId = 0;
     qint64 cashierId = 0;

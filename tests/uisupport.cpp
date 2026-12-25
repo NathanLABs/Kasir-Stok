@@ -76,6 +76,12 @@ Receipt sampleReceipt()
     return r;
 }
 
+SampleDay UiShop::sampleDay(SampleDay::Part part)
+{
+    auto &c = *context;
+    return playSampleDay({*clock, c.catalog(), c.stock(), c.sales(), c.shifts(), c.customers(), c.returns(), ids, {owner().id}, {cashier().id}}, part);
+}
+
 User UiShop::owner() const
 {
     return context->auth().users().last();

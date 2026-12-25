@@ -365,6 +365,15 @@ private slots:
         QVERIFY(visibleTexts(desk.history).contains(u"Alasan: Barang rusak. Stok sudah kembali."_s));
     }
 
+    void ringkasan_samaDenganLaporan()
+    {
+        Desk desk;
+        desk.shop.sampleDay();
+        desk.window.enter(desk.shop.owner());
+        desk.open();
+        QVERIFY(visibleTexts(desk.history).contains(u"5 transaksi, omzet Rp562.000, 1 batal, retur Rp16.000"_s));
+    }
+
     void kasirTidakMelihatOmzet()
     {
         Desk desk;

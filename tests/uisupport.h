@@ -26,6 +26,7 @@ struct UiShop
     ks::User owner() const;
     ks::User cashier() const;
     ks::Item item(const char *key) const { return *context->catalog().item(id(key)); }
+    SampleDay sampleDay(SampleDay::Part part = SampleDay::Full);
 
     QTemporaryDir dir;
     FixedClock *clock = nullptr; // milik context

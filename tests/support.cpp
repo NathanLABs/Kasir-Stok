@@ -128,6 +128,7 @@ qint64 Shop::addItem(const QString &name, Rupiah price, const QString &barcode, 
 
 void Shop::closeDb()
 {
+    reports.reset();
     returns.reset();
     customers.reset();
     shifts.reset();
@@ -153,6 +154,7 @@ void Shop::reopenDb()
     shifts = std::make_unique<ShiftService>(*db, clock);
     customers = std::make_unique<CustomerService>(*db, clock, *auth);
     returns = std::make_unique<ReturnService>(*db, clock, *auth);
+    reports = std::make_unique<ReportService>(*db);
 }
 
 namespace {
@@ -393,6 +395,47 @@ QString Shop::verifyAll() const
         if (money < 0 || money != goods + corrected - customer.debt)
             wrong << QStringLiteral("uang dari pelanggan %1 tidak cocok dengan barangnya").arg(customer.id);
     }
+    // Laporan untuk seluruh isi toko: omzet, cara bayar, titik per hari, barang, dan daftar transaksi harus satu jumlah.
+    Query span(*db, QStringLiteral("SELECT min(day), max(day) FROM (SELECT day FROM sales UNION ALL SELECT day FROM returns)"));
+    if (span.next() && !span.isNull(0)) {
+        const DateRange all{QDate::fromString(span.text(0), Qt::ISODate), QDate::fromString(span.text(1), Qt::ISODate)};
+        const auto summary = reports->summary(all);
+        const auto methods = reports->methods(all);
+        Rupiah byMethod = 0, byDay = 0, byItem = 0, byRow = 0, profitByDay = 0, profitByItem = 0;
+        int sold = 0;
+        for (const auto amount : methods)
+            byMethod += amount;
+        for (const auto &point : reports->points(all)) {
+            byDay += point.revenue;
+            profitByDay += point.profit;
+            sold += point.sales;
+        }
+        for (const auto &item : reports->items(all)) {
+            byItem += item.revenue;
+            profitByItem += item.profit;
+        }
+        for (const auto &row : reports->ledger(all))
+            byRow += row.revenue;
+        if (byMethod != summary.revenue || byDay != summary.revenue || byItem != summary.revenue || byRow != summary.revenue
+            || sold != summary.sales)
+            wrong << QStringLiteral("omzet laporan tidak satu jumlah: %1, cara bayar %2, hari %3, barang %4, daftar %5")
+                         .arg(summary.revenue).arg(byMethod).arg(byDay).arg(byItem).arg(byRow);
+        if (profitByDay != summary.profit || profitByItem != summary.profit)
+            wrong << QStringLiteral("laba laporan tidak satu jumlah: %1, hari %2, barang %3").arg(summary.profit).arg(profitByDay).arg(profitByItem);
+
+        // Tunai di laporan dan tunai di laci. Penjualan versi 0.1 tidak punya baris laci, jadi keduanya dihitung tanpa itu.
+        const auto sum = [&](const char *sql, qint64 from) { return number(QString::fromLatin1(sql).arg(from)); };
+        const auto reported = [&](qint64 from) {
+            return sum("SELECT coalesce(sum(amount), 0) FROM payments WHERE method = 0 AND sale_id >= %1 AND sale_id NOT IN (SELECT sale_id FROM voids)", from)
+                - sum("SELECT coalesce(sum(to_cash), 0) FROM returns WHERE sale_id >= %1", from);
+        };
+        const Rupiah drawer = sum("SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE kind IN (0, 4, 5) AND sale_id >= %1", firstSaleWithCash)
+            + sum("SELECT coalesce(sum(s.total), 0) FROM voids v JOIN sales s ON s.id = v.sale_id JOIN payments p ON p.sale_id = s.id"
+                  " WHERE v.refund_method = 0 AND p.method IN (1, 2) AND s.id >= %1", firstSaleWithCash)
+            + sum("SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE kind = 4 AND return_id IS NULL AND sale_id >= %1", firstSaleWithCash);
+        if (reported(0) != methods[0] || reported(firstSaleWithCash) != drawer)
+            wrong << QStringLiteral("tunai di laporan %1, di laci %2").arg(reported(firstSaleWithCash)).arg(drawer);
+    }
     for (const auto &[what, sql] : checks) {
         if (const auto count = number(sql); count != 0)
             wrong << QStringLiteral("%1 (%2)").arg(what).arg(count);
@@ -400,15 +443,119 @@ QString Shop::verifyAll() const
     return wrong.join(QStringLiteral("; "));
 }
 
-Cart Shop::cart(std::initializer_list<std::pair<const char *, Milli>> lines) const
+Cart cartOf(const CatalogService &catalog, const QHash<QString, qint64> &ids, std::initializer_list<std::pair<const char *, Milli>> lines)
 {
     Cart c = Cart::fresh();
     for (const auto &[text, qty] : lines) {
         const auto parts = QString::fromLatin1(text).split(QLatin1Char('/'));
-        const auto key = parts[0].toLatin1();
-        c.lines << CartLine{id(key), unit(key, parts.value(1)), qty};
+        const auto item = catalog.item(ids.value(parts[0]));
+        if (!item)
+            qFatal("Barang contoh %s tidak ada", text);
+        for (const auto &unit : item->units) {
+            if (parts.size() == 1 ? unit.isBase : unit.name == parts[1])
+                c.lines << CartLine{item->id, unit.id, qty};
+        }
     }
     return c;
+}
+
+Cart Shop::cart(std::initializer_list<std::pair<const char *, Milli>> lines) const
+{
+    return cartOf(*catalog, ids, lines);
+}
+
+SampleDay playSampleDay(const DayServices &on, SampleDay::Part part)
+{
+    const auto must = [](const auto &result, const char *what) {
+        if (!result.ok())
+            qFatal("Hari contoh, %s: %s %s", what, qPrintable(errorText(result.error())), qPrintable(result.error().detail));
+        if constexpr (requires { result.value(); })
+            return result.value();
+    };
+    const auto when = [&](int hour, int minute) { on.clock.t = QDateTime({2026, 12, 23}, {hour, minute}); };
+    const auto sell = [&](std::initializer_list<std::pair<const char *, Milli>> lines, PaymentInput payment, Rupiah discount = 0) {
+        auto cart = cartOf(on.catalog, on.ids, lines);
+        cart.discount = discount;
+        const auto total = on.sales.price(cart).total;
+        if (payment.method == PayMethod::Cash && payment.tendered == 0)
+            payment.tendered = total;
+        return must(on.sales.finalize(cart, payment, {total}, on.cashier), "penjualan").saleId;
+    };
+    const Actor allowed{on.cashier.userId, on.owner.userId};
+    SampleDay day;
+    when(7, 2);
+    must(on.shifts.open(200'000, on.cashier), "modal awal");
+    when(8, 5);
+    sell({{"mi", 5000}, {"telur", 500}, {"beras", 2000}, {"minyak", 1000}, {"gula", 1000}, {"kopi", 1000}, {"teh", 2000}},
+         {PayMethod::Cash, 150'000}, 2000);
+    when(9, 10);
+    day.qris = sell({{"gas", 1000}, {"galon", 2000}}, {PayMethod::Qris});
+    when(10, 20);
+    const auto wrong = sell({{"deterjen", 1000}, {"sabun", 3000}}, {PayMethod::Cash, 50'000});
+    when(10, 26);
+    must(on.sales.voidSale(wrong, VoidReason::WrongItem, {}, PayMethod::Cash, allowed), "pembatalan");
+    when(11, 0);
+    sell({{"beras", 10'000}, {"minyak", 2000}}, {PayMethod::Transfer});
+    when(13, 0);
+    for (const auto &unit : on.catalog.item(on.ids.value(QStringLiteral("mi")))->units) {
+        if (!unit.isBase)
+            must(on.stock.receive(on.ids.value(QStringLiteral("mi")), unit.id, 2000, 236'000, on.owner), "barang masuk");
+    }
+    when(14, 30);
+    day.dus = sell({{"mi/dus", 1000}}, {PayMethod::Cash, 130'000});
+    when(15, 10);
+    day.ani = must(on.customers.save({0, QStringLiteral("Bu Ani")}, on.cashier), "pelanggan");
+    day.credit = sell({{"beras", 5000}, {"minyak", 1000}}, {PayMethod::Debt, 37'000, day.ani});
+    when(16, 0);
+    must(on.customers.payInstallment(day.ani, 25'000, PayMethod::Cash, on.cashier), "cicilan");
+    when(16, 30);
+    must(on.shifts.addCash(CashKind::Out, 20'000, QStringLiteral("Beli es batu"), on.cashier), "uang keluar");
+    when(17, 0);
+    if (part == SampleDay::Full) {
+        const auto line = on.returns.lines(day.dus).first().saleLineId;
+        must(on.returns.save({day.dus, {{line, 5000}}, ReturnReason::WrongItem}, allowed), "retur");
+    }
+    return day;
+}
+
+SampleDay Shop::sampleDay(SampleDay::Part part)
+{
+    if (ids.isEmpty())
+        seedMockItems();
+    return playSampleDay({clock, *catalog, *stock, *sales, *shifts, *customers, *returns, ids, owner(), cashier()}, part);
+}
+
+void Shop::returnFrom(qint64 saleId, const char *key, Milli baseQty)
+{
+    const auto name = catalog->item(id(key))->name;
+    for (const auto &line : returns->lines(saleId)) {
+        if (line.itemName != name)
+            continue;
+        const auto saved = returns->save({saleId, {{line.saleLineId, baseQty}}, ReturnReason::WrongItem}, approvedByOwner());
+        if (!saved.ok())
+            qFatal("Retur contoh gagal: %s", qPrintable(errorText(saved.error())));
+        return;
+    }
+    qFatal("Transaksi itu tidak berisi %s", key);
+}
+
+void Shop::adopt(const OldShop &old)
+{
+    closeDb();
+    for (const auto &suffix : {"", "-wal", "-shm"})
+        QFile::remove(path() + QLatin1StringView(suffix));
+    if (!QFile::copy(old.path, path()))
+        qFatal("Toko 0.1 tidak bisa disalin");
+    reopenDb();
+    ownerId = number(QStringLiteral("SELECT id FROM users WHERE role = 1"));
+    cashierId = number(QStringLiteral("SELECT id FROM users WHERE role = 0"));
+    for (const auto &m : kMockItems) {
+        Query q(*db, QStringLiteral("SELECT id FROM items WHERE name = ?"), {QString::fromLatin1(m.name)});
+        if (q.next())
+            ids.insert(QString::fromLatin1(m.key), q.i64(0));
+    }
+    firstSaleWithCash = number(QStringLiteral("SELECT max(id) + 1 FROM sales"));
+    upgradedAt = toStored(QDateTime(QDate(2026, 12, 23), QTime(23, 0)));
 }
 
 Cart Shop::mockCart() const

@@ -39,5 +39,7 @@ QString uiLanguage();                   // "id" atau "en"
 QString uiDate(const QDate &date);      // "23 Desember 2026"
 QString uiShortDate(const QDate &date); // "23/12/2026"
 QString uiTime(const QDateTime &time);  // "14.07" atau "14:07"
+QString uiDayMonth(const QDate &date, const QDate &today); // "23 Des", atau "23 Des 2025" kalau tahunnya lain
+QString uiDaysAgo(const QDate &date, const QDate &today);  // "hari ini", "kemarin", "3 hari lalu", lalu tanggalnya
 
 } // namespace ks

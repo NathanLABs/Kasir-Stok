@@ -93,4 +93,22 @@ QString uiTime(const QDateTime &time)
     return time.toLocalTime().toString(g_code == "en"_L1 ? u"HH:mm"_s : u"HH.mm"_s);
 }
 
+QString uiDayMonth(const QDate &date, const QDate &today)
+{
+    const QLocale locale(g_code == "en"_L1 ? QLocale::English : QLocale::Indonesian);
+    return locale.toString(date, date.year() == today.year() ? u"d MMM"_s : u"d MMM yyyy"_s);
+}
+
+QString uiDaysAgo(const QDate &date, const QDate &today)
+{
+    const auto days = date.daysTo(today);
+    if (days == 0)
+        return LanguageManager::tr("hari ini");
+    if (days == 1)
+        return LanguageManager::tr("kemarin");
+    if (days > 1 && days <= 30)
+        return LanguageManager::tr("%n hari lalu", nullptr, int(days));
+    return uiDayMonth(date, today);
+}
+
 } // namespace ks

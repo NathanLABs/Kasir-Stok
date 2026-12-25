@@ -91,6 +91,28 @@ QString payMethodText(PayMethod method)
     return {};
 }
 
+QString debtText(const DebtEntry &entry)
+{
+    const auto number = entry.saleNumber ? receiptNumber(*entry.saleNumber) : QString();
+    switch (entry.kind) {
+    case DebtKind::Sale:
+        return MoneyText::tr("Belanja %1").arg(number);
+    case DebtKind::Installment:
+        return entry.method == PayMethod::Qris   ? MoneyText::tr("Cicilan QRIS")
+            : entry.method == PayMethod::Transfer ? MoneyText::tr("Cicilan transfer")
+                                                  : MoneyText::tr("Cicilan tunai");
+    case DebtKind::Void:
+        return MoneyText::tr("Batal %1").arg(number);
+    case DebtKind::Return:
+        return MoneyText::tr("Retur %1").arg(number);
+    case DebtKind::Refund:
+        return MoneyText::tr("Cicilan dikembalikan");
+    case DebtKind::Correction: // yang menunjuk ke transaksi: barangnya kembali, jadi koreksinya dihitung lagi
+        return entry.saleNumber ? MoneyText::tr("Koreksi %1 dihitung lagi").arg(number) : MoneyText::tr("Koreksi");
+    }
+    return {};
+}
+
 QString refundText(const Refund &refund, const QString &customer)
 {
     QStringList sentences;

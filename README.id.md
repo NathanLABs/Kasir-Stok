@@ -10,19 +10,23 @@ Gratis untuk toko mana pun. Dibuat oleh Nathan William Tjang.
 
 Barang bisa dijual per biji, per kilo, atau per liter. Satu barang boleh punya beberapa satuan. Mi instan, misalnya, bisa dijual per bungkus atau per dus dan stoknya tetap satu.
 
-## Isi versi 0.1
+## Isinya
 
 - Jualan dengan scan barcode, cari nama, atau klik barang. Ada barang timbangan, diskon, dan tahan transaksi.
-- Tunai, QRIS, dan transfer. Kembaliannya dihitung sendiri.
+- Tunai, QRIS, transfer, dan kasbon. Kembaliannya dihitung sendiri.
 - Struk 58 dan 80 mm, cetak ulang, dan PDF.
-- Riwayat transaksi, dan pembatalan beserta alasannya. Stoknya kembali sendiri.
+- Riwayat transaksi, retur sebagian, dan pembatalan beserta alasannya. Stoknya kembali sendiri.
+- Kasbon per pelanggan yang bisa dicicil.
+- Tutup kasir: uang di laci dihitung dulu, baru selisihnya kelihatan.
+- Laporan omzet, laba kotor, cara bayar, dan barang terlaris.
+- Ekspor ke PDF, Excel, CSV, ODS, dan HTML. Impor barang dari Excel atau CSV.
 - Barang dengan kategori, kemasan, barcode, dan peringatan stok menipis.
 - Barang masuk dengan modal rata-rata, koreksi beserta alasannya, dan riwayat semua perubahan.
-- PIN untuk Pemilik dan Kasir. Hanya Pemilik yang bisa mengubah barang dan stok, membatalkan transaksi, dan membuka pengaturan.
+- PIN untuk Pemilik dan Kasir. Hanya Pemilik yang bisa mengubah barang dan stok, membatalkan transaksi, melihat laporan, dan membuka pengaturan.
 - Cadangan setiap hari, juga ke flashdisk kalau dipilih.
 - Bahasa Indonesia dan Inggris.
 
-Kasbon, retur sebagian, tutup kasir, laporan, impor, dan ekspor direncanakan untuk 0.2. Kirim laporan ke Google Sheets direncanakan untuk 1.0.
+Kirim laporan ke Google Sheets direncanakan untuk 1.0.
 
 ![Lembar pembayaran dengan total, uang diterima, dan kembalian](docs/gambar/id/bayar.png)
 
@@ -30,11 +34,13 @@ Kasbon, retur sebagian, tutup kasir, laporan, impor, dan ekspor direncanakan unt
 
 Perlu Windows 10 (versi 1809 atau lebih baru) atau Windows 11, 64-bit. Tidak ada yang perlu dipasang lebih dulu.
 
-1. Unduh `KasirStok-0.1.0-setup.exe` dari halaman [Releases](https://github.com/NathanLABs/Kasir-Stok/releases). Kalau belum ada, installernya bisa [dibuat sendiri](#membangun-sendiri).
+1. Unduh `KasirStok-0.2.0-setup.exe` dari halaman [Releases](https://github.com/NathanLABs/Kasir-Stok/releases). Kalau belum ada, installernya bisa [dibuat sendiri](#membangun-sendiri).
 2. Jalankan. Windows mungkin menampilkan "Windows melindungi PC Anda", karena installernya tidak ditandatangani dengan sertifikat berbayar. Pilih **Info selengkapnya**, lalu **Tetap jalankan**.
 3. Buka Kasir Stok dan ikuti pengaturan awalnya: info toko, PIN Pemilik, dan kode pemulihan. Tulis kode pemulihannya di kertas. Kalau PIN Pemilik lupa, hanya kode itu yang bisa membuka aplikasinya lagi.
 
 Aplikasinya dipasang untuk akun Windows yang sedang dipakai, jadi tidak perlu hak administrator. Memasang versi baru di atasnya tidak menghapus data.
+
+Sudah memakai 0.1? Pasang saja di atasnya. Datanya dicadangkan dulu, lalu dibuka sendiri. Setelah itu datanya tidak bisa dibuka lagi dengan 0.1.
 
 ## Memakai
 
@@ -53,7 +59,7 @@ Kalau barangnya ada di rak tapi di aplikasi habis, Pemilik bisa menambah stoknya
 | F4 | Diskon |
 | F6, F7 | Tahan transaksi, buka yang ditahan |
 | F12 | Bayar |
-| Ctrl+1, Ctrl+2, Ctrl+3 | Tunai, QRIS, transfer |
+| Ctrl+1, Ctrl+2, Ctrl+3, Ctrl+4 | Tunai, QRIS, transfer, kasbon |
 | Enter | Selesaikan pembayaran, atau mulai transaksi baru |
 | Del | Hapus baris yang disorot |
 | Esc | Kembali |
@@ -65,6 +71,34 @@ Printer struknya harus sudah terpasang di Windows. Setelah itu pilih di **Pengat
 ![Riwayat transaksi dengan pratinjau struk 58 mm](docs/gambar/id/riwayat.png)
 
 ![Daftar barang dengan formulir satu barang](docs/gambar/id/barang.png)
+
+### Kasbon
+
+Waktu membayar, pilih **Kasbon** lalu pilih pelanggannya. Sebagian boleh dibayar dulu. Cicilannya dicatat lewat menu **Kasbon**, dan melunasi belanja yang paling lama dulu. Kasbon lama dari buku catatan bisa dimasukkan Pemilik lewat **Koreksi kasbon**.
+
+![Daftar pelanggan dan riwayat kasbonnya](docs/gambar/id/kasbon.png)
+
+### Retur
+
+Buka transaksinya di **Riwayat**, pilih **Retur barang**, lalu isi banyaknya. Isi dus bisa dikembalikan per biji. Untuk kasbon, sisa kasbonnya dipotong dulu dan yang kembali tunai hanya uang yang pernah dibayar. Barang rusak langsung dicatat keluar, jadi tidak ikut terjual lagi.
+
+### Tutup kasir
+
+Waktu mulai jualan, aplikasi menanyakan modal awal. Boleh dilewati, dan bisa dimatikan di Pengaturan. Uang yang diambil dari laci dicatat di **Tutup kasir**, misalnya untuk beli es batu. Waktu tutup, hitung uangnya dan isi hasilnya, lalu aplikasi menunjukkan selisihnya. Slipnya bisa dicetak.
+
+![Tutup kasir dengan selisih seribu rupiah](docs/gambar/id/tutup-kasir.png)
+
+### Laporan
+
+Pilih tanggalnya, dan lihat omzet, laba kotor, cara bayar, serta barang terlaris. Retur mengurangi omzet di hari barangnya kembali. Tombol **Ekspor** menyimpannya sebagai PDF, Excel, CSV, ODS, atau HTML. CSV memakai pemisah yang diatur di Windows, supaya langsung rapi di Excel.
+
+![Laporan satu minggu](docs/gambar/id/laporan.png)
+
+### Impor barang
+
+Di menu **Barang**, pilih **Impor**, lalu **Buka folder contoh**. Isi `contoh-barang.xlsx` dengan barangmu dan simpan dengan nama lain. Sebelum disimpan, aplikasi menunjukkan barang mana yang siap dan mana yang bermasalah beserta alasannya. Penjelasan kolomnya ada di [CARA-IMPOR.txt](Preparation/CARA-IMPOR.txt).
+
+Kalau barcode di Excel berubah jadi `8,99E+12`, barcodenya sudah rusak. Ubah kolomnya jadi Teks, lalu ketik lagi.
 
 ## Cadangan
 
@@ -85,6 +119,7 @@ Menghapus aplikasi tidak menghapus data toko. Datanya tetap ada di `%LOCALAPPDAT
 - Stok tidak bisa minus.
 - Transaksi yang dibatalkan tetap ada di riwayat, stoknya kembali, dan tidak lagi dihitung sebagai omzet.
 - Mengganti harga tidak mengubah transaksi lama.
+- Kasbon, uang laci, dan hasil Tutup kasir hanya bisa ditambah. Databasenya sendiri yang menolak kalau ada yang mengubahnya.
 - PIN disimpan sebagai hash dengan salt. PIN yang salah berkali-kali mengunci akun untuk sementara.
 
 ## Membangun sendiri
@@ -125,7 +160,9 @@ Aturan uang, stok, pengguna, dan cadangan ada di `src/core` dan tidak mengenal l
 
 - Dibuat untuk satu komputer. Tidak ada sinkronisasi antarperangkat.
 - Data toko tersimpan per akun Windows. Kalau komputernya dipakai dengan dua akun, akun yang lain mulai dari toko kosong. Pakai akun yang sama setiap hari.
-- Belum dicoba dengan printer thermal, scanner barcode, dan flashdisk sungguhan, juga belum di Windows 10. Kalau ada yang tidak cocok dengan alatmu, tolong [buat issue](https://github.com/NathanLABs/Kasir-Stok/issues) dan sebutkan modelnya. Langkah mencobanya ada di [docs/uji-manual-0.1.md](docs/uji-manual-0.1.md).
+- Belum dicoba dengan printer thermal, scanner barcode, dan flashdisk sungguhan, juga belum di Windows 10. File Excel dan ODS-nya belum dibuka di Excel atau LibreOffice sungguhan. Kalau ada yang tidak cocok dengan alatmu, tolong [buat issue](https://github.com/NathanLABs/Kasir-Stok/issues) dan sebutkan modelnya. Langkah mencobanya ada di [docs/uji-manual-0.2.md](docs/uji-manual-0.2.md).
+- File Excel lama (`.xls`) tidak bisa diimpor. Simpan ulang sebagai `.xlsx`.
+- Koreksi kasbon hanya mengubah catatan utangnya. Uang yang benar-benar diterima dicatat lewat **Terima cicilan**, supaya hitungan lacinya cocok.
 - Sebagian printer thermal tidak pernah melapor kalau kertasnya habis, jadi aplikasi tidak selalu tahu bahwa struknya tidak keluar.
 - Kalau PIN Pemilik dan kode pemulihan sama-sama hilang, datanya tidak bisa dibuka lagi dari aplikasi.
 - Databasenya tidak dienkripsi. Siapa pun yang bisa memakai akun Windows-mu bisa menyalin filenya.

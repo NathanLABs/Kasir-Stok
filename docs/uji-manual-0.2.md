@@ -1,6 +1,6 @@
-# Uji manual versi 0.1
+# Uji manual versi 0.2
 
-Tes otomatis sudah mencoba hitungan, stok, pembatalan, cadangan, dan semua layar. Daftar ini untuk hal yang hanya bisa dicoba dengan alat sungguhan. Isi kolom hasilnya dengan "ya", "tidak", atau catatan singkat.
+Tes otomatis sudah mencoba hitungan, stok, kasbon, retur, laci uang, laporan, cadangan, dan semua layar. Daftar ini untuk hal yang hanya bisa dicoba dengan alat sungguhan. Isi kolom hasilnya dengan "ya", "tidak", atau catatan singkat.
 
 Pakai data percobaan dulu, supaya toko aslimu tidak berisi transaksi contoh. Buka PowerShell, lalu jalankan dua baris ini:
 
@@ -28,6 +28,9 @@ Merek dan model: ....................
 | Cabut kabel printer, lalu jual 1 barang | Transaksi tersimpan, dan layar bilang struk belum tercetak | |
 | Pasang lagi kabelnya, tekan Cetak ulang struk | Struk keluar sekali saja, tanpa tulisan Salinan | |
 | Keluarkan kertasnya, lalu jual 1 barang | Transaksi tersimpan. Catat apakah layar tahu kertasnya habis | |
+| Riwayat: retur 1 barang dari transaksi tadi, lalu Cetak ulang | Di bawah pembayarannya ada barang yang kembali dan total setelah retur | |
+| Tutup kasir: isi hasil hitungan yang kurang seribu, lalu tutup | Slip keluar sendiri, dan selisihnya sama dengan di layar | |
+| Tutup kasir, Sebelumnya: Cetak slip | Slip yang sama keluar lagi | |
 
 ## Printer 80 mm
 
@@ -37,6 +40,7 @@ Merek dan model: ....................
 |---|---|---|
 | Pilih 80 mm lalu Cetak contoh | Nama, banyaknya, dan harga ada di satu baris | |
 | Jual 2 barang tunai | Struk keluar utuh | |
+| Tutup kasir, lalu cetak slipnya | Slip keluar utuh, tidak terpotong di kanan | |
 
 ## Scanner
 
@@ -65,6 +69,37 @@ Kalau barcode muncul sebagai ketikan di kolom cari, scannernya mengirim huruf te
 | Pasang di lubang USB lain, lalu Cadangkan sekarang | Tersalin lagi, walau huruf drivenya berubah | |
 | Jual 1 barang, lalu matikan Windows tanpa menutup Kasir Stok. Nyalakan lagi dan lihat file hari itu di flashdisk sebelum membuka aplikasinya | Jam filenya sama dengan waktu komputernya dimatikan | |
 | Di komputer lain: pasang Kasir Stok, pilih Pulihkan dari cadangan, ambil file dari flashdisk | Barang, stok, dan riwayatnya sama. PIN lama berlaku | |
+
+## Laci uang, satu hari jualan
+
+Pakai uang sungguhan, supaya kelihatan apakah hitungannya cocok.
+
+| Langkah | Yang harus terjadi | Hasil |
+|---|---|---|
+| Pagi: hitung uang di laci, lalu isi modal awalnya | Tidak ditanya lagi sampai besok | |
+| Jualan seperti biasa. Ambil uang dari laci dan catat di Tutup kasir | Catatannya muncul di daftar | |
+| Terima satu cicilan kasbon, dan satu retur | Dua-duanya tercatat | |
+| Malam: hitung uangnya, isi hasilnya, lalu Lihat selisih | Selisihnya nol, atau sebesar kembalian yang memang salah | |
+| Biarkan tidak ditutup sampai besok | Paginya muncul pengingat, dan jualan tetap bisa | |
+
+## File Excel, CSV, dan ODS
+
+| Langkah | Yang harus terjadi | Hasil |
+|---|---|---|
+| Laporan: ekspor ke Excel, lalu buka di Excel | Terbuka tanpa pesan perbaikan. Ada lima lembar, tanggal dan uangnya rapi | |
+| Ekspor yang sama ke CSV, lalu klik dua kali filenya | Tiap kolom di tempatnya sendiri, tidak menumpuk di kolom A | |
+| Ekspor ke ODS, lalu buka di LibreOffice atau Google Sheets | Isinya sama dengan yang di Excel | |
+| Biarkan file Excelnya terbuka, lalu ekspor lagi ke nama yang sama | Muncul pesan filenya sedang dibuka program lain. Isi lamanya tetap | |
+| Barang, Impor: isi file contoh di Excel, simpan, lalu impor | Semua barangnya siap | |
+| Ketik satu barcode di Excel tanpa mengubah kolomnya jadi Teks, lalu impor | Barcodenya benar, atau barangnya ditandai bermasalah. Tidak boleh tersimpan dengan barcode yang salah | |
+
+## Memperbarui dari 0.1
+
+| Langkah | Yang harus terjadi | Hasil |
+|---|---|---|
+| Salin folder `%LOCALAPPDATA%\KasirStok` ke tempat aman | | |
+| Pasang 0.2 di atas 0.1, lalu buka | Barang, stok, dan riwayatnya sama | |
+| Lihat folder `cadangan` di sana | Ada file `sebelum-pembaruan_v1_` dengan tanggal hari itu | |
 
 ## Komputer lain
 

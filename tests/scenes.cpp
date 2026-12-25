@@ -536,6 +536,72 @@ void importing()
     });
 }
 
+// gambar README: satu minggu jualan karangan
+void readme()
+{
+    UiShop shop(UiShop::Fill::Items, false);
+    g_shop = &shop;
+    auto &c = *shop.context;
+    const Actor owner{shop.owner().id}, rina{shop.cashier().id};
+    const std::pair<const char *, QList<Milli>> goods[] = {{"beras", {1000, 2000, 3000, 5000}}, {"telur", {500, 1000, 1500}}, {"minyak", {1000, 2000}}, {"mi", {2000, 3000, 5000}},
+                                                          {"gula", {500, 1000}}, {"kopi", {1000, 2000}}, {"gas", {1000}}, {"teh", {1000, 2000}}, {"galon", {1000, 2000}}, {"sabun", {1000}}};
+    for (const auto &[key, amounts] : goods) {
+        const auto item = shop.item(key);
+        (void)c.stock().receive(item.id, item.base().id, 900'000, 900 * item.averageCost, owner);
+    }
+    QList<qint64> buyers;
+    for (const auto &name : {u"Bu Ani"_s, u"Pak Budi"_s, u"Bu Sri"_s, u"Pak Joko"_s})
+        buyers << c.customers().save({0, name, u"0812-0000-000%1"_s.arg(buyers.size() + 1)}, owner).value();
+    quint32 seed = 7;
+    const auto next = [&seed](int below) {
+        seed = seed * 1103515245 + 12345;
+        return int((seed >> 16) % quint32(below));
+    };
+    const int busy[] = {41, 43, 54, 55, 39, 42, 30};
+    const auto today = shop.clock->t.date();
+    for (int day = 0; day < 7; ++day) {
+        shop.clock->t = QDateTime(today.addDays(day - 6), {6, 55});
+        (void)c.shifts().open(200'000, rina);
+        for (int n = 0; n < busy[day]; ++n) {
+            shop.clock->t = shop.clock->t.addSecs(300 + next(500));
+            Cart cart = Cart::fresh();
+            const int first = next(10);
+            for (int k = 0; k < 1 + next(3); ++k) {
+                const auto &[key, amounts] = goods[(first + k * 3) % 10];
+                cart.lines << CartLine{shop.id(key), shop.item(key).base().id, amounts[next(int(amounts.size()))]};
+            }
+            const auto total = c.sales().price(cart).total;
+            const int way = next(20);
+            const auto method = way < 13 ? PayMethod::Cash : way < 17 ? PayMethod::Qris : way < 18 ? PayMethod::Transfer : PayMethod::Debt;
+            const auto buyer = method == PayMethod::Debt ? std::optional(buyers[next(4)]) : std::nullopt;
+            (void)c.sales().finalize(cart, {method, method == PayMethod::Debt ? 0 : total, buyer}, {total}, rina);
+        }
+        for (const auto buyer : buyers) {
+            if (const auto debt = c.customers().customer(buyer)->debt; debt > 60'000 && day < 6)
+                (void)c.customers().payInstallment(buyer, debt / 2000 * 1000, PayMethod::Cash, rina);
+        }
+        (void)c.shifts().addCash(CashKind::Out, 20'000, u"Beli es batu"_s, rina);
+        if (day == 6)
+            break;
+        (void)c.shifts().addCash(CashKind::Out, c.shifts().current()->expected - 200'000, u"Setor ke Bu Siti"_s, rina);
+        const auto expected = c.shifts().current()->expected;
+        (void)c.shifts().count(expected, rina);
+        (void)c.shifts().close(expected, expected, {}, rina);
+    }
+    MainWindow window(c);
+    window.enter(shop.owner());
+    present(window, g_options.size);
+    window.go(Page::Reports);
+    save(window, u"readme-laporan"_s);
+    window.go(Page::Debts);
+    save(window, u"readme-kasbon"_s);
+    window.go(Page::Shift);
+    auto *amount = find<MoneyEdit>(&window, u"shift.counted"_s);
+    amount->setValue(c.shifts().current()->expected - 1000);
+    find<Button>(&window, u"shift.check"_s)->click();
+    save(window, u"readme-tutup"_s);
+}
+
 void reports()
 {
     UiShop shop;
@@ -886,14 +952,14 @@ void startup()
 
 QList<std::pair<QString, std::function<void()>>> scenes()
 {
-    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"laporan"_s, reports}, {u"impor"_s, importing}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"laporan"_s, reports}, {u"impor"_s, importing}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}, {u"readme"_s, readme}};
 }
 
 QStringList sceneNames()
 {
     QStringList names;
     for (const auto &[name, scene] : scenes()) {
-        if (name != u"cetak"_s)
+        if (name != u"cetak"_s && name != u"readme"_s)
             names << name;
     }
     return names;

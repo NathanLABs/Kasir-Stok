@@ -65,10 +65,17 @@ bool copyToDisk(const QString &from, const QString &to)
     if (!QFile::copy(from, to))
         return false;
     QFile::setPermissions(to, QFile::ReadOwner | QFile::WriteOwner); // sumbernya bisa bertanda baca-saja
-    const auto file = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(to).utf16()), GENERIC_WRITE,
-                                  FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (file == INVALID_HANDLE_VALUE)
-        return false;
+    const auto path = QDir::toNativeSeparators(to);
+    HANDLE file = INVALID_HANDLE_VALUE;
+    for (int attempt = 1;; ++attempt) { // file yang baru muncul sering dibuka antivirus sebentar
+        file = CreateFileW(reinterpret_cast<const wchar_t *>(path.utf16()), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           nullptr, OPEN_EXISTING, 0, nullptr);
+        if (file != INVALID_HANDLE_VALUE)
+            break;
+        if (attempt == 20)
+            return false;
+        Sleep(100);
+    }
     const bool written = FlushFileBuffers(file);
     CloseHandle(file);
     return written;

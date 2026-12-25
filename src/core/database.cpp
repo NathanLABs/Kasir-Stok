@@ -324,13 +324,22 @@ Result<void> Database::snapshot(const QString &from, const QString &to, qint64 m
         if (!source.isOpen() || !source.run(u"VACUUM INTO ?"_s, {to}))
             return {classify(source.error()), {}, source.error().text()};
     }
-    RawConnection copy(to, u"QSQLITE_BUSY_TIMEOUT=5000"_s);
-    if (!copy.isOpen() || !copy.run(u"PRAGMA journal_mode = DELETE"_s)
-        || !copy.run(u"INSERT INTO settings(key, value) VALUES ('backup.made', ?)"
-                     " ON CONFLICT(key) DO UPDATE SET value = excluded.value"_s,
-                     {QString::number(madeAt)}))
-        return {ErrorCode::SaveFailed, {}, copy.error().text()};
-    return {};
+    // Antivirus dan program sinkronisasi membuka file yang baru muncul sebentar, dan selama itu tidak bisa ditulis.
+    for (int waited = 0;; waited += 100) {
+        QSqlError refused;
+        {
+            RawConnection copy(to, u"QSQLITE_BUSY_TIMEOUT=5000"_s);
+            if (copy.isOpen() && copy.run(u"PRAGMA journal_mode = DELETE"_s)
+                && copy.run(u"INSERT INTO settings(key, value) VALUES ('backup.made', ?)"
+                            " ON CONFLICT(key) DO UPDATE SET value = excluded.value"_s,
+                            {QString::number(madeAt)}))
+                return {};
+            refused = copy.error();
+        }
+        if (waited >= kWriteWaitMs)
+            return {ErrorCode::SaveFailed, {}, refused.text()};
+        QThread::msleep(100);
+    }
 }
 
 Query::Query(const Database &db, const QString &sql, const QVariantList &values)

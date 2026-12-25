@@ -921,6 +921,41 @@ private slots:
         QCOMPARE(info.value().schemaVersion, 2);
     }
 
+    // Antivirus dan program sinkronisasi membuka setiap file baru sebentar, dan selama itu orang lain hanya boleh membacanya.
+    void fileBaruDipegangSebentar_cadanganTetapJadi()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        QTemporaryDir other;
+        std::atomic<bool> stop = false;
+        std::atomic<int> grabbed = 0;
+        std::vector<std::thread> watchers;
+        for (const auto &path : {shop.folder() + u"/KasirStok_2026-12-23.db.tmp"_s, other.filePath(u"KasirStok_2026-12-23.db.tmp"_s)}) {
+            watchers.emplace_back([&, path] {
+                while (!stop) {
+                    const auto file = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+                    if (file == INVALID_HANDLE_VALUE) {
+                        Sleep(0);
+                        continue;
+                    }
+                    ++grabbed;
+                    Sleep(120);
+                    CloseHandle(file);
+                    return;
+                }
+            });
+        }
+        const auto done = shop.backup.runDaily({other.path(), {}, {}});
+        stop = true;
+        for (auto &watcher : watchers)
+            watcher.join();
+        QVERIFY(grabbed > 0);
+        QVERIFY2(done.ok(), done.ok() ? "" : qPrintable(done.error().detail));
+        QVERIFY(!done.value().extraWarning);
+        QVERIFY(shop.backup.inspect(done.value().path).ok());
+        QVERIFY(shop.backup.inspect(other.filePath(u"KasirStok_2026-12-23.db"_s)).ok());
+    }
+
     void databaseRusak_ditawarkanCadangan()
     {
         BackupShop shop;

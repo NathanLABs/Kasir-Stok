@@ -295,7 +295,8 @@ void CashierScreen::searchUsed()
     if (!m_rack->hasFocus()) // diklik; yang memakai Tab dan panah tetap di rak
         m_search->edit()->setFocus();
     m_search->edit()->selectAll(); // hasilnya masih tampil, tetapi ketikan berikutnya menggantikannya
-    m_searchUsed = !m_search->edit()->text().isEmpty();
+    m_usedSearch = m_search->edit()->text();
+    m_searchUsed = !m_usedSearch.isEmpty();
 }
 
 void CashierScreen::scan(const QString &code)
@@ -312,7 +313,8 @@ void CashierScreen::scan(const QString &code)
         return refuse(tr("Selesaikan isian ini dulu sebelum scan barang lain."));
     if (paying())
         return refuse(tr("Selesaikan pembayaran dulu sebelum scan barang lain."));
-    if (searchingUnknown())
+    // Angka pertama scannya sempat masuk ke kolom cari, jadi m_searchUsed sudah tidak bisa dipakai di sini.
+    if (searchingUnknown() || m_search->edit()->text() == m_usedSearch)
         m_search->edit()->clear();
 
     const auto hit = m_context.catalog().findBarcode(code);
@@ -522,6 +524,8 @@ void CashierScreen::showCart()
 {
     m_side->setCurrentWidget(m_panel);
     m_search->edit()->setFocus();
+    if (m_searchUsed)
+        m_search->edit()->selectAll();
 }
 
 void CashierScreen::hold()

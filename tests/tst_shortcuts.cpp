@@ -178,6 +178,22 @@ private slots:
         QCOMPARE(till.shop.context->drafts().held().size(), 1);
     }
 
+    // Hasil pencarian diklik, lalu bayar, dan pembelinya masih mau menambah. Ketikan berikutnya mencari yang baru.
+    void kembaliDariBayar_ketikanMenggantikanPencarianLama()
+    {
+        Till till;
+        till.human(u"kopi"_s);
+        auto *rack = till.get<RackView>("cashier.rack");
+        clickAt(rack->viewport()->mapToGlobal(rack->tileRect(till.shop.id("kopi")).center()));
+        till.shortcut(Qt::Key_F12);
+        till.shortcut(Qt::Key_Escape);
+        till.human(u"teh"_s);
+        QCOMPARE(till.search->text(), u"teh"_s);
+        till.press(Qt::Key_Return, u"\r"_s, 300);
+        QCOMPARE(till.lines().size(), 2);
+        QCOMPARE(till.lines()[1].itemId, till.shop.id("teh"));
+    }
+
     // Kasir sudah mengetik barang pembeli berikutnya selagi menunggu QRIS. Spasinya tidak boleh menyelesaikan pembayaran.
     void menungguQris_mengetikTidakMenyelesaikan()
     {

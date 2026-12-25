@@ -67,6 +67,7 @@ private:
     int m_highlight = -1;
     bool m_unsaved = false; // simpanan terakhir gagal, misalnya karena disk penuh
     bool m_searchUsed = false; // Enter berikutnya mengosongkan pencarian, tidak menambah barang
+    QString m_usedSearch;      // pencarian yang barangnya terakhir diambil
     std::optional<qint64> m_category; // kosong: sering dibeli
     QList<qint64> m_frequent;         // dihitung waktu layarnya dibuka, supaya kotaknya tidak berpindah selama jualan
     QString m_unknownBarcode; // scan terakhir yang tidak dikenal

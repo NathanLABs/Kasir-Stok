@@ -273,6 +273,22 @@ private slots:
         QVERIFY(till.get<Button>("cart.pay")->isVisible());
     }
 
+    // Hasil pencarian diklik, lalu barang berikutnya di-scan. Enter sesudahnya tidak menambah yang tadi lagi.
+    void scan_setelahMengklikHasilPencarian()
+    {
+        Till till;
+        till.human(u"kopi"_s);
+        auto *rack = till.get<RackView>("cashier.rack");
+        clickAt(rack->viewport()->mapToGlobal(rack->tileRect(till.shop.id("kopi")).center()));
+        till.scan(till.barcode("mi"));
+        QCOMPARE(till.lines().size(), 2);
+        QCOMPARE(till.search->text(), QString());
+        till.press(Qt::Key_Return, u"\r"_s, 900);
+        QCOMPARE(till.lines().size(), 2);
+        QCOMPARE(till.lines()[0].qty, 1000);
+        QCOMPARE(till.lines()[1].qty, 1000);
+    }
+
     void scan_saatDialogTerbuka_diabaikan()
     {
         Till till;

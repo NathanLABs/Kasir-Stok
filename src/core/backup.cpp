@@ -228,7 +228,7 @@ std::optional<QString> BackupService::placeFor(const QString &chosen, const QStr
     const auto probed = Database::probe(mine);
     QString name = u"KasirStok "_s + (probed.ok() ? probed.value().shopName : QString());
     name = name.replace(forbidden, u" "_s).simplified();
-    while (name.endsWith(u'.')) // Windows membuang titik di akhir nama folder
+    while (name.endsWith(u'.') || name.endsWith(u' ')) // Windows membuangnya dari akhir nama folder
         name.chop(1);
     QString folder = QDir(chosen).filePath(name);
     for (int i = 2; !free(folder); ++i) // toko lain dengan nama yang sama

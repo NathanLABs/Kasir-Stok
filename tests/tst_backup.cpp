@@ -363,6 +363,31 @@ private slots:
     }
 
     // File terakhir di flashdisk sedang diperiksa antivirus: belum tentu punya siapa, jadi dicoba lagi nanti.
+    // Windows membuang titik dan spasi di akhir nama folder, jadi nama tokonya dibersihkan dulu.
+    void folderTambahan_namaTokoBerakhirTitik()
+    {
+        for (const auto &name : {u"Toko \"Jaya\"."_s, u"UD. Maju . . ."_s, u"Toko / ."_s, u"..."_s}) {
+            QTemporaryDir flash;
+            const BackupSettings target{flash.path(), {}, {}};
+            BackupShop other;
+            other.seedMockItems();
+            QVERIFY(other.backup.runDaily(target).ok());
+            BackupShop shop;
+            shop.clock.t = shop.clock.t.addSecs(1234);
+            shop.seedMockItems();
+            QVERIFY(Query(*shop.db, u"INSERT INTO settings (key, value) VALUES ('shop.name', ?)"
+                                     " ON CONFLICT(key) DO UPDATE SET value = excluded.value"_s, {name}).ok());
+            for (int day = 0; day < 2; ++day) {
+                const auto made = shop.backup.runDaily(target);
+                QVERIFY(made.ok());
+                QVERIFY2(!made.value().extraWarning, qPrintable(name));
+                QVERIFY(QDir(made.value().ownFolder).entryList({u"KasirStok_*.db"_s}, QDir::Files).size() == day + 1);
+                shop.clock.t = shop.clock.t.addDays(1);
+            }
+            QCOMPARE(QDir(flash.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 1);
+        }
+    }
+
     void folderTambahan_sedangDipegang_tidakPindahFolder()
     {
         BackupShop shop;

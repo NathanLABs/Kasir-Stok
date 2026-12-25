@@ -80,7 +80,10 @@ StockScreen::StockScreen(AppContext &context, QWidget *parent)
     });
     connect(m_search->edit(), &QLineEdit::textChanged, this, &StockScreen::searchChanged);
     connect(m_search->edit(), &QLineEdit::returnPressed, this, &StockScreen::searchEntered);
-    connect(m_choices->table(), &DataTable::picked, this, [this](qint64 id) { choose(id); });
+    connect(m_choices->table(), &DataTable::picked, this, [this](qint64 id) {
+        choose(id);
+        m_choices->table()->select({}); // kalau tidak jadi pindah, barangnya tidak tampak terpilih dan bisa diklik lagi
+    });
     connect(m_history->table()->verticalScrollBar(), &QScrollBar::valueChanged, this, [this](int value) {
         if (m_more && value == m_history->table()->verticalScrollBar()->maximum())
             QMetaObject::invokeMethod(this, &StockScreen::loadMore, Qt::QueuedConnection);

@@ -283,6 +283,23 @@ private slots:
         QCOMPARE(store.shop.item("mi").stockQty, 96'000);
     }
 
+    // Memilih Kembali berarti tetap di barang yang sedang diisi. Barang yang tadi diklik tidak tersorot, dan bisa diklik lagi.
+    void batalPindahBarang_masihBisaDipilih()
+    {
+        Store store;
+        store.choose(u"sabun"_s);
+        store.type("stock.qty", u"5"_s);
+        typeInto(store.get<QLineEdit>("stock.search"), u"minyak"_s);
+        const auto first = [&] { return store.choices->viewport()->mapToGlobal(store.choices->visualRect(store.choices->model()->index(0, 0)).center()); };
+        whenDialog([](Dialog *dialog) { clickOn(dialog->back()); });
+        clickAt(first());
+        QVERIFY(store.says(u"Stok sekarang 22 pcs"_s));
+        QVERIFY(store.choices->selectionModel()->selectedRows().isEmpty());
+        store.get<QLineEdit>("stock.qty")->clear();
+        clickAt(first());
+        QVERIFY(store.says(u"Stok sekarang 18 pcs"_s));
+    }
+
     void cari_daftarBarangMuncul()
     {
         Store store;

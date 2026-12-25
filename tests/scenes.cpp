@@ -458,6 +458,65 @@ void credit()
     save(window, u"kasbon-layar-pemilik"_s);
 }
 
+void returnsScene()
+{
+    UiShop shop;
+    g_shop = &shop;
+    const auto day = shop.sampleDay(SampleDay::WithoutReturn);
+    auto &context = *shop.context;
+    MainWindow window(context);
+    window.enter(shop.cashier());
+    present(window, g_options.size);
+    const auto openSale = [&](qint64 id) {
+        window.go(Page::Cashier);
+        window.go(Page::History);
+        auto *table = find<DataTable>(&window, u"history.table"_s);
+        table->select(id);
+        emit table->picked(id);
+    };
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    const auto pick = [](Dialog *d, int reason) { find<QComboBox>(d, u"return.reason"_s)->setCurrentIndex(reason); };
+    openSale(day.dus);
+    save(window, u"retur-sebelum"_s);
+    shootDialog(window, u"retur-kosong"_s, [&] { press("history.return"); });
+    shootDialog(window, u"retur-dus"_s, [&] { press("history.return"); }, [&](Dialog *d) {
+        find<QtyEdit>(d, u"return.line0"_s)->setText(u"5"_s);
+        pick(d, 3);
+        find<Button>(d, u"return.confirm"_s)->click();
+    });
+    openSale(day.credit);
+    shootDialog(window, u"retur-kasbon"_s, [&] { press("history.return"); }, [&](Dialog *d) {
+        find<Button>(d, u"return.all0"_s)->click();
+        pick(d, 0);
+    });
+    Cart cart = Cart::fresh();
+    for (const auto &item : context.catalog().search({}, {})) {
+        if (item.stockQty >= 1000)
+            cart.lines << CartLine{item.id, item.base().id, 1000};
+    }
+    const auto coffee = addLongItem(shop, {{0, u"dus isi 40 bungkus"_s, 1000, true, 128'000, {}}}, SellKind::Count);
+    cart.lines.prepend(CartLine{coffee, context.catalog().item(coffee)->base().id, 1000});
+    const auto total = context.sales().price(cart).total;
+    const auto big = context.sales().finalize(cart, {PayMethod::Cash, total}, {total}, {shop.cashier().id}).value();
+    openSale(big.saleId);
+    shootDialog(window, u"retur-panjang"_s, [&] { press("history.return"); }, [&](Dialog *d) {
+        find<Button>(d, u"return.all0"_s)->click();
+        pick(d, 1);
+    });
+    const Actor allowed{shop.cashier().id, shop.owner().id};
+    const auto give = [&](qint64 sale, Milli qty) {
+        const auto line = context.returns().lines(sale).first().saleLineId;
+        (void)context.returns().save({sale, {{line, qty}}, ReturnReason::WrongItem}, allowed);
+    };
+    give(day.dus, 5000);
+    give(day.credit, 5000);
+    openSale(day.dus);
+    save(window, u"retur-sesudah"_s);
+    window.enter(shop.owner());
+    openSale(day.credit);
+    save(window, u"retur-sesudah-kasbon"_s);
+}
+
 // Hari yang sama dengan mockup: transaksi 0037 sampai 0047, dan 0044 dibatalkan.
 void history()
 {
@@ -715,7 +774,7 @@ void startup()
 
 QList<std::pair<QString, std::function<void()>>> scenes()
 {
-    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
 }
 
 QStringList sceneNames()

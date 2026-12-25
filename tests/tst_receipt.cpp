@@ -148,6 +148,26 @@ private slots:
             QVERIFY2(drawn.box.left() >= 0 && drawn.box.right() <= paper * kDots + 1, qPrintable(drawn.text));
     }
 
+    void retur()
+    {
+        QFETCH(int, paper);
+        auto r = sampleReceipt();
+        r.returns = {{r.at.addSecs(3600), u"Rina"_s, u"Bu Siti"_s, ReturnReason::WrongItem, {}, 3400, {{u"Mi goreng instan"_s, u"pcs"_s, 1000, 0, 3400}}},
+                     {r.at.addDays(1), u"Rina"_s, u"Bu Siti"_s, ReturnReason::Damaged, {}, 14'800, {{u"Beras ramos"_s, u"kg"_s, 1000, 0, 14'800}}}};
+        const auto text = ReceiptPainter(r, paper).lines().join(u' ');
+        QVERIFY(text.contains(u"Retur 1 pcs Mi goreng instan"_s));
+        QVERIFY(text.contains(formatRupiah(-3400)));
+        QVERIFY(text.contains(u"(24/12/2026)"_s));
+        QCOMPARE(text.count(u"24/12/2026"_s), 1);
+        const auto lines = ReceiptPainter(r, paper).lines();
+        QCOMPARE(lines.value(lines.indexOf(u"Total setelah retur"_s) + 1), u"Rp86.800"_s);
+        QVERIFY(lines.indexOf(u"Total setelah retur"_s) > lines.indexOf(u"Kembalian"_s));
+        for (const auto &drawn : record(r, paper).texts)
+            QVERIFY2(drawn.box.left() >= 0 && drawn.box.right() <= paper * kDots + 1, qPrintable(drawn.text));
+    }
+
+    void retur_data() { kasbon_data(); }
+
     void infoTokoKosong_tidakMeninggalkanBaris()
     {
         auto receipt = sampleReceipt();

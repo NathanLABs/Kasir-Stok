@@ -1,0 +1,13 @@
+﻿Nama;Kategori;Cara jual;Satuan;Harga modal;Harga jual;Stok awal;Barcode;Ingatkan sisa;Kemasan;Isi kemasan;Harga kemasan;Barcode kemasan
+Beras pandan;Sembako;Timbangan;kg;13200;15000;50;;10;karung;25;360000;
+Telur ayam;Sembako;Timbangan;kg;27000;30000;12,5;;5
+Minyak curah;Sembako;Takaran;liter;15500;17500;20;;5
+Mi instan goreng;Sembako;Hitungan;pcs;2950;3500;80;8990000001280;40;dus;40;128000;18990000001287
+Air mineral 600 ml;Minuman;Hitungan;botol;2400;3500;48;8990000001495;24;dus;24;72000;
+Teh celup 25;Minuman;Hitungan;kotak;5200;6500;18;8990000001358;6
+Kopi sachet;Minuman;Hitungan;pcs;1300;1600;60;8990000001426;20;renceng;10;15000;
+Biskuit kelapa;Jajanan;Hitungan;pcs;7300;8500;15;8990000002331;6
+Kerupuk bungkus;Jajanan;Hitungan;pcs;750;1000;40;;20
+Sabun mandi;Kebersihan;Hitungan;pcs;3700;4500;24;8990000001914;10
+Deterjen 800 g;Kebersihan;Hitungan;pcs;18600;21000;9;8990000001983;5
+Gas 3 kg;Lainnya;Hitungan;tabung;19500;22000;6;;4

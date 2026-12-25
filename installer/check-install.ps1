@@ -48,7 +48,7 @@ try {
     Check ((Run $setup.FullName $quiet) -eq 0) 'terpasang tanpa hak administrator'
     $exe = Join-Path $app 'KasirStok.exe'
     Check (Test-Path $exe) 'programnya ada'
-    Check ((Get-ChildItem $prep -Recurse -File).Name -join ',' -eq 'BACA-DULU.txt') 'folder Preparation hanya berisi petunjuk'
+    Check (((Get-ChildItem $prep -Recurse -File).Name | Sort-Object) -join ',' -eq 'BACA-DULU.txt,CARA-IMPOR.txt,contoh-barang.csv,contoh-barang.xlsx') 'folder Preparation hanya berisi petunjuk dan contoh'
     foreach ($license in 'MIT.txt', 'LGPL-3.0.txt', 'GPL-3.0.txt', 'OFL.txt') { Check (Test-Path (Join-Path $app "licenses\$license")) "lisensi $license ikut" }
 
     # pura-pura komputernya belum ada Qt
@@ -80,9 +80,11 @@ try {
 
     $before = (Get-FileHash (Join-Path $data 'KasirStok.db')).Hash
     Set-Content (Join-Path $prep 'BACA-DULU.txt') 'catatan saya sendiri'
+    Set-Content (Join-Path $prep 'contoh-barang.csv') 'barang saya sendiri'
     Check ((Run $setup.FullName $quiet) -eq 0) 'pasang ulang di atasnya'
     Check ((Get-FileHash (Join-Path $data 'KasirStok.db')).Hash -eq $before) 'datanya tidak berubah'
     Check ((Get-Content (Join-Path $prep 'BACA-DULU.txt')) -eq 'catatan saya sendiri') 'isi folder Preparation tidak ditimpa'
+    Check ((Get-Content (Join-Path $prep 'contoh-barang.csv')) -eq 'barang saya sendiri') 'file contoh yang sudah diisi tidak ditimpa'
 
     $p = Start-Process -FilePath $exe -PassThru
     Start-Sleep -Seconds 2

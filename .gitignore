@@ -13,4 +13,7 @@ CMakeUserPresets.json
 *.db-shm
 Preparation/*
 !Preparation/BACA-DULU.txt
+!Preparation/CARA-IMPOR.txt
+!Preparation/contoh-barang.xlsx
+!Preparation/contoh-barang.csv
 google-client.json

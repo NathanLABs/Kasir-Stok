@@ -9,6 +9,9 @@ Bentuknya PNG atau JPG, minimal 600 x 600 titik. Kasir Stok menawarkan gambar
 ini saat pengaturan awal, lalu menyimpannya di data toko. Setelah itu berkasnya
 boleh dihapus. Gambarnya juga bisa dipilih nanti lewat Pengaturan.
 
+Mau memasukkan banyak barang sekaligus? Baca CARA-IMPOR.txt dan pakai
+contoh-barang.xlsx.
+
 Jangan bagikan folder ini kalau sudah berisi QRIS-mu.
 
 
@@ -22,5 +25,7 @@ Put your shop's images in this folder before the first-time setup:
 Use PNG or JPG, at least 600 x 600 pixels. Kasir Stok offers these images during
 setup and then keeps them in the shop data, so you can delete the files after
 that. You can also choose the images later in Settings.
+
+Adding many items at once? Read CARA-IMPOR.txt and use contoh-barang.xlsx.
 
 Don't share this folder once it contains your QRIS.

@@ -1,0 +1,46 @@
+CARA IMPOR BARANG
+
+1. Buka contoh-barang.xlsx, lalu simpan dengan nama lain.
+2. Hapus contohnya, isi dengan barang tokomu. Judul kolomnya jangan diganti.
+3. Di Kasir Stok, buka Barang, pilih Impor, lalu pilih filenya.
+4. Cek daftarnya. Barang yang bermasalah disebut alasannya dan tidak disimpan.
+
+Yang wajib diisi cuma Nama dan Harga jual.
+
+  Kategori       kategori baru dibuat sendiri
+  Cara jual      Hitungan, Timbangan, atau Takaran
+  Satuan         pcs, botol, kg, ons, gram, liter, ml
+  Harga modal    wajib kalau Stok awal diisi
+  Ingatkan sisa  peringatan kalau stoknya tinggal segini
+  Kemasan        misalnya dus, dengan isi dan harganya sendiri
+
+Barang yang punya dua kemasan ditulis dua baris dengan nama yang sama.
+
+Supaya angkanya tidak salah:
+- Harga ditulis tanpa titik dan koma: 3500.
+- Barcode: ubah kolomnya jadi Teks dulu di Excel. Kalau muncul 8,99E+12,
+  barcodenya sudah rusak dan harus diketik ulang.
+
+Barang yang nama atau barcodenya sudah ada bisa dilewati, atau diperbarui harga
+jualnya. Stoknya tidak berubah.
+
+
+HOW TO IMPORT ITEMS
+
+1. Open contoh-barang.xlsx and save it under another name.
+2. Remove the examples and enter your own items. Keep the column titles.
+3. In Kasir Stok, open Items, choose Import, then pick the file.
+4. Check the list. Items with a problem show the reason and aren't saved.
+
+Only the name and the price are required. The column titles can be Indonesian or
+English: Name, Category, Sold by, Unit, Cost, Price, Opening stock, Barcode,
+Remind at, Pack, Pack size, Pack price, Pack barcode.
+
+- Write prices without dots or commas: 3500.
+- Barcodes: set the column to Text in Excel first. If you see 8.99E+12, the
+  barcode is damaged and has to be typed again.
+- For Sold by, use By count, By weight, or By volume.
+- An item with two packs takes two rows with the same name.
+
+Items whose name or barcode already exists can be skipped, or get the new price.
+Their stock doesn't change.

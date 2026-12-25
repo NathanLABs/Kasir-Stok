@@ -114,3 +114,5 @@ ks_add_test(tst_ui_layout APP PARTS id:1 id:1.5 id:2 en:1 en:1.5 en:2)
 target_link_libraries(tst_ui_layout PRIVATE ksscenes)
 target_compile_definitions(tst_ui_layout PRIVATE KS_SCREENS="${CMAKE_BINARY_DIR}/screens")
 
+add_executable(make_examples make_examples.cpp)
+target_link_libraries(make_examples PRIVATE kscore)

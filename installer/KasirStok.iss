@@ -55,6 +55,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#AppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; petunjuknya saja, jangan sampai QRIS asli ikut
 Source: "..\Preparation\BACA-DULU.txt"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "..\Preparation\CARA-IMPOR.txt"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "..\Preparation\contoh-barang.xlsx"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "..\Preparation\contoh-barang.csv"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]
 Name: "{autoprograms}\Kasir Stok"; Filename: "{app}\KasirStok.exe"

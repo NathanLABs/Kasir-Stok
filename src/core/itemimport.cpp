@@ -86,7 +86,7 @@ std::optional<QString> barcodeOf(const SheetText &cell)
         if (code.size() > 15) // Excel cuma ingat 15 angka
             return {};
         // nol di depannya hilang waktu dibaca sebagai angka
-        if ((code.size() == 11 || code.size() == 7) && checkDigitOk(code))
+        if (code.size() == 11 && checkDigitOk(code))
             code.prepend(u'0');
         return code;
     }

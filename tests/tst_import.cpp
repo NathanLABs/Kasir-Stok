@@ -142,6 +142,7 @@ private slots:
         QTest::newRow("angka") << u"8990000001280"_s << true << u"8990000001280"_s;
         QTest::newRow("google") << u"8.99000000128E12"_s << true << u"8990000001280"_s;
         QTest::newRow("nol depan hilang") << u"12345678905"_s << true << u"012345678905"_s;
+        QTest::newRow("kode toko 7 angka") << u"2000008"_s << true << u"2000008"_s;
         QTest::newRow("huruf") << u"ABC-123"_s << false << u"ABC-123"_s;
         QTest::newRow("excel indonesia") << u"8,99E+12"_s << false << QString();
         QTest::newRow("excel inggris") << u"8.99E+12"_s << false << QString();

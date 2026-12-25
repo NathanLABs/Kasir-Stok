@@ -41,6 +41,7 @@ private:
     bool canLeave() const;
     void open(Page page);
     void updateBadge();
+    void askOpening();
     void lockIdleOwner();
     void tellBackupProblem();
     void backupBeforeClosing();
@@ -59,6 +60,8 @@ private:
     Page m_page = Page::Cashier;
     QTimer m_idle;
     std::optional<qint64> m_unfinished;
+    bool m_remind = false;
+    bool m_locking = false;
     bool m_quitting = false;
 };
 

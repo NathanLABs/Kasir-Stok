@@ -12,6 +12,7 @@ add_library(ksapp STATIC
   smoke.h smoke.cpp
   sound.h sound.cpp
   startup.h startup.cpp
+  dialogs/cashmove.h dialogs/cashmove.cpp
   dialogs/category.h dialogs/category.cpp
   dialogs/confirm.h dialogs/confirm.cpp
   dialogs/correctdebt.h dialogs/correctdebt.cpp
@@ -19,6 +20,7 @@ add_library(ksapp STATIC
   dialogs/discount.h dialogs/discount.cpp
   dialogs/held.h dialogs/held.cpp
   dialogs/installment.h dialogs/installment.cpp
+  dialogs/openshift.h dialogs/openshift.cpp
   dialogs/ownerpin.h dialogs/ownerpin.cpp
   dialogs/pack.h dialogs/pack.cpp
   dialogs/person.h dialogs/person.cpp
@@ -49,6 +51,7 @@ add_library(ksapp STATIC
   screens/rack.h screens/rack.cpp
   screens/settingsscreen.h screens/settingsscreen.cpp
   screens/setup.h screens/setup.cpp
+  screens/shiftscreen.h screens/shiftscreen.cpp
   screens/stockscreen.h screens/stockscreen.cpp
   settings/aboutpage.h settings/aboutpage.cpp
   settings/backuppage.h settings/backuppage.cpp

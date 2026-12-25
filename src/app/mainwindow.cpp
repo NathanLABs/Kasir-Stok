@@ -1,6 +1,8 @@
 #include "app/mainwindow.h"
 
 #include "app/backupscheduler.h"
+#include "app/dialogs/confirm.h"
+#include "app/dialogs/openshift.h"
 #include "app/language.h"
 #include "app/scanner.h"
 #include "app/screens/cashier.h"
@@ -10,6 +12,7 @@
 #include "app/screens/login.h"
 #include "app/screens/settingsscreen.h"
 #include "app/screens/setup.h"
+#include "app/screens/shiftscreen.h"
 #include "app/screens/stockscreen.h"
 #include "app/ui/screen.h"
 #include "app/ui/busynotice.h"
@@ -48,7 +51,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     layout->setSpacing(0);
     layout->addWidget(m_rail);
     layout->addWidget(m_stack, 1);
-    for (const auto page : {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Settings}) {
+    for (const auto page : {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Settings, Page::Shift}) {
         Screen *screen = nullptr;
         if (page == Page::Cashier) {
             auto *cashier = new CashierScreen(m_context, m_stack);
@@ -74,6 +77,8 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             screen = new ItemsScreen(m_context, m_stack);
         } else if (page == Page::Stock) {
             screen = new StockScreen(m_context, m_stack);
+        } else if (page == Page::Shift) {
+            screen = new ShiftScreen(m_context, m_stack);
         } else {
             auto *settings = new SettingsScreen(m_context, m_stack);
             connect(settings, &SettingsScreen::shopChanged, this, &MainWindow::retranslate);
@@ -91,6 +96,10 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     connect(m_rail, &Rail::userClicked, this, [this] {
         if (canLeave())
             lock();
+    });
+    connect(&m_context.printer(), &ReceiptPrinter::slipFinished, this, [this](const std::optional<Error> &error) {
+        if (error && m_context.isOpen())
+            toast(this, errorText(*error) + u' ' + tr("Slipnya bisa dicetak lagi lewat Tutup kasir, bagian Sebelumnya."));
     });
     connect(&m_context.scheduler(), &BackupScheduler::notice, this, &MainWindow::tellBackupProblem);
     // Windows lagi dimatikan, jangan nanya apa-apa
@@ -112,8 +121,8 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
 QList<Page> MainWindow::allowedPages() const
 {
     if (m_context.isOwner())
-        return {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Settings};
-    return {Page::Cashier, Page::History, Page::Debts};
+        return {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Settings, Page::Shift};
+    return {Page::Cashier, Page::History, Page::Debts, Page::Shift};
 }
 
 Screen *MainWindow::screen(Page page) const
@@ -145,6 +154,7 @@ void MainWindow::start()
 void MainWindow::enter(const User &user)
 {
     m_context.user = user;
+    m_remind = true;
     if (m_setup)
         std::exchange(m_setup, nullptr)->deleteLater();
     m_pages->setCurrentWidget(m_work);
@@ -197,9 +207,11 @@ void MainWindow::lockIdleOwner()
 {
     if (!m_context.isOwner())
         return;
+    m_locking = true;
     while (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
         dialog->reject();
         if (QApplication::activeModalWidget() == dialog) {
+            m_locking = false;
             m_idle.start();
             return;
         }
@@ -230,6 +242,28 @@ void MainWindow::open(Page page)
     m_scanner->setActive(true); // semua layar, biar Enter dari scanner gak nekan tombol
     m_rail->setCurrent(page);
     updateBadge();
+    if (page == Page::Cashier)
+        QMetaObject::invokeMethod(this, &MainWindow::askOpening, Qt::QueuedConnection);
+}
+
+void MainWindow::askOpening()
+{
+    if (!m_context.user || m_page != Page::Cashier || QApplication::activeModalWidget())
+        return;
+    auto &shifts = m_context.shifts();
+    if (const auto shift = shifts.current()) {
+        const auto today = m_context.clock().now().date(), opened = shift->openedAt.date();
+        if (std::exchange(m_remind, false) && opened < today
+            && confirm(this, tr("Kasir belum ditutup"),
+                       tr("Kasir yang dibuka %1 belum ditutup. Kalau mau, hitung dulu uangnya sebelum mulai lagi.").arg(uiDayMonth(opened, today)),
+                       tr("Tutup kasir sekarang")))
+            go(Page::Shift);
+        return;
+    }
+    if (!shifts.wantsOpening() || m_context.catalog().frequent(1).isEmpty())
+        return;
+    if (!openShiftDialog(this, m_context) && !m_locking && !m_quitting)
+        (void)shifts.skipOpening();
 }
 
 void MainWindow::updateBadge()
@@ -247,6 +281,7 @@ void MainWindow::dataReplaced()
 
 void MainWindow::lock()
 {
+    m_locking = false;
     m_scanner->setActive(false);
     m_context.user.reset();
     if (m_setup)

@@ -58,6 +58,9 @@ QString trySelling(AppContext &context, const QDir &folder)
     if (const auto stocked = context.stock().receive(item.value(), unit, 10'000, 29'500, context.actor()); !stocked.ok())
         return u"stok: "_s + stocked.error().detail;
 
+    if (!context.shifts().open(0, context.actor()).ok())
+        return u"buka kasir"_s;
+
     Cart cart = Cart::fresh();
     cart.lines << CartLine{item.value(), unit, 2000};
     const auto sold = context.sales().finalize(cart, {PayMethod::Cash, 10'000}, {7000}, context.actor());

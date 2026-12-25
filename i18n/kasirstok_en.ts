@@ -2,6 +2,75 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_US" sourcelanguage="id_ID">
     <context>
+        <name>CashDifference</name>
+        <message>
+            <source>Selisih</source>
+            <translation>Difference</translation>
+        </message>
+        <message>
+            <source>Pas</source>
+            <translation>Exact</translation>
+        </message>
+        <message>
+            <source>Kurang</source>
+            <translation>Short</translation>
+        </message>
+        <message>
+            <source>Lebih</source>
+            <translation>Over</translation>
+        </message>
+        <message numerus="yes">
+            <source>Dihitung %n kali</source>
+            <translation>
+                <numerusform>Counted %n time</numerusform>
+                <numerusform>Counted %n times</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>CashMoveDialog</name>
+        <message>
+            <source>Catat uang laci</source>
+            <translation>Record drawer cash</translation>
+        </message>
+        <message>
+            <source>Keluar atau masuk</source>
+            <translation>Out or in</translation>
+        </message>
+        <message>
+            <source>Uang keluar</source>
+            <translation>Cash out</translation>
+        </message>
+        <message>
+            <source>Uang masuk</source>
+            <translation>Cash in</translation>
+        </message>
+        <message>
+            <source>Jumlah</source>
+            <translation>Amount</translation>
+        </message>
+        <message>
+            <source>Keterangan</source>
+            <translation>Details</translation>
+        </message>
+        <message>
+            <source>Simpan</source>
+            <translation>Save</translation>
+        </message>
+        <message>
+            <source>Isi keterangannya dulu.</source>
+            <translation>Enter the details first.</translation>
+        </message>
+        <message>
+            <source>Misalnya: beli es batu</source>
+            <translation>For example: bought ice</translation>
+        </message>
+        <message>
+            <source>Misalnya: tambah uang receh</source>
+            <translation>For example: added small change</translation>
+        </message>
+    </context>
+    <context>
         <name>CategoryDialog</name>
         <message>
             <source>Kategori</source>
@@ -547,7 +616,7 @@
         </message>
         <message>
             <source>Cicilan tunai</source>
-            <translation>Cash payment</translation>
+            <translation>Cash payments</translation>
         </message>
         <message>
             <source>Batal %1</source>
@@ -588,6 +657,21 @@
         <message>
             <source>Kasbon %1 pernah dikoreksi tanpa pembayaran, jadi tidak ikut dikembalikan.</source>
             <translation>%1 of the credit was corrected without a payment, so it isn't returned.</translation>
+        </message>
+    </context>
+    <context>
+        <name>OpenShiftDialog</name>
+        <message>
+            <source>Buka kasir</source>
+            <translation>Open register</translation>
+        </message>
+        <message>
+            <source>Hitung uang di laci sebelum mulai jualan. Isi 0 kalau lacinya kosong, atau pilih Kembali kalau mau dilewati.</source>
+            <translation>Count the cash in the drawer before you start selling. Enter 0 if the drawer is empty, or choose Back to skip this.</translation>
+        </message>
+        <message>
+            <source>Modal awal</source>
+            <translation>Opening cash</translation>
         </message>
     </context>
     <context>
@@ -1016,6 +1100,84 @@
         <message>
             <source>Alasan lain</source>
             <translation>Another reason</translation>
+        </message>
+    </context>
+    <context>
+        <name>ShiftSlip</name>
+        <message>
+            <source>Tutup kasir</source>
+            <translation>Close register</translation>
+        </message>
+        <message>
+            <source>Dibuka %1</source>
+            <translation>Opened %1</translation>
+        </message>
+        <message>
+            <source>Ditutup %1</source>
+            <translation>Closed %1</translation>
+        </message>
+        <message>
+            <source>Modal awal</source>
+            <translation>Opening cash</translation>
+        </message>
+        <message>
+            <source>Penjualan tunai</source>
+            <translation>Cash sales</translation>
+        </message>
+        <message>
+            <source>Cicilan tunai</source>
+            <translation>Cash payments</translation>
+        </message>
+        <message>
+            <source>Uang dikembalikan</source>
+            <translation>Refunds</translation>
+        </message>
+        <message>
+            <source>Seharusnya</source>
+            <translation>Expected</translation>
+        </message>
+        <message>
+            <source>Hasil hitungan</source>
+            <translation>Counted</translation>
+        </message>
+        <message>
+            <source>Catatan: %1</source>
+            <translation>Note: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>ShiftSummary</name>
+        <message>
+            <source>Modal awal</source>
+            <translation>Opening cash</translation>
+        </message>
+        <message>
+            <source>Penjualan tunai</source>
+            <translation>Cash sales</translation>
+        </message>
+        <message>
+            <source>Cicilan tunai</source>
+            <translation>Cash payments</translation>
+        </message>
+        <message>
+            <source>Uang masuk</source>
+            <translation>Cash in</translation>
+        </message>
+        <message>
+            <source>Uang keluar</source>
+            <translation>Cash out</translation>
+        </message>
+        <message>
+            <source>Uang dikembalikan</source>
+            <translation>Refunds</translation>
+        </message>
+        <message>
+            <source>Hasil hitungan</source>
+            <translation>Counted</translation>
+        </message>
+        <message>
+            <source>Seharusnya</source>
+            <translation>Expected</translation>
         </message>
     </context>
     <context>
@@ -1495,6 +1657,10 @@
         <message>
             <source>Potongan yang lebih besar perlu PIN Pemilik. Isi 0 supaya semua diskon perlu PIN.</source>
             <translation>A bigger discount needs the owner's PIN. Enter 0 to require the PIN for every discount.</translation>
+        </message>
+        <message>
+            <source>Tanyakan modal awal waktu kasir dibuka</source>
+            <translation>Ask for the opening cash when selling starts</translation>
         </message>
         <message>
             <source>Berbunyi waktu scan barcode</source>
@@ -2352,6 +2518,10 @@
             <translation>Your data is restored. Log in with the PIN from that backup.</translation>
         </message>
         <message>
+            <source>Slipnya bisa dicetak lagi lewat Tutup kasir, bagian Sebelumnya.</source>
+            <translation>You can print the slip again under Register, Earlier.</translation>
+        </message>
+        <message>
             <source>Scan barang hanya di layar Kasir, Barang, dan Stok.</source>
             <translation>Scanning only works on the Sell, Items, and Stock screens.</translation>
         </message>
@@ -2362,6 +2532,18 @@
         <message>
             <source>Isian yang belum disimpan masih ada.</source>
             <translation>What you had not saved is still here.</translation>
+        </message>
+        <message>
+            <source>Kasir belum ditutup</source>
+            <translation>The register is still open</translation>
+        </message>
+        <message>
+            <source>Kasir yang dibuka %1 belum ditutup. Kalau mau, hitung dulu uangnya sebelum mulai lagi.</source>
+            <translation>The register opened on %1 hasn't been closed. You can count the cash first before starting again.</translation>
+        </message>
+        <message>
+            <source>Tutup kasir sekarang</source>
+            <translation>Close it now</translation>
         </message>
         <message>
             <source>Pemilik</source>
@@ -3030,6 +3212,165 @@
         <message>
             <source>PIN yang berlaku nanti adalah PIN di cadangan ini.</source>
             <translation>After this, the PINs in this backup apply.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ks::ShiftScreen</name>
+        <message>
+            <source>Slipnya dikirim ke printer.</source>
+            <translation>Slip sent to the printer.</translation>
+        </message>
+        <message>
+            <source>Tutup kasir</source>
+            <translation>Close register</translation>
+        </message>
+        <message>
+            <source>Yang ditampilkan</source>
+            <translation>What to show</translation>
+        </message>
+        <message>
+            <source>Sekarang</source>
+            <translation>Now</translation>
+        </message>
+        <message>
+            <source>Sebelumnya</source>
+            <translation>Earlier</translation>
+        </message>
+        <message>
+            <source>Kasir belum dibuka</source>
+            <translation>The register isn't open</translation>
+        </message>
+        <message>
+            <source>Hitung uang di laci, lalu isi modal awalnya. Penjualan sebelum itu tetap tersimpan, tapi uangnya tidak ikut dihitung.</source>
+            <translation>Count the cash in the drawer, then enter it as opening cash. Sales before that are still saved, but their cash isn't counted.</translation>
+        </message>
+        <message>
+            <source>Buka kasir</source>
+            <translation>Open register</translation>
+        </message>
+        <message>
+            <source>Belum ada hitungan</source>
+            <translation>Nothing counted yet</translation>
+        </message>
+        <message>
+            <source>Waktu mau tutup, hitung uang di laci dan isi hasilnya di sini.</source>
+            <translation>When you're about to close, count the cash in the drawer and enter it here.</translation>
+        </message>
+        <message>
+            <source>Uang masuk dan keluar</source>
+            <translation>Cash in and out</translation>
+        </message>
+        <message>
+            <source>Catat</source>
+            <translation>Record</translation>
+        </message>
+        <message>
+            <source>Jam</source>
+            <translation>Time</translation>
+        </message>
+        <message>
+            <source>Keterangan</source>
+            <translation>Details</translation>
+        </message>
+        <message>
+            <source>Oleh</source>
+            <translation>By</translation>
+        </message>
+        <message>
+            <source>Jumlah</source>
+            <translation>Amount</translation>
+        </message>
+        <message>
+            <source>Tutup kasir sebelumnya</source>
+            <translation>Earlier closings</translation>
+        </message>
+        <message>
+            <source>Ditutup</source>
+            <translation>Closed</translation>
+        </message>
+        <message>
+            <source>Hasil hitungan</source>
+            <translation>Counted</translation>
+        </message>
+        <message>
+            <source>Selisih</source>
+            <translation>Difference</translation>
+        </message>
+        <message>
+            <source>Uang di laci</source>
+            <translation>Cash in the drawer</translation>
+        </message>
+        <message>
+            <source>Lihat selisih</source>
+            <translation>Show difference</translation>
+        </message>
+        <message>
+            <source>Hitung semua uang di laci, termasuk modal awalnya. Yang seharusnya ada baru tampil sesudahnya.</source>
+            <translation>Count all the cash in the drawer, including the opening cash. The expected amount appears after that.</translation>
+        </message>
+        <message>
+            <source>Catatan</source>
+            <translation>Note</translation>
+        </message>
+        <message>
+            <source>Boleh dikosongkan</source>
+            <translation>Optional</translation>
+        </message>
+        <message>
+            <source>Cetak slip</source>
+            <translation>Print slip</translation>
+        </message>
+        <message>
+            <source>Dibuka %1 oleh %2, modal awal %3</source>
+            <translation>Opened %1 by %2, opening cash %3</translation>
+        </message>
+        <message>
+            <source>Belum ada catatan</source>
+            <translation>Nothing recorded yet</translation>
+        </message>
+        <message>
+            <source>Catat uang yang diambil atau ditambahkan ke laci di luar penjualan.</source>
+            <translation>Record cash taken from or added to the drawer outside of sales.</translation>
+        </message>
+        <message>
+            <source>Belum pernah ditutup</source>
+            <translation>Never closed yet</translation>
+        </message>
+        <message>
+            <source>Hasil Tutup kasir tersimpan di sini dan bisa dicetak lagi.</source>
+            <translation>Closing results are kept here and can be printed again.</translation>
+        </message>
+        <message>
+            <source>Kasir, %1</source>
+            <translation>Register, %1</translation>
+        </message>
+        <message>
+            <source>Dibuka %1 oleh %2</source>
+            <translation>Opened %1 by %2</translation>
+        </message>
+        <message>
+            <source>Ditutup %1 oleh %2</source>
+            <translation>Closed %1 by %2</translation>
+        </message>
+        <message>
+            <source>Catatan: %1</source>
+            <translation>Note: %1</translation>
+        </message>
+        <message>
+            <source>Uangnya pas.</source>
+            <translation>The cash is exact.</translation>
+        </message>
+        <message>
+            <source>Kurang %1.</source>
+            <translation>Short %1.</translation>
+        </message>
+        <message>
+            <source>Lebih %1.</source>
+            <translation>Over %1.</translation>
+        </message>
+        <message>
+            <source>Kasir ditutup.</source>
+            <translation>Register closed.</translation>
         </message>
     </context>
     <context>

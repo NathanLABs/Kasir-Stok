@@ -509,6 +509,53 @@ void returnsScene()
     save(window, u"retur-sesudah-kasbon"_s);
 }
 
+void register_()
+{
+    UiShop shop(UiShop::Fill::Items, false);
+    g_shop = &shop;
+    auto &context = *shop.context;
+    (void)context.settings().setReceipt({u"POS-58"_s, 58, true});
+    auto habits = context.settings().cashier();
+    habits.askOpening = false;
+    (void)context.settings().setCashier(habits);
+    MainWindow window(context);
+    window.enter(shop.cashier());
+    present(window, g_options.size);
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    const auto count = [&](Rupiah amount) {
+        auto *edit = find<MoneyEdit>(&window, u"shift.counted"_s);
+        edit->setValue(amount);
+        emit edit->textEdited(edit->text());
+        press("shift.check");
+    };
+    window.go(Page::Shift);
+    save(window, u"tutup-belumbuka"_s);
+    shootDialog(window, u"tutup-buka"_s, [&] { press("shift.open"); }, [](Dialog *d) { find<Button>(d, u"open.confirm"_s)->click(); });
+    shop.sampleDay();
+    window.go(Page::Shift);
+    save(window, u"tutup-hitung"_s);
+    press("shift.check");
+    save(window, u"tutup-kosong"_s);
+    shootDialog(window, u"tutup-catat"_s, [&] { press("shift.addCash"); }, [](Dialog *d) {
+        find<MoneyEdit>(d, u"cash.amount"_s)->setValue(20'000);
+        find<Button>(d, u"cash.save"_s)->click();
+    });
+    (void)context.shifts().addCash(CashKind::Out, 125'000'000, u"Bayar langganan gula pasir dan beras ke Bapak Haji Muhammad Syamsuddin"_s, {shop.owner().id});
+    (void)context.shifts().addCash(CashKind::In, 125'000'000, u"Tambah uang receh"_s, {shop.owner().id});
+    window.go(Page::Shift);
+    count(478'000);
+    save(window, u"tutup-kasir"_s);
+    window.enter(shop.owner());
+    window.go(Page::Shift);
+    count(470'000);
+    find<QLineEdit>(&window, u"shift.note"_s)->setText(u"Salah kembalian waktu ramai"_s);
+    save(window, u"tutup-pemilik"_s);
+    press("shift.close");
+    save(window, u"tutup-selesai"_s);
+    window.go(Page::Shift);
+    save(window, u"tutup-sesudah"_s);
+}
+
 void history()
 {
     UiShop shop;
@@ -762,7 +809,7 @@ void startup()
 
 QList<std::pair<QString, std::function<void()>>> scenes()
 {
-    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
 }
 
 QStringList sceneNames()

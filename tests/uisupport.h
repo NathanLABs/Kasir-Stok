@@ -17,7 +17,7 @@ class QLabel;
 struct UiShop
 {
     enum class Fill { Nothing, People, Items };
-    explicit UiShop(Fill fill = Fill::Items);
+    explicit UiShop(Fill fill = Fill::Items, bool drawerOpen = true);
     ~UiShop();
 
     void reopen();
@@ -35,6 +35,7 @@ struct UiShop
 
     QList<ks::Receipt> printed;
     QList<int> printedPaper;
+    QList<QStringList> slips;
     std::optional<ks::Error> printError;
     int printDelayMs = 0;
 };

@@ -30,9 +30,13 @@ class TstUiPerformance : public QObject
 private slots:
     void tokoBesar_layarnyaTetapCepat()
     {
-        UiShop shop(UiShop::Fill::People);
+        UiShop shop(UiShop::Fill::People, false);
         fillBigShop(shop.context->db(), shop.cashier().id);
         shop.clock->t = QDateTime({2026, 12, 20}, {10, 0});
+        auto &shifts = shop.context->shifts();
+        if (const auto old = shifts.current())
+            QVERIFY(shifts.close(old->expected, old->expected, {}, {shop.owner().id}).ok());
+        QVERIFY(shifts.open(0, {shop.owner().id}).ok());
         shop.context->user.reset();
 
         QElapsedTimer opening;

@@ -519,10 +519,16 @@ QSize FitLabel::minimumSizeHint() const
     return {40, sizeHint().height()};
 }
 
+void FitLabel::setAlarm(bool alarm)
+{
+    m_alarm = alarm;
+    update();
+}
+
 void FitLabel::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.setPen(theme::color(isEnabled() ? Token::Ink : Token::DisabledText));
+    p.setPen(theme::color(!isEnabled() ? Token::DisabledText : m_alarm ? Token::Red : Token::Ink));
     p.setFont(theme::font(fittedPixels(), m_weight));
     p.drawText(contentsRect(), int(alignment()) | Qt::TextSingleLine, text());
 }

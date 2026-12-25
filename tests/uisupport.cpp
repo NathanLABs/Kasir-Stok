@@ -1,5 +1,7 @@
 #include "uisupport.h"
 
+#include "app/receipt/paperpainter.h"
+
 #include <QAbstractButton>
 #include <QLabel>
 #include <QTimer>
@@ -11,7 +13,7 @@ namespace {
 constexpr int kFastRounds = 1000;
 }
 
-UiShop::UiShop(Fill fill)
+UiShop::UiShop(Fill fill, bool drawerOpen)
 {
     setBeepPlayer([this](Beep beep) { beeps << beep; });
     reopen();
@@ -25,6 +27,8 @@ UiShop::UiShop(Fill fill)
     (void)context->settings().setShop({u"Toko Berkah"_s, u"Jl. Melati No. 8"_s, u"0812 0000 0000"_s,
                                        u"Terima kasih sudah berbelanja"_s});
     context->catalog().seedCategories(defaultCategories());
+    if (drawerOpen && !context->shifts().open(200'000, {cashier().id}).ok())
+        qFatal("Kasir contoh tidak bisa dibuka");
     if (fill == Fill::Items)
         ids = seedMockItems(context->catalog(), context->stock(), context->actor());
 }
@@ -47,7 +51,7 @@ void UiShop::reopen()
         qFatal("Toko contoh tidak bisa dibuka: %s", qPrintable(opened.error().detail));
     context = opened.take();
     context->user = user;
-    context->printer().setSender([this](const ReceiptPainter &, const QString &) {
+    context->printer().setSender([this](const PaperPainter &, const QString &) {
         QThread::msleep(printDelayMs);
         return printError;
     });
@@ -55,6 +59,7 @@ void UiShop::reopen()
         printed << receipt;
         printedPaper << settings.paperMm;
     });
+    QObject::connect(&context->printer(), &ReceiptPrinter::sendingSlip, qApp, [this](const PaperPainter &slip) { slips << slip.lines(); });
 }
 
 Receipt sampleReceipt()

@@ -185,6 +185,7 @@ class FitLabel : public QLabel
 public:
     FitLabel(int pixels, int weight, QWidget *parent = nullptr);
     int fittedPixels() const;
+    void setAlarm(bool alarm);
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
@@ -194,6 +195,7 @@ protected:
 private:
     int m_pixels;
     int m_weight;
+    bool m_alarm = false;
 };
 
 class Field : public QWidget

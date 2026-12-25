@@ -633,12 +633,38 @@ void fillBigShop(Database &db, qint64 cashierId)
                       " base_qty, unit_price, amount, discount_share, cost)"
                       " SELECT s.id, k.p, (s.id * 7 + k.p * 13) % 10000 + 1, 'Barang', 0, 'pcs', 1000, 1000, 1000, 1000, 1000, 0, 800"
                       " FROM sales s JOIN (SELECT 0 AS p UNION ALL SELECT 1 UNION ALL SELECT 2) k"_s));
-    run(Query(db, u"INSERT INTO payments(sale_id, method, amount, tendered, change) SELECT id, id % 3, 3000, 3000, 0 FROM sales"_s));
+    // Tiap transaksi ke-20 dikasbon oleh salah satu dari 300 pelanggan.
+    run(Query(db, u"INSERT INTO payments(sale_id, method, amount, tendered, change)"
+                      " SELECT id, CASE WHEN id % 20 = 7 THEN 3 ELSE id % 3 END, 3000, 3000, 0 FROM sales"_s));
     run(Query(db,
                   u"INSERT INTO stock_moves(item_id, at, day, kind, qty, value, balance_qty, balance_value, sale_id, user_id)"
                   " SELECT l.item_id, s.created_at, s.day, 1, -1000, -800, 1000000000, 1000000000, s.id, ? FROM sale_lines l"
                   " JOIN sales s ON s.id = l.sale_id"_s,
                   {cashierId}));
+    run(Query(db, u"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)"
+                      " INSERT INTO customers(id, name, name_key, phone, created_at) SELECT i, 'Pelanggan ' || i, 'pelanggan ' || i, '08' || i, 0 FROM n"_s));
+    run(Query(db, u"INSERT INTO debt_entries(customer_id, at, day, kind, amount, sale_id, method, user_id) SELECT c, at, day, kind, amount, sale, method, ? FROM"
+                      " (SELECT 1 + id % 300 AS c, created_at AS at, day, 0 AS kind, 3000 AS amount, id AS sale, NULL AS method FROM sales WHERE id % 20 = 7"
+                      " UNION ALL SELECT 1 + id % 300, created_at + 1, day, 1, -3000, NULL, 0 FROM sales WHERE id % 20 = 7 AND id % 200 <> 7) ORDER BY at"_s,
+              {cashierId}));
+    run(Query(db, u"INSERT INTO shifts(id, is_open, opened_at, opened_day, opened_by, opening, closed_at, closed_by, expected, counted, counts)"
+                      " SELECT row_number() OVER (ORDER BY day), NULL, min(id), day, ?, 100000, max(id), ?, 0, 0, 1 FROM sales GROUP BY day"_s,
+              {cashierId, cashierId}));
+    run(Query(db, u"INSERT INTO cash_moves(shift_id, at, day, kind, amount, sale_id, user_id) SELECT h.id, s.created_at, s.day, 0, 3000, s.id, ?"
+                      " FROM sales s JOIN payments p ON p.sale_id = s.id AND p.method = 0 JOIN shifts h ON h.opened_day = s.day"_s,
+              {cashierId}));
+    run(Query(db, u"INSERT INTO cash_moves(shift_id, at, day, kind, amount, customer_id, user_id) SELECT h.id, d.at, d.day, 1, 3000, d.customer_id, ?"
+                      " FROM debt_entries d JOIN shifts h ON h.opened_day = d.day WHERE d.kind = 1"_s,
+              {cashierId}));
+    // Tiap transaksi ke-50 mengembalikan satu barang.
+    run(Query(db, u"INSERT INTO returns(id, sale_id, at, day, user_id, approved_by, reason, note, total, to_debt, to_cash, to_transfer)"
+                      " SELECT id, id, created_at + 5, day, ?, ?, 1, '', 1000, 0, 1000, 0 FROM sales WHERE id % 50 = 3"_s,
+              {cashierId, cashierId}));
+    run(Query(db, u"INSERT INTO return_lines(return_id, sale_line_id, base_qty, amount, cost)"
+                      " SELECT t.id, l.id, 1000, 1000, 800 FROM returns t JOIN sale_lines l ON l.sale_id = t.sale_id AND l.position = 0"_s));
+    run(Query(db, u"INSERT INTO cash_moves(shift_id, at, day, kind, amount, sale_id, return_id, user_id) SELECT h.id, t.at, t.day, 5, -1000, t.sale_id, t.id, ?"
+                      " FROM returns t JOIN shifts h ON h.opened_day = t.day"_s,
+              {cashierId}));
     if (!t.commit())
         qFatal("Toko besar gagal dibuat");
 }

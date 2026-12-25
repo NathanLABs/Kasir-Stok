@@ -53,6 +53,32 @@ private slots:
             const auto r = shop.sales->finalize(cart, {PayMethod::Cash, total}, {total}, shop.cashier());
             QVERIFY2(r.ok(), r.ok() ? "" : qPrintable(errorText(r.error()) + r.error().detail));
         });
+        const DateRange year{{2025, 12, 23}, {2026, 12, 23}};
+        const auto report = medianMs([&](int) {
+            QVERIFY(shop.reports->summary(year).revenue > 280'000'000);
+            QCOMPARE(shop.reports->points(year).size(), 13);
+            QVERIFY(shop.reports->methods(year)[3] > 0);
+            QCOMPARE(shop.reports->items(year, 10).size(), 10);
+        }, 3);
+        const auto week = medianMs([&](int) { QCOMPARE(shop.reports->points({{2026, 12, 1}, {2026, 12, 7}}).size(), 7); }, 5);
+        const auto ledger = medianMs([&](int) { QVERIFY(shop.reports->ledger(year).size() >= 102'000); }, 3);
+        const auto people = medianMs([&](int) { QCOMPARE(shop.customers->list().size(), 300); });
+        const auto shiftId = shop.shifts->open(100'000, shop.cashier()).value();
+        const auto count = medianMs([&](int) { QVERIFY(shop.shifts->count(100'000, shop.cashier()).ok()); });
+        const auto back = medianMs([&](int i) {
+            const auto line = shop.returns->lines(90'001 + i * 50).first().saleLineId;
+            QVERIFY(shop.returns->save({90'001 + i * 50, {{line, 1000}}, ReturnReason::WrongItem}, shop.owner()).ok());
+        });
+        const auto totals = medianMs([&](int) { QVERIFY(shop.shifts->totals(shiftId).refunds > 0); });
+        qInfo() << "ms: laporan setahun" << report << "seminggu" << week << "daftar transaksi setahun" << ledger << "pelanggan" << people
+                << "hitung laci" << count << "rincian laci" << totals << "retur" << back;
+        QVERIFY(report < 2000);
+        QVERIFY(week < 200);
+        QVERIFY(ledger < 1500);
+        QVERIFY(people < 50);
+        QVERIFY(count < 50);
+        QVERIFY(totals < 50);
+        QVERIFY(back < 300);
         qInfo() << "ms: buka" << open << "scan" << scan << "barang" << item << "cari" << search << "cari kosong" << missing
                 << "sering dibeli" << frequent << "riwayat sehari" << day << "riwayat stok" << history << "menipis" << low
                 << "jual 10 baris" << sale;

@@ -232,12 +232,15 @@ Result<SaleService::VoidPlan> SaleService::planVoid(qint64 saleId, PayMethod ref
 {
     Query sale(m_db, u"SELECT s.total, (SELECT max(method) FROM payments WHERE sale_id = s.id),"
                      " EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id),"
-                     " (SELECT customer_id FROM debt_entries WHERE sale_id = s.id AND kind = 0) FROM sales s WHERE s.id = ?"_s,
+                     " (SELECT customer_id FROM debt_entries WHERE sale_id = s.id AND kind = 0),"
+                     " EXISTS (SELECT 1 FROM returns r WHERE r.sale_id = s.id) FROM sales s WHERE s.id = ?"_s,
                {saleId});
     if (!sale.next())
         return {ErrorCode::SaveFailed, {}, u"transaksi tidak ada"_s};
     if (sale.flag(2))
         return ErrorCode::AlreadyVoided;
+    if (sale.flag(4))
+        return ErrorCode::HasReturns;
     const Rupiah total = sale.i64(0);
     const auto paid = PayMethod(sale.i32(1));
     const bool electronic = paid == PayMethod::Qris || paid == PayMethod::Transfer;
@@ -311,7 +314,8 @@ QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
                   " EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id),"
                   " (SELECT group_concat(item_name, ', ') FROM (SELECT item_name FROM sale_lines WHERE sale_id = s.id"
                   " ORDER BY position)),"
-                  " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0)"
+                  " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0),"
+                  " (SELECT coalesce(sum(total), 0) FROM returns WHERE sale_id = s.id)"
                   " FROM sales s WHERE s.day = ? ORDER BY s.number DESC"_s,
             {day});
     while (q.next()) {
@@ -324,6 +328,7 @@ QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
         row.voided = q.flag(5);
         row.items = q.text(6);
         row.customer = q.text(7);
+        row.returned = q.i64(8);
         // Nomor boleh diketik tanpa nol di depannya, atau belum selesai diketik.
         const bool byNumber = QString::number(row.number) == wanted || receiptNumber(row.number).startsWith(wanted);
         if (wanted.isEmpty() || byNumber || row.items.toLower().contains(wanted))
@@ -380,6 +385,18 @@ std::optional<Receipt> SaleService::receipt(qint64 saleId) const
                 {saleId});
     while (lines.next())
         r.lines << ReceiptLine{lines.text(0), lines.text(1), lines.i64(2), lines.i64(3), lines.i64(4)};
+    Query back(m_db, u"SELECT t.id, t.at, u.name, a.name, t.reason, t.note, t.total FROM returns t JOIN users u ON u.id = t.user_id"
+                     " JOIN users a ON a.id = t.approved_by WHERE t.sale_id = ? ORDER BY t.id"_s,
+               {saleId});
+    while (back.next()) {
+        ReceiptReturn one{fromStored(back.i64(1)), back.text(2), back.text(3), ReturnReason(back.i32(4)), back.text(5), back.i64(6), {}};
+        Query part(m_db, u"SELECT l.item_name, b.name, r.base_qty, r.amount FROM return_lines r JOIN sale_lines l ON l.id = r.sale_line_id"
+                         " JOIN item_units b ON b.item_id = l.item_id AND b.is_base = 1 WHERE r.return_id = ? ORDER BY l.position"_s,
+                   {back.i64(0)});
+        while (part.next())
+            one.lines << ReceiptLine{part.text(0), part.text(1), part.i64(2), 0, part.i64(3)};
+        r.returns << one;
+    }
     return r;
 }
 

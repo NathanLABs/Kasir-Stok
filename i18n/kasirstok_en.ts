@@ -299,6 +299,18 @@
             <translation>Only %1 is still owed.</translation>
         </message>
         <message>
+            <source>Transaksi yang sudah punya retur tidak bisa dibatalkan, hanya bisa diretur sisanya.</source>
+            <translation>A sale that already has a return can't be voided. You can only return the rest of it.</translation>
+        </message>
+        <message>
+            <source>Isi dulu banyaknya barang yang dikembalikan.</source>
+            <translation>Enter how many are being returned.</translation>
+        </message>
+        <message>
+            <source>%1 tinggal %2 yang bisa diretur.</source>
+            <translation>Only %2 of %1 can still be returned.</translation>
+        </message>
+        <message>
             <source>Cadangan gagal dibuat di %1.</source>
             <translation>The backup to %1 failed.</translation>
         </message>

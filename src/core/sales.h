@@ -96,6 +96,9 @@ struct Refund
 // Salah barang, Pembeli tidak jadi, Salah cara bayar, Alasan lain
 enum class VoidReason { WrongItem = 0, CustomerCancelled = 1, WrongMethod = 2, Other = 3 };
 
+// Rusak atau kedaluwarsa, Salah barang, Pembeli berubah pikiran, Alasan lain
+enum class ReturnReason { Damaged = 0, WrongItem = 1, ChangedMind = 2, Other = 3 };
+
 struct SaleRow
 {
     qint64 id = 0;
@@ -106,6 +109,7 @@ struct SaleRow
     Rupiah total = 0;
     bool voided = false;
     QString customer; // hanya untuk kasbon
+    Rupiah returned = 0;
 };
 
 struct ReceiptLine
@@ -115,6 +119,17 @@ struct ReceiptLine
     Milli qty = 0;
     Rupiah unitPrice = 0;
     Rupiah amount = 0;
+};
+
+struct ReceiptReturn
+{
+    QDateTime at;
+    QString by;
+    QString allowedBy; // Pemilik yang mengizinkan; sama kalau Pemilik sendiri yang menerimanya
+    ReturnReason reason = ReturnReason::WrongItem;
+    QString note;
+    Rupiah total = 0;
+    QList<ReceiptLine> lines; // dalam satuan dasar, tanpa unitPrice
 };
 
 // Semua yang tercetak di struk.
@@ -141,6 +156,7 @@ struct Receipt
     QString voidNote;
     QString voidedBy;   // yang membatalkan
     QString voidAllowedBy; // Pemilik yang mengizinkan; sama kalau Pemilik sendiri yang membatalkan
+    QList<ReceiptReturn> returns; // paling lama dulu
 };
 
 struct DaySummary

@@ -4,6 +4,7 @@
 #include "app/language.h"
 #include "app/scanner.h"
 #include "app/screens/cashier.h"
+#include "app/screens/debts.h"
 #include "app/screens/history.h"
 #include "app/screens/items.h"
 #include "app/screens/login.h"
@@ -45,7 +46,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     layout->setSpacing(0);
     layout->addWidget(m_rail);
     layout->addWidget(m_stack, 1);
-    for (const auto page : {Page::Cashier, Page::History, Page::Items, Page::Stock, Page::Settings}) {
+    for (const auto page : {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Settings}) {
         Screen *screen = nullptr;
         if (page == Page::Cashier) {
             auto *cashier = new CashierScreen(m_context, m_stack);
@@ -65,6 +66,8 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             screen = cashier;
         } else if (page == Page::History) {
             screen = new HistoryScreen(m_context, m_stack);
+        } else if (page == Page::Debts) {
+            screen = new DebtsScreen(m_context, m_stack);
         } else if (page == Page::Items) {
             screen = new ItemsScreen(m_context, m_stack);
         } else if (page == Page::Stock) {
@@ -107,8 +110,8 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
 QList<Page> MainWindow::allowedPages() const
 {
     if (m_context.isOwner())
-        return {Page::Cashier, Page::History, Page::Items, Page::Stock, Page::Settings};
-    return {Page::Cashier, Page::History};
+        return {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Settings};
+    return {Page::Cashier, Page::History, Page::Debts};
 }
 
 Screen *MainWindow::screen(Page page) const

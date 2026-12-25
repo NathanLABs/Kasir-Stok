@@ -15,9 +15,11 @@ add_library(ksapp STATIC
   startup.h startup.cpp
   dialogs/category.h dialogs/category.cpp
   dialogs/confirm.h dialogs/confirm.cpp
+  dialogs/correctdebt.h dialogs/correctdebt.cpp
   dialogs/customer.h dialogs/customer.cpp
   dialogs/discount.h dialogs/discount.cpp
   dialogs/held.h dialogs/held.cpp
+  dialogs/installment.h dialogs/installment.cpp
   dialogs/ownerpin.h dialogs/ownerpin.cpp
   dialogs/pack.h dialogs/pack.cpp
   dialogs/person.h dialogs/person.cpp
@@ -36,6 +38,7 @@ add_library(ksapp STATIC
   receipt/windowsprinting.h receipt/windowsprinting.cpp
   screens/cartpanel.h screens/cartpanel.cpp
   screens/cashier.h screens/cashier.cpp
+  screens/debts.h screens/debts.cpp
   screens/history.h screens/history.cpp
   screens/itemform.h screens/itemform.cpp
   screens/items.h screens/items.cpp

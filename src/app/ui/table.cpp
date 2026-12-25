@@ -3,7 +3,10 @@
 #include "app/ui/emptystate.h"
 #include "app/ui/theme.h"
 
+#include <QCoreApplication>
 #include <QHeaderView>
+#include <QKeyEvent>
+#include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -322,6 +325,37 @@ void DataTable::leaveEvent(QEvent *event)
 {
     setHover(-1);
     QTableView::leaveEvent(event);
+}
+
+namespace {
+
+class Steering : public QObject
+{
+public:
+    Steering(QLineEdit *edit, DataTable *table) : QObject(edit), m_table(table) { edit->installEventFilter(this); }
+
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        if (event->type() == QEvent::KeyPress) {
+            const int key = static_cast<QKeyEvent *>(event)->key();
+            if (key == Qt::Key_Down || key == Qt::Key_Up || key == Qt::Key_PageDown || key == Qt::Key_PageUp) {
+                QCoreApplication::sendEvent(m_table, event);
+                return true;
+            }
+        }
+        return QObject::eventFilter(object, event);
+    }
+
+private:
+    DataTable *m_table;
+};
+
+} // namespace
+
+void steerWithArrows(QLineEdit *edit, DataTable *table)
+{
+    new Steering(edit, table); // milik isiannya
 }
 
 TablePanel::TablePanel(QWidget *parent)

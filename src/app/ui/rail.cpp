@@ -108,9 +108,12 @@ theme::Icon iconOf(Page page)
     switch (page) {
     case Page::Cashier: return theme::Icon::Cart;
     case Page::History: return theme::Icon::Receipt;
+    case Page::Debts: return theme::Icon::Notebook;
     case Page::Items: return theme::Icon::Box;
     case Page::Stock: return theme::Icon::Shelf;
+    case Page::Reports: return theme::Icon::Chart;
     case Page::Settings: return theme::Icon::Sliders;
+    case Page::Shift: return theme::Icon::Drawer;
     }
     return theme::Icon::Cart;
 }
@@ -120,9 +123,12 @@ QString titleOf(Page page)
     switch (page) {
     case Page::Cashier: return Rail::tr("Kasir", "menu");
     case Page::History: return Rail::tr("Riwayat", "menu");
+    case Page::Debts: return Rail::tr("Kasbon", "menu");
     case Page::Items: return Rail::tr("Barang", "menu");
     case Page::Stock: return Rail::tr("Stok", "menu");
+    case Page::Reports: return Rail::tr("Laporan", "menu");
     case Page::Settings: return Rail::tr("Pengaturan", "menu");
+    case Page::Shift: return Rail::tr("Tutup kasir", "menu");
     }
     return {};
 }
@@ -151,7 +157,8 @@ void Rail::setPages(const QList<Page> &pages)
                 b->setChecked(b->isChecked() && other == page); // layar yang menentukan, lewat setCurrent
             emit picked(page);
         });
-        m_layout->insertWidget(int(m_buttons.size()), button);
+        // Tutup kasir ada di bawah, di atas nama penggunanya.
+        m_layout->insertWidget(page == Page::Shift ? m_layout->count() - 1 : int(m_buttons.size()), button);
         m_buttons << std::pair(page, button);
     }
     retranslate();

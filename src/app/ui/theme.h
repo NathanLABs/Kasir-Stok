@@ -55,7 +55,7 @@ QFont font(int pixels, int weight = QFont::Normal);
 QFont numberFont(int pixels, int weight = QFont::Normal); // semua angka sama lebar, untuk kolom
 QPixmap blirik(qreal ratio);                              // pola enamel 150x150 untuk menu kiri
 
-enum class Icon { Cart, Receipt, Box, Shelf, Sliders, Scan, Search, Lock, Close };
+enum class Icon { Cart, Receipt, Notebook, Box, Shelf, Chart, Sliders, Drawer, Scan, Search, Lock, Close };
 QPixmap icon(Icon icon, const QColor &color, int size, qreal ratio);
 
 void apply(QApplication &app);

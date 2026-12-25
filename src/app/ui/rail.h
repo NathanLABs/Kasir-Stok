@@ -6,7 +6,7 @@ class QVBoxLayout;
 
 namespace ks {
 
-enum class Page { Cashier, History, Items, Stock, Settings };
+enum class Page { Cashier, History, Debts, Items, Stock, Reports, Settings, Shift };
 
 class RailButton;
 

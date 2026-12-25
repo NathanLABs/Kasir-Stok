@@ -124,6 +124,12 @@ QLatin1StringView iconPath(Icon icon)
         return R"(<path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/>)"_L1;
     case Icon::Receipt:
         return R"(<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9.5 8h5M9.5 12h5"/>)"_L1;
+    case Icon::Notebook:
+        return R"(<path d="M5 4h14v16H5zM9 4v16M12.5 9H16M12.5 13H16"/>)"_L1;
+    case Icon::Chart:
+        return R"(<path d="M5 20v-7M12 20V5M19 20v-10"/>)"_L1;
+    case Icon::Drawer:
+        return R"(<path d="M4 10h16v9H4zM7 10V5h10v5M10 14.5h4"/>)"_L1;
     case Icon::Box:
         return R"(<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>)"_L1;
     case Icon::Shelf:

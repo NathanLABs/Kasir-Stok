@@ -5,7 +5,6 @@
 #include "app/ui/table.h"
 
 #include <QCoreApplication>
-#include <QKeyEvent>
 
 using namespace Qt::StringLiterals;
 
@@ -24,7 +23,6 @@ public:
         edit->setObjectName(u"customer.search"_s);
         edit->setPlaceholderText(tr("Cari nama atau nomor telepon"));
         edit->setAccessibleName(tr("Cari nama atau nomor telepon"));
-        edit->installEventFilter(this);
         addWidget(m_search);
         auto *table = m_list->table();
         table->setObjectName(u"customer.table"_s);
@@ -32,6 +30,7 @@ public:
         table->setChooser(true);
         table->setColumns({{tr("Nama")}, {tr("Sisa kasbon"), 120, Qt::AlignRight}});
         m_list->setFixedHeight(286);
+        steerWithArrows(edit, table);
         addWidget(m_list);
         m_pick = addAction(tr("Pilih"));
         m_pick->setObjectName(u"customer.pick"_s);
@@ -56,26 +55,13 @@ protected:
             create(); // namanya belum ada di daftar
     }
 
-    // Tombol panah menggeser pilihan di daftar tanpa meninggalkan kolom cari.
-    bool eventFilter(QObject *object, QEvent *event) override
-    {
-        if (object == m_search->edit() && event->type() == QEvent::KeyPress) {
-            const int key = static_cast<QKeyEvent *>(event)->key();
-            if (key == Qt::Key_Down || key == Qt::Key_Up || key == Qt::Key_PageDown || key == Qt::Key_PageUp) {
-                QCoreApplication::sendEvent(m_list->table(), event);
-                return true;
-            }
-        }
-        return Dialog::eventFilter(object, event);
-    }
-
 private:
     void fill()
     {
         const auto text = m_search->edit()->text().simplified();
         QList<TableRow> rows;
         for (const auto &c : m_context.customers().list(text))
-            rows << TableRow{c.id, {{c.name, TableCell::Look::Strong}, {c.debt > 0 ? formatRupiah(c.debt) : tr("Lunas"), c.debt > 0 ? TableCell::Look::Plain : TableCell::Look::Soft}}};
+            rows << TableRow{c.id, {{c.name, TableCell::Look::Strong}, {c.debt > 0 ? formatRupiah(c.debt) : tr("Lunas", "kasbon"), c.debt > 0 ? TableCell::Look::Plain : TableCell::Look::Soft}}};
         if (text.isEmpty())
             m_list->setRows(rows, tr("Belum ada pelanggan"), tr("Tambahkan pelanggan yang boleh kasbon."));
         else

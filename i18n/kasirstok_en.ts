@@ -61,6 +61,45 @@
         </message>
     </context>
     <context>
+        <name>CorrectDebtDialog</name>
+        <message>
+            <source>Koreksi kasbon %1</source>
+            <translation>Correct what %1 owes</translation>
+        </message>
+        <message>
+            <source>Sekarang tercatat %1.</source>
+            <translation>%1 is on record now.</translation>
+        </message>
+        <message>
+            <source>Kasbon sebenarnya</source>
+            <translation>What they really owe</translation>
+        </message>
+        <message>
+            <source>Misalnya: kasbon lama dari buku</source>
+            <translation>For example: old credit from the notebook</translation>
+        </message>
+        <message>
+            <source>Alasan</source>
+            <translation>Reason</translation>
+        </message>
+        <message>
+            <source>PIN Pemilik</source>
+            <translation>Owner's PIN</translation>
+        </message>
+        <message>
+            <source>Simpan koreksi</source>
+            <translation>Save correction</translation>
+        </message>
+        <message>
+            <source>Kasbonnya bertambah %1. Ini tidak dihitung sebagai omzet.</source>
+            <translation>They will owe %1 more. This doesn't count as revenue.</translation>
+        </message>
+        <message>
+            <source>Selisihnya dianggap tidak ditagih lagi. Kalau pelanggannya membayar, pakai Terima cicilan.</source>
+            <translation>The difference won't be collected anymore. If the customer paid, use Receive payment.</translation>
+        </message>
+    </context>
+    <context>
         <name>CostCheck</name>
         <message>
             <source>Harga modal di atas harga jual</source>
@@ -445,6 +484,38 @@
         </message>
     </context>
     <context>
+        <name>InstallmentDialog</name>
+        <message>
+            <source>Terima cicilan dari %1</source>
+            <translation>Receive a payment from %1</translation>
+        </message>
+        <message>
+            <source>Sisa kasbonnya %1.</source>
+            <translation>They owe %1.</translation>
+        </message>
+        <message>
+            <source>Lunas</source>
+            <comment>tombol</comment>
+            <translation>In full</translation>
+        </message>
+        <message>
+            <source>Isi sebesar sisa kasbonnya</source>
+            <translation>Fill in everything they owe</translation>
+        </message>
+        <message>
+            <source>Uang yang diterima</source>
+            <translation>Money received</translation>
+        </message>
+        <message>
+            <source>Cara bayar</source>
+            <translation>Payment</translation>
+        </message>
+        <message>
+            <source>Simpan cicilan</source>
+            <translation>Save payment</translation>
+        </message>
+    </context>
+    <context>
         <name>Money</name>
         <message>
             <source>Tunai</source>
@@ -461,6 +532,42 @@
         <message>
             <source>Kasbon</source>
             <translation>Credit</translation>
+        </message>
+        <message>
+            <source>Belanja %1</source>
+            <translation>Sale %1</translation>
+        </message>
+        <message>
+            <source>Cicilan QRIS</source>
+            <translation>QRIS payment</translation>
+        </message>
+        <message>
+            <source>Cicilan transfer</source>
+            <translation>Transfer payment</translation>
+        </message>
+        <message>
+            <source>Cicilan tunai</source>
+            <translation>Cash payment</translation>
+        </message>
+        <message>
+            <source>Batal %1</source>
+            <translation>Void %1</translation>
+        </message>
+        <message>
+            <source>Retur %1</source>
+            <translation>Return %1</translation>
+        </message>
+        <message>
+            <source>Cicilan dikembalikan</source>
+            <translation>Payment returned</translation>
+        </message>
+        <message>
+            <source>Koreksi %1 dihitung lagi</source>
+            <translation>Correction of %1 undone</translation>
+        </message>
+        <message>
+            <source>Koreksi</source>
+            <translation>Correction</translation>
         </message>
         <message>
             <source>Kasbon %1 berkurang %2.</source>
@@ -641,7 +748,8 @@
         </message>
         <message>
             <source>Lunas</source>
-            <translation>Paid</translation>
+            <comment>kasbon</comment>
+            <translation>Settled</translation>
         </message>
         <message>
             <source>Belum ada pelanggan</source>
@@ -1388,6 +1496,124 @@
         </message>
     </context>
     <context>
+        <name>ks::DebtsScreen</name>
+        <message>
+            <source>Kasbon</source>
+            <translation>Credit</translation>
+        </message>
+        <message>
+            <source>Pelanggan baru</source>
+            <translation>New customer</translation>
+        </message>
+        <message>
+            <source>Cari nama atau nomor telepon</source>
+            <translation>Search by name or phone number</translation>
+        </message>
+        <message>
+            <source>Daftar pelanggan</source>
+            <translation>Customer list</translation>
+        </message>
+        <message>
+            <source>Nama</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Sisa</source>
+            <translation>Owed</translation>
+        </message>
+        <message>
+            <source>Terakhir</source>
+            <translation>Last</translation>
+        </message>
+        <message>
+            <source>Pilih pelanggan</source>
+            <translation>Choose customer</translation>
+        </message>
+        <message>
+            <source>Riwayat kasbon dan cicilannya tampil di sini.</source>
+            <translation>Their credit and payments appear here.</translation>
+        </message>
+        <message>
+            <source>Ubah</source>
+            <translation>Edit</translation>
+        </message>
+        <message>
+            <source>Sisa kasbon</source>
+            <translation>Balance owed</translation>
+        </message>
+        <message>
+            <source>Riwayat</source>
+            <translation>History</translation>
+        </message>
+        <message>
+            <source>Terima cicilan</source>
+            <translation>Receive payment</translation>
+        </message>
+        <message>
+            <source>Koreksi kasbon</source>
+            <translation>Correct credit</translation>
+        </message>
+        <message>
+            <source>Lunas</source>
+            <comment>kasbon</comment>
+            <translation>Settled</translation>
+        </message>
+        <message>
+            <source>Belum ada pelanggan</source>
+            <translation>No customers yet</translation>
+        </message>
+        <message>
+            <source>Tambahkan pelanggan yang boleh kasbon.</source>
+            <translation>Add the customers who may buy on credit.</translation>
+        </message>
+        <message>
+            <source>Pelanggan tidak ditemukan</source>
+            <translation>Customer not found</translation>
+        </message>
+        <message>
+            <source>Coba nama lain, atau tambah pelanggan baru.</source>
+            <translation>Try another name, or add a new customer.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n pelanggan punya kasbon, jumlahnya %1</source>
+            <translation>
+                <numerusform>%n customer owes %1</numerusform>
+                <numerusform>%n customers owe %1 in total</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Tidak ada kasbon yang belum dibayar.</source>
+            <translation>Nobody owes anything.</translation>
+        </message>
+        <message>
+            <source>%1, izin %2</source>
+            <translation>%1, approved by %2</translation>
+        </message>
+        <message>
+            <source>Belum ada kasbon.</source>
+            <translation>No credit yet.</translation>
+        </message>
+        <message numerus="yes">
+            <source>Hanya %n catatan terakhir yang tampil.</source>
+            <translation>
+                <numerusform>Only the last %n record is shown.</numerusform>
+                <numerusform>Only the last %n records are shown.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Cicilan %1 dari %2 tersimpan.</source>
+            <translation>Payment of %1 from %2 saved.</translation>
+        </message>
+        <message>
+            <source>Sisanya %1.</source>
+            <translation>They still owe %1.</translation>
+        </message>
+        <message>
+            <source>Kasbonnya lunas.</source>
+            <translation>They owe nothing now.</translation>
+        </message>
+    </context>
+    <context>
         <name>ks::Dialog</name>
         <message>
             <source>Kembali</source>
@@ -1918,6 +2144,24 @@
         </message>
     </context>
     <context>
+        <name>ks::LanguageManager</name>
+        <message>
+            <source>hari ini</source>
+            <translation>today</translation>
+        </message>
+        <message>
+            <source>kemarin</source>
+            <translation>yesterday</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n hari lalu</source>
+            <translation>
+                <numerusform>%n day ago</numerusform>
+                <numerusform>%n days ago</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
         <name>ks::LanguagePage</name>
         <message>
             <source>Bahasa</source>
@@ -2329,6 +2573,11 @@
             <translation>History</translation>
         </message>
         <message>
+            <source>Kasbon</source>
+            <comment>menu</comment>
+            <translation>Credit</translation>
+        </message>
+        <message>
             <source>Barang</source>
             <comment>menu</comment>
             <translation>Items</translation>
@@ -2339,9 +2588,19 @@
             <translation>Stock</translation>
         </message>
         <message>
+            <source>Laporan</source>
+            <comment>menu</comment>
+            <translation>Reports</translation>
+        </message>
+        <message>
             <source>Pengaturan</source>
             <comment>menu</comment>
             <translation>Settings</translation>
+        </message>
+        <message>
+            <source>Tutup kasir</source>
+            <comment>menu</comment>
+            <translation>Register</translation>
         </message>
         <message>
             <source>Ganti pengguna, sekarang %1</source>
@@ -2714,7 +2973,7 @@
         </message>
         <message>
             <source>Sisa</source>
-            <translation>Left</translation>
+            <translation>Owed</translation>
         </message>
         <message>
             <source>Alasan</source>
@@ -2782,7 +3041,7 @@
         </message>
         <message>
             <source>%1, izin %2</source>
-            <translation>%1, allowed by %2</translation>
+            <translation>%1, approved by %2</translation>
         </message>
         <message>
             <source>Belum ada perubahan stok yang cocok</source>

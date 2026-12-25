@@ -7,6 +7,7 @@
 #include <functional>
 #include <optional>
 
+class QLineEdit;
 class QStackedWidget;
 
 namespace ks {
@@ -78,6 +79,9 @@ private:
     bool m_handling = false;                           // Qt belum selesai menangani klik atau tombol ini
     std::optional<std::optional<qint64>> m_afterInput; // pilihan yang diminta selama itu
 };
+
+// Panah atas dan bawah di isian ini menggeser pilihan di tabelnya, tanpa meninggalkan isiannya.
+void steerWithArrows(QLineEdit *edit, DataTable *table);
 
 // Tabel di atas lembar putih, atau penjelasan kalau tidak ada isinya.
 class TablePanel : public QFrame

@@ -105,6 +105,7 @@ Result<void> AppContext::restore(const QString &file)
         user.reset();
         return opened;
     }
+    m_scheduler->databaseReopened();
     if (restored.ok()) {
         user.reset();
         m_scheduler->run(); // cadangan hari ini masih berisi data yang baru saja diganti

@@ -6,6 +6,8 @@
 #include <QElapsedTimer>
 #include <QSignalSpy>
 
+#include <windows.h>
+
 using namespace ks;
 using namespace Qt::StringLiterals;
 
@@ -103,6 +105,48 @@ private slots:
         shop.context->scheduler().onQuit();
         QCOMPARE(shop.context->backup().daily().size(), 1);
         QVERIFY(!today().lastSale);
+    }
+
+    // Pemulihannya gagal dan data semula dibuka lagi. Penjualan hari itu tetap harus ikut dicadangkan waktu ditutup.
+    void setelahPemulihanGagal_cadanganPenutupTetapDibuat()
+    {
+        UiShop shop;
+        shop.reopen(); // pagi hari: belum ada yang berubah sejak dibuka
+        shop.context->user = shop.owner();
+        shop.context->scheduler().onStart();
+        shop.context->scheduler().waitIdle();
+        const auto older = shop.context->backup().backupTo(shop.dir.filePath(u"m"_s)).value();
+        Cart cart = Cart::fresh();
+        cart.lines << CartLine{shop.id("mi"), shop.item("mi").base().id, 1000};
+        QVERIFY(shop.context->sales().finalize(cart, {PayMethod::Cash, 3500}, {3500}, shop.context->actor()).ok());
+        const auto path = shop.context->backup().databasePath();
+        const auto held = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+        const auto restored = shop.context->restore(older); // filenya tidak bisa diganti
+        CloseHandle(held);
+        QVERIFY(!restored.ok());
+        QVERIFY(shop.context->isOpen());
+        shop.context->scheduler().onQuit();
+        QVERIFY(shop.context->backup().inspect(shop.context->backup().daily().first().path).value().lastSale);
+    }
+
+    // Peringatannya muncul, flashdisknya dipasang, lalu aplikasinya ditutup. Tidak ada yang terjual lagi di antaranya.
+    void flashdiskDipasangLaluDitutup_tetapDisalin()
+    {
+        Night night;
+        QTemporaryDir flash;
+        const auto folder = flash.filePath(u"Cadangan"_s);
+        QFile blocker(folder); // selama ini ada, foldernya tidak bisa dibuat: seperti flashdisk yang belum terpasang
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        QVERIFY(night.shop.context->settings().setBackup({folder, {}, {}}).ok());
+        night.scheduler().run();
+        night.scheduler().waitIdle();
+        QVERIFY(night.scheduler().problem());
+        QVERIFY(blocker.remove());
+        night.scheduler().onQuit();
+        QVERIFY(!night.scheduler().problem());
+        QCOMPARE(QDir(folder).entryList(QDir::Files), QStringList{u"KasirStok_2026-12-23.db"_s});
     }
 
     void lewatTengahMalam_cadanganBaru()

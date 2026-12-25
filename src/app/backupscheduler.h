@@ -19,10 +19,11 @@ public:
     ~BackupScheduler() override;
 
     void onStart();  // kalau hari ini belum ada cadangan; setelah itu harinya diperiksa tiap menit
-    void onQuit();   // sekali lagi kalau ada perubahan, dan menunggu sampai selesai
+    void onQuit();   // sekali lagi kalau ada perubahan atau yang terakhir bermasalah, dan menunggu sampai selesai
     void checkDay(); // cadangkan kalau harinya sudah berganti, atau yang terakhir gagal
     void run();      // sekarang juga
     void copyTo(const QString &folder); // salinan manual; hasilnya lewat copied()
+    void databaseReopened() { m_lastChange = -1; } // hitungan perubahannya mulai lagi dari nol
 
     bool isRunning() const { return m_pending > 0; }
     void waitIdle();

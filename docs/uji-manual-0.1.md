@@ -49,6 +49,8 @@ Merek dan model: ....................
 | Scan barang yang sama tiga kali dengan cepat | Banyaknya menjadi 3 | |
 | Tekan F12, lalu scan satu barang | Uang diterima tetap kosong, transaksi belum selesai, dan ada bunyi gagal | |
 | Pilih QRIS, lalu scan satu barang | Transaksi belum selesai | |
+| Selesaikan pembayaran. Selagi kembaliannya tampil, scan barang pembeli berikutnya | Barangnya masuk ke transaksi baru, dan kolom cari tetap kosong | |
+| Layar Barang: isi nama dan harga barang baru, scan barcodenya, lalu langsung scan barang lain | Ditanya mau disimpan dulu atau tidak. Barcode yang pertama tidak berubah | |
 | Layar Riwayat: scan satu barang | Hanya muncul pesan, tidak ada yang berubah | |
 | Scan dengan Caps Lock menyala | Barcode angka tetap dikenali | |
 

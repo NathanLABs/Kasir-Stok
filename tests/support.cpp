@@ -13,6 +13,22 @@ namespace {
 constexpr int kFastRounds = 1000; // hash PIN yang cepat, khusus tes
 }
 
+QString OldShop::script()
+{
+    QFile file(QStringLiteral(KS_SOURCE_DIR "/tests/data/toko-0.1.sql"));
+    if (!file.open(QIODevice::ReadOnly))
+        qFatal("tests/data/toko-0.1.sql tidak bisa dibaca");
+    return QString::fromUtf8(file.readAll());
+}
+
+OldShop::OldShop() : path(dir.filePath(QStringLiteral("KasirStok.db")))
+{
+    // Isinya dibaca seperti migrasi pertama, jadi hasilnya database versi 1 yang sudah berisi.
+    const auto made = Database::open(path, {}, {Migration{1, script()}});
+    if (!made.ok())
+        qFatal("Toko 0.1 tidak bisa dibuat: %s", qPrintable(made.error().detail));
+}
+
 TestShop::TestShop()
 {
     TestShop::reopenDb();

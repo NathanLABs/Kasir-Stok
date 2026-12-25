@@ -34,6 +34,17 @@ void fillBigShop(ks::Database &db, qint64 cashierId);
 QHash<QString, qint64> seedMockItems(ks::CatalogService &catalog, ks::StockService &stock, const ks::Actor &owner);
 QStringList defaultCategories();
 
+// Toko yang dibuat Kasir Stok 0.1.0 yang asli, belum pernah dibuka versi ini: satu hari jualan (lima transaksi, 0003
+// dibatalkan), satu keranjang ditahan, Bu Siti (PIN 1234) dan Rina (PIN 5678).
+struct OldShop
+{
+    OldShop();
+    static QString script(); // isi tests/data/toko-0.1.sql
+
+    QTemporaryDir dir;
+    QString path; // KasirStok.db di dalam dir
+};
+
 // Database kosong di folder sementara. Tidak pernah menyentuh data asli.
 struct TestShop
 {

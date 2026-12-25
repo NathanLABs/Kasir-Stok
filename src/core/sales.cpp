@@ -3,6 +3,7 @@
 #include "core/auth.h"
 #include "core/pricing.h"
 #include "core/settings.h"
+#include "core/shifts.h"
 #include "core/stock.h"
 
 #include <QHash>
@@ -192,6 +193,10 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
                      {result.saleId, int(payment.method), priced.total, tendered, result.change});
     if (!paid.ok())
         return {ErrorCode::SaveFailed, {}, paid.error()};
+    if (payment.method == PayMethod::Cash) {
+        if (const auto kept = applyCash(m_db, m_clock, {CashKind::Sale, priced.total, result.saleId}, actor); !kept.ok())
+            return kept.error();
+    }
     const Query cleared(m_db, u"DELETE FROM drafts WHERE token = ?"_s, {cart.token});
     if (!cleared.ok() || !transaction.commit())
         return {ErrorCode::SaveFailed, {}, cleared.error()};
@@ -206,7 +211,7 @@ Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QStri
         return ErrorCode::NoteRequired;
 
     Transaction transaction(m_db);
-    Query sale(m_db, u"SELECT p.method, EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id)"
+    Query sale(m_db, u"SELECT p.method, EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id), s.total"
                      " FROM sales s JOIN payments p ON p.sale_id = s.id WHERE s.id = ?"_s,
                {saleId});
     if (!sale.next())
@@ -214,6 +219,7 @@ Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QStri
     if (sale.flag(1))
         return ErrorCode::AlreadyVoided;
     const auto paid = PayMethod(sale.i32(0));
+    const Rupiah total = sale.i64(2);
     if (refund != PayMethod::Cash && (paid == PayMethod::Cash || refund != PayMethod::Transfer))
         return ErrorCode::InvalidRefund;
 
@@ -235,6 +241,10 @@ Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QStri
         const auto moved = applyMove(m_db, m_clock, {itemId, MoveKind::Void, qty, cost, saleId}, actor);
         if (!moved.ok())
             return moved.error();
+    }
+    if (refund == PayMethod::Cash) {
+        if (const auto given = applyCash(m_db, m_clock, {CashKind::Void, -total, saleId}, actor); !given.ok())
+            return given.error();
     }
     if (!transaction.commit())
         return ErrorCode::SaveFailed;

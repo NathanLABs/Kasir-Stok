@@ -8,6 +8,7 @@
 #include "core/drafts.h"
 #include "core/sales.h"
 #include "core/settings.h"
+#include "core/shifts.h"
 #include "core/stock.h"
 
 #include <QDateTime>
@@ -94,6 +95,9 @@ struct Shop : TestShop
 
     // Kosong kalau semua angka di database saling cocok; kalau tidak, berisi yang salah.
     QString verifyAll() const;
+    // Penjualan dan pembatalan sebelum ini dibuat versi 0.1, yang belum mencatat uang laci.
+    qint64 firstSaleWithCash = 1;
+    qint64 upgradedAt = 0;
 
     std::unique_ptr<ks::AuthService> auth;
     std::unique_ptr<ks::CatalogService> catalog;
@@ -101,6 +105,7 @@ struct Shop : TestShop
     std::unique_ptr<ks::Settings> settings;
     std::unique_ptr<ks::SaleService> sales;
     std::unique_ptr<ks::DraftService> drafts;
+    std::unique_ptr<ks::ShiftService> shifts;
     QHash<QString, qint64> ids;
     qint64 ownerId = 0;
     qint64 cashierId = 0;

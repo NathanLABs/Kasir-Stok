@@ -100,6 +100,7 @@ qint64 Shop::addItem(const QString &name, Rupiah price, const QString &barcode, 
 
 void Shop::closeDb()
 {
+    shifts.reset();
     drafts.reset();
     sales.reset();
     settings.reset();
@@ -119,6 +120,7 @@ void Shop::reopenDb()
     settings = std::make_unique<Settings>(*db);
     sales = std::make_unique<SaleService>(*db, clock, *auth, *settings);
     drafts = std::make_unique<DraftService>(*db, clock);
+    shifts = std::make_unique<ShiftService>(*db, clock);
 }
 
 namespace {
@@ -280,6 +282,28 @@ QString Shop::verifyAll() const
                         " sale_id = v.sale_id GROUP BY item_id HAVING sum(qty) <> 0 OR sum(value) <> 0)) > 0")},
         {QStringLiteral("stok kembali tanpa pembatalan"),
          QStringLiteral("SELECT count(*) FROM stock_moves WHERE kind = 2 AND sale_id NOT IN (SELECT sale_id FROM voids)")},
+        {QStringLiteral("pembayaran tunai berbeda dari yang masuk laci"),
+         QStringLiteral("SELECT count(*) FROM sales s WHERE s.id >= %1 AND"
+                        " (SELECT coalesce(sum(amount), 0) FROM payments WHERE sale_id = s.id AND method = 0)"
+                        " <> (SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE sale_id = s.id AND kind = 0)")
+             .arg(firstSaleWithCash)},
+        {QStringLiteral("uang yang keluar karena pembatalan salah"),
+         QStringLiteral("SELECT count(*) FROM voids v JOIN sales s ON s.id = v.sale_id WHERE v.at >= %1 AND"
+                        " -(SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE sale_id = v.sale_id AND kind = 4) <>"
+                        " CASE WHEN EXISTS (SELECT 1 FROM payments WHERE sale_id = v.sale_id AND method = 3)"
+                        " THEN (SELECT coalesce(sum(amount), 0) FROM payments WHERE sale_id = v.sale_id AND method = 0)"
+                        " + (SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE sale_id = v.sale_id AND kind = 4 AND return_id IS NULL)"
+                        " WHEN v.refund_method = 0 THEN s.total ELSE 0 END")
+             .arg(upgradedAt)},
+        {QStringLiteral("uang laci tanpa sebabnya"),
+         QStringLiteral("SELECT count(*) FROM cash_moves m WHERE (m.kind IN (0, 4, 5) AND m.sale_id IS NULL)"
+                        " OR (m.kind = 4 AND m.sale_id NOT IN (SELECT sale_id FROM voids)) OR (m.kind = 5) <> (m.return_id IS NOT NULL)"
+                        " OR (m.kind IN (0, 1, 2)) <> (m.amount > 0)")},
+        {QStringLiteral("dua baris laci untuk satu kejadian"),
+         QStringLiteral("SELECT count(*) FROM (SELECT 1 FROM cash_moves WHERE kind IN (0, 4) GROUP BY sale_id, kind HAVING count(*) > 1)")},
+        {QStringLiteral("hasil Tutup kasir berbeda dari isinya"),
+         QStringLiteral("SELECT count(*) FROM shifts s WHERE s.is_open IS NULL AND s.expected <> s.opening"
+                        " + (SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE shift_id = s.id)")},
     };
     QStringList wrong;
     for (const auto &[what, sql] : checks) {

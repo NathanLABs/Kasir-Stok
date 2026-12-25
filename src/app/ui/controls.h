@@ -59,6 +59,9 @@ public:
     bool isBlank() const { return text().isEmpty(); }
     void setValue(Rupiah value);
 
+protected:
+    void keyPressEvent(QKeyEvent *event) override; // selain angka diabaikan, supaya tidak menghapus yang tersorot
+
 private:
     void reformat();
 };

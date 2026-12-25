@@ -181,6 +181,22 @@ private slots:
         QCOMPARE(till.get<QLabel>("done.change")->text(), u"Rp28.000"_s);
     }
 
+    // Angkanya tersorot setelah tombol uang diklik. Huruf yang nyasar tidak menghapusnya menjadi uang pas.
+    void hurufNyasar_uangnyaTetap()
+    {
+        Till till;
+        till.add("minyak");
+        till.shortcut(Qt::Key_F12);
+        clickOn(till.get<Button>("pay.quick.2"));
+        auto *received = till.get<MoneyEdit>("pay.received");
+        const auto money = received->text();
+        QVERIFY(received->value() > 22'000);
+        till.human(u"k"_s);
+        QCOMPARE(received->text(), money);
+        till.human(u"25000"_s); // angka tetap menggantikan
+        QCOMPARE(received->text(), u"25.000"_s);
+    }
+
     // Uangnya sudah diketik, lalu pembeli menambah barang.
     void ketikUangLaluNama_tidakMenyelesaikan()
     {

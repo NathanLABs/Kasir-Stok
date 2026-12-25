@@ -243,6 +243,16 @@ MoneyEdit::MoneyEdit(QWidget *parent) : QLineEdit(parent)
     connect(this, &QLineEdit::textEdited, this, &MoneyEdit::reformat);
 }
 
+void MoneyEdit::keyPressEvent(QKeyEvent *event)
+{
+    const bool shortcut = event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
+    const auto text = event->text();
+    if (!shortcut && !text.isEmpty() && text[0].isPrint() && !text[0].isDigit())
+        event->accept();
+    else
+        QLineEdit::keyPressEvent(event);
+}
+
 Rupiah MoneyEdit::value() const
 {
     return parseRupiah(text()).value_or(0);

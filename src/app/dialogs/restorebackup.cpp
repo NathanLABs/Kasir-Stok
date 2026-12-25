@@ -90,8 +90,8 @@ void closeAfterLostData(QWidget *parent)
 {
     {
         Dialog dialog(parent, QCoreApplication::translate("RestoreDialog", "Data toko tidak bisa dibuka"));
-        dialog.addText(QCoreApplication::translate("RestoreDialog", "Pemulihannya gagal karena file datanya sedang dipakai program lain. "
-                                                                    "Data tokomu tetap ada di komputer ini. Buka lagi Kasir Stok untuk melanjutkan."));
+        dialog.addText(QCoreApplication::translate("RestoreDialog", "File datanya sedang dipakai program lain, jadi belum bisa dibuka. "
+                                                                    "Data tokomu tetap ada di komputer ini. Buka lagi Kasir Stok untuk melihat hasilnya."));
         dialog.back()->setLabel(QCoreApplication::translate("RestoreDialog", "Tutup aplikasi"));
         dialog.exec();
     }

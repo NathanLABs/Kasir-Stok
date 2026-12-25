@@ -6,6 +6,9 @@
 #include <QElapsedTimer>
 #include <QSignalSpy>
 
+#include <atomic>
+#include <thread>
+
 #include <windows.h>
 
 using namespace ks;
@@ -128,6 +131,52 @@ private slots:
         QVERIFY(shop.context->isOpen());
         shop.context->scheduler().onQuit();
         QVERIFY(shop.context->backup().inspect(shop.context->backup().daily().first().path).value().lastSale);
+    }
+
+    void pemulihanGagal_dataSemulaYangTerbuka_data()
+    {
+        QTest::addColumn<int>("held");
+        QTest::newRow("dilepas selagi dikembalikan") << 3700;
+        QTest::newRow("masih dipegang") << 4600;
+    }
+
+    // Program lain membuka file yang baru terpasang dan memegangnya lebih lama dari yang ditunggu aplikasi. Aplikasinya
+    // tidak boleh berjalan memakai isi cadangan sambil bilang data semula sudah kembali.
+    void pemulihanGagal_dataSemulaYangTerbuka()
+    {
+        QFETCH(int, held);
+        Night night;
+        auto &context = *night.shop.context;
+        const auto empty = context.backup().backupTo(night.shop.dir.filePath(u"m"_s)).value();
+        context.user = night.shop.owner();
+        night.sell();
+        const auto path = context.backup().databasePath();
+        std::atomic<bool> done = false, grabbed = false;
+        std::thread holder([&] {
+            const auto old = path + u".lama"_s;
+            while (!done && !QFile::exists(old)) // penukarannya belum dimulai
+                std::this_thread::yield();
+            while (!done) { // tanpa jeda: celahnya hanya sekejap sebelum aplikasinya sendiri membuka file itu
+                const auto file = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+                if (file == INVALID_HANDLE_VALUE)
+                    continue;
+                grabbed = true;
+                Sleep(DWORD(held));
+                CloseHandle(file);
+                return;
+            }
+        });
+        const auto restored = context.restore(empty);
+        done = true;
+        holder.join();
+        if (!grabbed)
+            QSKIP("Filenya tidak sempat terpegang kali ini");
+        // Isi cadangannya tanpa penjualan, dan data semula punya satu. Yang terbuka harus sama dengan yang dikatakan.
+        const int expected = restored.ok() ? 0 : 1;
+        if (context.isOpen())
+            QCOMPARE(context.sales().list(u"2026-12-23"_s).size(), expected);
+        night.shop.reopen();
+        QCOMPARE(night.shop.context->sales().list(u"2026-12-23"_s).size(), expected);
     }
 
     // Peringatannya muncul, flashdisknya dipasang, lalu aplikasinya ditutup. Tidak ada yang terjual lagi di antaranya.

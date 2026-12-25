@@ -107,8 +107,9 @@ Result<void> AppContext::restore(const QString &file)
     m_scheduler->waitIdle(); // file yang sedang dicadangkan tidak bisa diganti
     closeServices();
     auto restored = m_backup->restore(file);
-    // Tanpa filenya, membuka database berarti membuat toko kosong.
-    const bool present = QFile::exists(m_backup->databasePath());
+    // Kalau file barunya dipegang program lain, pemulihan yang gagal bisa meninggalkannya terpasang. Data semula harus
+    // kembali dulu; selama belum bisa, tidak ada yang dibuka. Tanpa filenya, membuka berarti membuat toko kosong.
+    const bool present = (restored.ok() || m_backup->recoverInterrupted()) && QFile::exists(m_backup->databasePath());
     if (const auto opened = present ? openServices() : Result<void>(ErrorCode::DatabaseUnavailable); !opened.ok()) {
         user.reset();
         return opened;

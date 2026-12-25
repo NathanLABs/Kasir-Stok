@@ -101,6 +101,11 @@ void whenDialog(const std::function<void(Dialog *)> &action)
             }
             return;
         }
+        // Di komputer yang sibuk, dialognya bisa sudah terlihat tetapi belum menerima ketikan.
+        if (const int waited = timer->property("waited").toInt(); !dialog->isActiveWindow() && waited < 200) {
+            timer->setProperty("waited", waited + 1);
+            return;
+        }
         timer->stop();
         timer->deleteLater();
         const QPointer<Dialog> guard(dialog);

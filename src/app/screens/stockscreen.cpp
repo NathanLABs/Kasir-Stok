@@ -53,6 +53,7 @@ StockScreen::StockScreen(AppContext &context, QWidget *parent)
     m_search->edit()->setObjectName(u"stock.search"_s);
     m_history->table()->setObjectName(u"stock.history"_s);
     m_choices->table()->setObjectName(u"stock.pick"_s);
+    m_choices->table()->setChooser(true);
     m_lists->addWidget(m_history);
     m_lists->addWidget(m_choices);
 

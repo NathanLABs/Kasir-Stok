@@ -101,6 +101,54 @@ private slots:
         QCOMPARE(s.table.idAt(lit.first().row()), 1);
     }
 
+    void panahDitolak_sorotannyaKembali()
+    {
+        Sheet s({1, 2, 3});
+        s.table.select(1);
+        s.table.setFocus();
+        connect(&s.table, &DataTable::picked, &s.table, [&] { s.table.select(1); });
+        QTest::keyClick(&s.table, Qt::Key_Down);
+        QCOMPARE(s.table.selected(), std::optional<qint64>(1));
+        const auto lit = s.table.selectionModel()->selectedRows();
+        QCOMPARE(lit.size(), 1);
+        QCOMPARE(s.table.idAt(lit.first().row()), 1);
+    }
+
+    // Sampai di tabel dengan Tab belum memilih apa pun.
+    void dicapaiDenganTab_belumMemilih()
+    {
+        Sheet s({7, 8, 9});
+        QSignalSpy picked(&s.table, &DataTable::picked);
+        s.table.clearFocus();
+        s.table.setFocus(Qt::TabFocusReason);
+        QVERIFY(s.table.hasFocus());
+        QCOMPARE(picked.size(), 0);
+        QVERIFY(!s.table.selected());
+        QTest::keyClick(&s.table, Qt::Key_Down);
+        QCOMPARE(picked.size(), 1);
+        QCOMPARE(s.table.selected(), std::optional<qint64>(7));
+    }
+
+    // Daftar hasil pencarian: panah hanya menyorot, dan yang memilih adalah Enter atau klik.
+    void daftarPilihan_panahLaluEnter()
+    {
+        Sheet s({7, 8, 9});
+        s.table.setChooser(true);
+        QSignalSpy picked(&s.table, &DataTable::picked);
+        s.table.setFocus(Qt::TabFocusReason);
+        QTest::keyClick(&s.table, Qt::Key_Down);
+        QTest::keyClick(&s.table, Qt::Key_Down);
+        QCOMPARE(picked.size(), 0);
+        QTest::keyClick(&s.table, Qt::Key_Return);
+        QCOMPARE(picked.size(), 1);
+        QCOMPARE(picked[0][0].toLongLong(), 8);
+        s.click(1); // yang sudah tersorot juga bisa diklik
+        s.click(2);
+        QCOMPARE(picked.size(), 3);
+        QCOMPARE(picked[1][0].toLongLong(), 8);
+        QCOMPARE(picked[2][0].toLongLong(), 9);
+    }
+
     void isiBaru_pilihannyaTetap()
     {
         Sheet s({7, 8, 9});

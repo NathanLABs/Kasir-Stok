@@ -300,6 +300,20 @@ private slots:
         QVERIFY(store.says(u"Stok sekarang 18 pcs"_s));
     }
 
+    void cari_pilihDenganPanahDanEnter()
+    {
+        Store store;
+        typeInto(store.get<QLineEdit>("stock.search"), u"go"_s);
+        QTest::keyClick(store.get<QLineEdit>("stock.search"), Qt::Key_Tab);
+        QVERIFY(store.choices->hasFocus());
+        QTest::keyClick(store.choices, Qt::Key_Down);
+        QTest::keyClick(store.choices, Qt::Key_Down);
+        QVERIFY(store.choices->isVisible());
+        QTest::keyClick(store.choices, Qt::Key_Return);
+        QVERIFY(store.says(u"Stok sekarang 18 pcs"_s)); // Minyak goreng, yang kedua
+        QVERIFY(store.get<QtyEdit>("stock.qty")->hasFocus());
+    }
+
     void cari_daftarBarangMuncul()
     {
         Store store;

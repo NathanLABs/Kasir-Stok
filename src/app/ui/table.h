@@ -4,6 +4,7 @@
 #include <QFrame>
 #include <QTableView>
 
+#include <functional>
 #include <optional>
 
 class QStackedWidget;
@@ -46,6 +47,8 @@ public:
     void setRows(const QList<TableRow> &rows);
     void select(std::optional<qint64> id); // tanpa sinyal; tidak ada yang terpilih kalau nomornya tidak ada
     std::optional<qint64> selected() const;
+    // Daftar untuk memilih satu kali: tombol panah hanya menyorot, yang memilih adalah klik atau Enter.
+    void setChooser(bool chooser) { m_chooser = chooser; }
 
     int rowCount() const;
     qint64 idAt(int row) const;
@@ -57,19 +60,23 @@ signals:
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
+    void focusInEvent(QFocusEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void leaveEvent(QEvent *event) override;
 
 private:
+    void handle(const std::function<void()> &byQt);
     void fitColumns();
     void setHover(int row);
 
     class Model *m_model;
     int m_hover = -1;
     bool m_quiet = false;
-    bool m_pressing = false;                             // Qt belum selesai menangani kliknya
-    std::optional<std::optional<qint64>> m_afterPress; // pilihan yang diminta selama itu
+    bool m_chooser = false;
+    bool m_handling = false;                           // Qt belum selesai menangani klik atau tombol ini
+    std::optional<std::optional<qint64>> m_afterInput; // pilihan yang diminta selama itu
 };
 
 // Tabel di atas lembar putih, atau penjelasan kalau tidak ada isinya.

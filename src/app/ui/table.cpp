@@ -170,7 +170,7 @@ DataTable::DataTable(QWidget *parent) : QTableView(parent), m_model(new Model(th
     horizontalHeader()->setHighlightSections(false);
     horizontalHeader()->setSectionsClickable(false);
     connect(selectionModel(), &QItemSelectionModel::currentRowChanged, this, [this](const QModelIndex &current) {
-        if (!m_quiet && current.isValid())
+        if (!m_quiet && !m_chooser && current.isValid())
             emit picked(m_model->rows[current.row()].id);
         viewport()->update(); // garis di bawah baris terpilih ikut berubah
     });
@@ -203,20 +203,48 @@ void DataTable::setRows(const QList<TableRow> &rows)
     verticalScrollBar()->setValue(scroll);
 }
 
+void DataTable::handle(const std::function<void()> &byQt)
+{
+    m_afterInput.reset();
+    m_handling = true;
+    byQt();
+    m_handling = false;
+    if (m_afterInput) // Qt memasang sorotan barisnya setelah sinyalnya, jadi pilihan pendengarnya dipasang lagi
+        select(*m_afterInput);
+}
+
 void DataTable::mousePressEvent(QMouseEvent *event)
 {
-    m_afterPress.reset();
-    m_pressing = true;
-    QTableView::mousePressEvent(event);
-    m_pressing = false;
-    if (m_afterPress) // Qt memasang sorotan baris yang diklik setelah sinyalnya, jadi pilihan pendengarnya dipasang lagi
-        select(*m_afterPress);
+    handle([&] { QTableView::mousePressEvent(event); });
+    if (const auto index = indexAt(event->position().toPoint()); m_chooser && index.isValid() && event->button() == Qt::LeftButton)
+        emit picked(m_model->rows[index.row()].id);
+}
+
+void DataTable::keyPressEvent(QKeyEvent *event)
+{
+    if (m_chooser && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)) {
+        if (const auto id = selected(); id && !event->isAutoRepeat())
+            emit picked(*id);
+        return;
+    }
+    handle([&] { QTableView::keyPressEvent(event); });
+}
+
+void DataTable::focusInEvent(QFocusEvent *event)
+{
+    // Qt menandai baris pertama begitu tabelnya dicapai dengan Tab. Itu bukan pilihan pengguna.
+    const bool none = !currentIndex().isValid();
+    m_quiet = true;
+    QTableView::focusInEvent(event);
+    if (none)
+        selectionModel()->clearCurrentIndex();
+    m_quiet = false;
 }
 
 void DataTable::select(std::optional<qint64> id)
 {
-    if (m_pressing)
-        m_afterPress = id;
+    if (m_handling)
+        m_afterInput = id;
     const int row = id ? m_model->find(*id) : -1;
     m_quiet = true;
     if (row < 0) {

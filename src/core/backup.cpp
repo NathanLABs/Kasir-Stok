@@ -220,9 +220,13 @@ std::optional<QString> BackupService::placeFor(const QString &chosen, const QStr
         return files.isEmpty() ? QString() : QDir(folder).filePath(files.first());
     };
     const auto free = [&](const QString &folder) { return latest(folder).isEmpty() || keptHere(latest(folder), mine); };
+    const auto held = [&](const QString &folder) {
+        const auto probed = Database::probe(latest(folder));
+        return !probed.ok() && probed.error().code == ErrorCode::DatabaseUnavailable;
+    };
     if (free(chosen))
         return chosen;
-    if (const auto probed = Database::probe(latest(chosen)); !probed.ok() && probed.error().code == ErrorCode::DatabaseUnavailable)
+    if (held(chosen))
         return {};
     static const QRegularExpression forbidden(u"[\\\\/:*?\"<>|\\x00-\\x1f]"_s);
     const auto probed = Database::probe(mine);
@@ -231,8 +235,11 @@ std::optional<QString> BackupService::placeFor(const QString &chosen, const QStr
     while (name.endsWith(u'.') || name.endsWith(u' ')) // Windows membuangnya dari akhir nama folder
         name.chop(1);
     QString folder = QDir(chosen).filePath(name);
-    for (int i = 2; !free(folder); ++i) // toko lain dengan nama yang sama
+    for (int i = 2; !free(folder); ++i) { // toko lain dengan nama yang sama
+        if (held(folder))
+            return {};
         folder = QDir(chosen).filePath(name + u' ' + QString::number(i));
+    }
     return folder;
 }
 

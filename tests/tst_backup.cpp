@@ -407,6 +407,30 @@ private slots:
         QCOMPARE(shop.files(flash.path()).size(), 2);
     }
 
+    // Begitu juga di subfolder milik toko ini sendiri: jangan diam-diam pindah ke folder bernomor 2.
+    void folderSendiri_sedangDipegang_tidakPindahFolder()
+    {
+        QTemporaryDir flash;
+        const BackupSettings target{flash.path(), {}, {}};
+        BackupShop other;
+        other.seedMockItems();
+        QVERIFY(other.backup.runDaily(target).ok());
+        BackupShop shop;
+        shop.clock.t = shop.clock.t.addSecs(1234);
+        shop.seedMockItems();
+        const auto own = shop.backup.runDaily(target).value().ownFolder;
+        QVERIFY(!own.isEmpty());
+        shop.clock.t = shop.clock.t.addDays(1);
+        {
+            const Hold scanner(QDir(own).filePath(u"KasirStok_2026-12-23.db"_s));
+            const auto made = shop.backup.runDaily(target);
+            QVERIFY(made.ok());
+            QVERIFY(made.value().extraWarning); // dicoba lagi nanti
+        }
+        QCOMPARE(QDir(flash.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 1);
+        QCOMPARE(shop.backup.runDaily(target).value().ownFolder, own);
+    }
+
     // File terakhir di flashdisk rusak: tidak ada isinya yang perlu dijaga.
     void folderTambahan_fileRusakBolehDiganti()
     {

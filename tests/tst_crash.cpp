@@ -30,8 +30,13 @@ private slots:
             shop.closeDb();
             QProcess writer;
             writer.start(QStringLiteral(KS_CRASH_WRITER), {shop.path()});
-            QVERIFY(writer.waitForReadyRead(10000));
-            QTest::qWait(random.bounded(50, 400));
+            QByteArray printed;
+            const auto count = [&] {
+                printed += writer.readAllStandardOutput();
+                return printed.count('\n');
+            };
+            QTRY_VERIFY_WITH_TIMEOUT(count() > 5, 20000); // menurut jumlahnya, karena komputernya bisa sedang sibuk
+            QTest::qWait(random.bounded(0, 350));
             writer.kill();
             QVERIFY(writer.waitForFinished(10000));
             QVERIFY(writer.exitStatus() == QProcess::CrashExit);
@@ -42,12 +47,13 @@ private slots:
             QCOMPARE(health.text(0), u"ok"_s);
             QVERIFY2(shop.verifyAll().isEmpty(), qPrintable(u"putaran %1: %2"_s.arg(round).arg(shop.verifyAll())));
 
-            const auto printed = QString::fromLatin1(writer.readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
-            for (const auto &id : printed) {
+            count();
+            const auto ids = QString::fromLatin1(printed).split(u'\n', Qt::SkipEmptyParts);
+            for (const auto &id : ids) {
                 Query sale(*shop.db, u"SELECT 1 FROM sales WHERE id = ?"_s, {id.trimmed().toLongLong()});
                 QVERIFY2(sale.next(), qPrintable(u"transaksi %1 hilang"_s.arg(id)));
             }
-            total += int(printed.size());
+            total += int(ids.size());
             (void)shop.drafts->loadActive(); // keranjang yang tertinggal tidak membuat macet
         }
         QVERIFY2(total > 25, qPrintable(QString::number(total)));

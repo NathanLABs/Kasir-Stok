@@ -41,8 +41,16 @@ constexpr int kNotADatabase = 26;
 constexpr int kWriteWaitMs = 3000; // selama ini program lain boleh memegang file yang baru akan dibuka
 
 const auto kReadOnly = u"QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=5000"_s;
-const auto kHistory = u"SELECT (SELECT ifnull(max(id), 0) FROM stock_moves) + (SELECT ifnull(max(id), 0) FROM audit_log)"
-                       " + (SELECT ifnull(max(id), 0) FROM items)"_s;
+
+// Lihat DatabaseInfo::history. File versi 1 belum punya buku laci dan kasbon.
+QString historySql(int version)
+{
+    return version < 2 ? u"SELECT (SELECT ifnull(max(id), 0) FROM stock_moves) + (SELECT ifnull(max(id), 0) FROM audit_log)"
+                          " + (SELECT ifnull(max(id), 0) FROM items)"_s
+                       : u"SELECT (SELECT ifnull(max(id), 0) FROM stock_moves) + (SELECT ifnull(max(id), 0) FROM audit_log)"
+                          " + (SELECT ifnull(max(id), 0) FROM items) + (SELECT ifnull(max(id), 0) FROM cash_moves)"
+                          " + (SELECT ifnull(max(id), 0) FROM debt_entries)"_s;
+}
 
 ErrorCode classify(const QSqlError &error)
 {
@@ -256,7 +264,7 @@ Result<DatabaseInfo> Database::probe(const QString &path)
         || !raw.read(u"SELECT count(*) FROM users WHERE role = 1"_s, owners)
         || !raw.read(u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s, lastSale)
         || !raw.read(u"SELECT value FROM settings WHERE key = 'backup.made'"_s, made)
-        || !raw.read(kHistory, history) || !raw.read(u"SELECT value FROM settings WHERE key = 'shop.name'"_s, shop))
+        || !raw.read(historySql(version.toInt()), history) || !raw.read(u"SELECT value FROM settings WHERE key = 'shop.name'"_s, shop))
         return failed();
     return DatabaseInfo{version.toInt(), items.toInt(), owners.toInt() > 0, number(lastSale), number(made), history.toLongLong(), shop.toString()};
 }
@@ -272,24 +280,32 @@ void Database::settle(const QString &path)
 std::optional<qint64> Database::history(const QString &path)
 {
     RawConnection raw(path, kReadOnly);
-    QVariant value;
-    return raw.isOpen() && raw.read(kHistory, value) ? number(value) : std::nullopt;
+    QVariant version, value;
+    return raw.isOpen() && raw.read(u"PRAGMA user_version"_s, version) && raw.read(historySql(version.toInt()), value) ? number(value)
+                                                                                                                      : std::nullopt;
 }
 
 bool Database::continues(const QString &older, const QString &newer)
 {
     RawConnection a(older, kReadOnly), b(newer, kReadOnly);
-    if (!a.isOpen() || !b.isOpen())
+    QVariant version;
+    if (!a.isOpen() || !b.isOpen() || !a.read(u"PRAGMA user_version"_s, version))
         return false;
     // Barisnya tidak pernah dihapus, dan nomor beserta waktunya tidak pernah diubah. Keduanya hanya cocok kalau memang
     // baris yang sama.
     struct Row
     {
+        int since; // versi database yang pertama punya tabelnya
         QString last, time, find;
     };
-    for (const auto &[last, time, find] :
-         {Row{u"SELECT max(id) FROM stock_moves"_s, u"SELECT at FROM stock_moves WHERE id = ?"_s, u"SELECT 1 FROM stock_moves WHERE id = ? AND at = ?"_s},
-          Row{u"SELECT max(id) FROM items"_s, u"SELECT created_at FROM items WHERE id = ?"_s, u"SELECT 1 FROM items WHERE id = ? AND created_at = ?"_s}}) {
+    for (const auto &[since, last, time, find] :
+         {Row{1, u"SELECT max(id) FROM stock_moves"_s, u"SELECT at FROM stock_moves WHERE id = ?"_s, u"SELECT 1 FROM stock_moves WHERE id = ? AND at = ?"_s},
+          Row{1, u"SELECT max(id) FROM items"_s, u"SELECT created_at FROM items WHERE id = ?"_s, u"SELECT 1 FROM items WHERE id = ? AND created_at = ?"_s},
+          Row{2, u"SELECT max(id) FROM cash_moves"_s, u"SELECT at FROM cash_moves WHERE id = ?"_s, u"SELECT 1 FROM cash_moves WHERE id = ? AND at = ?"_s},
+          Row{2, u"SELECT max(id) FROM debt_entries"_s, u"SELECT at FROM debt_entries WHERE id = ?"_s,
+              u"SELECT 1 FROM debt_entries WHERE id = ? AND at = ?"_s}}) {
+        if (version.toInt() < since)
+            continue; // tabelnya belum ada, jadi belum ada isinya
         QVariant id, when, found;
         if (!a.read(last, id))
             return false;

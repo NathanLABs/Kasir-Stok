@@ -51,7 +51,8 @@ public:
     static void settle(const QString &path);
     // Seperti DatabaseInfo::history, tanpa memeriksa isi filenya, jadi cepat. Kosong kalau tidak bisa dibaca.
     static std::optional<qint64> history(const QString &path);
-    // Benar kalau newer adalah lanjutan dari older: barang dan perubahan stok terakhir di older ada juga di sana.
+    // Benar kalau newer adalah lanjutan dari older: barang, perubahan stok, uang laci, dan kasbon terakhir di older ada
+    // juga di sana.
     static bool continues(const QString &older, const QString &newer);
 
     // Salinan utuh ke file baru, walau database sedang dipakai sambungan lain atau belum sempat ditutup. Tanpa keepSource,

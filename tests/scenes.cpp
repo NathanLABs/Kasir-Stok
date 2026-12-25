@@ -383,6 +383,58 @@ void payment()
     }
 }
 
+// Membayar dengan kasbon, dari memilih pelanggan sampai tersimpan.
+void credit()
+{
+    UiShop shop;
+    g_shop = &shop;
+    sellSome(shop);
+    MainWindow window(*shop.context);
+    window.enter(shop.cashier());
+    present(window, g_options.size);
+    auto *screen = window.findChild<CashierScreen *>();
+    auto &customers = shop.context->customers();
+    const Actor owner{shop.owner().id};
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    screen->setCart(mockCart(shop));
+    press("cart.pay");
+    shootDialog(window, u"kasbon-pilih-kosong"_s, [&] { find<Segmented>(&window, u"pay.method"_s)->button(3)->click(); });
+    save(window, u"kasbon-bayar-tanpanama"_s);
+
+    const auto ani = customers.save({0, u"Bu Ani"_s, u"0812-1111-2222"_s}, owner).value();
+    (void)customers.save({0, u"Pak Budi"_s}, owner);
+    (void)customers.save({0, u"Bapak Haji Muhammad Syamsuddin RT 04 RW2"_s, u"0812-3333-4444"_s}, owner);
+    (void)customers.correctDebt(ani, 197'000, u"Kasbon lama"_s, owner);
+    shootDialog(window, u"kasbon-pilih"_s, [&] { press("pay.customer"); });
+    shootDialog(window, u"kasbon-pilih-tidakada"_s, [&] { press("pay.customer"); },
+                [](Dialog *d) { find<QLineEdit>(d, u"customer.search"_s)->setText(u"Pak Joko"_s); });
+    whenDialog([&](Dialog *d) {
+        shootDialog(window, u"kasbon-pelanggan-baru"_s, [&] { find<Button>(d, u"customer.new"_s)->click(); });
+        d->reject();
+    });
+    press("pay.customer");
+    const auto choose = [&](const QString &name) {
+        whenDialog([name](Dialog *d) {
+            find<QLineEdit>(d, u"customer.search"_s)->setText(name);
+            find<Button>(d, u"customer.pick"_s)->click();
+        });
+        press("pay.customer");
+    };
+    choose(u"syamsuddin"_s);
+    save(window, u"kasbon-bayar-panjang"_s);
+    choose(u"ani"_s);
+    find<MoneyEdit>(&window, u"pay.down"_s)->setValue(200'000);
+    save(window, u"kasbon-bayar-cukup"_s);
+    find<MoneyEdit>(&window, u"pay.down"_s)->setValue(25'000);
+    save(window, u"kasbon-bayar"_s);
+    press("pay.finish");
+    save(window, u"kasbon-selesai"_s);
+    QTest::qWait(650);
+    press("done.new");
+    window.go(Page::History);
+    save(window, u"kasbon-riwayat"_s);
+}
+
 // Hari yang sama dengan mockup: transaksi 0037 sampai 0047, dan 0044 dibatalkan.
 void history()
 {
@@ -640,7 +692,7 @@ void startup()
 
 QList<std::pair<QString, std::function<void()>>> scenes()
 {
-    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
 }
 
 QStringList sceneNames()

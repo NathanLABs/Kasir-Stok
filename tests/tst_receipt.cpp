@@ -116,6 +116,38 @@ private slots:
             QVERIFY2(!words.contains(text), qPrintable(text));
     }
 
+    void kasbon_data()
+    {
+        QTest::addColumn<int>("paper");
+        QTest::newRow("58 mm") << 58;
+        QTest::newRow("80 mm") << 80;
+    }
+
+    void kasbon()
+    {
+        QFETCH(int, paper);
+        auto r = sampleReceipt();
+        r.method = PayMethod::Debt;
+        r.customer = u"Bu Ani"_s;
+        r.tendered = 45'000;
+        r.change = 0;
+        r.debt = 60'000;
+        auto lines = ReceiptPainter(r, paper).lines();
+        QCOMPARE(lines.value(lines.indexOf(u"Dibayar"_s) + 1), u"45.000"_s);
+        QCOMPARE(lines.value(lines.indexOf(u"Kasbon Bu Ani"_s) + 1), u"60.000"_s);
+        QVERIFY(!lines.contains(u"Kembalian"_s) && !lines.contains(u"Tunai"_s));
+
+        r.tendered = 0; // tanpa uang muka
+        r.customer = u"Bapak Haji Muhammad Syarifuddin Gang Melati"_s;
+        const ReceiptPainter painter(r, paper);
+        lines = painter.lines();
+        QVERIFY(!lines.contains(u"Dibayar"_s));
+        QVERIFY(lines.join(u' ').contains(u"Gang Melati"_s)); // dibungkus, tidak dipotong
+        QCOMPARE(lines.last() == u"Terima kasih sudah berbelanja"_s || lines.contains(u"60.000"_s), true);
+        for (const auto &drawn : record(r, paper).texts)
+            QVERIFY2(drawn.box.left() >= 0 && drawn.box.right() <= paper * kDots + 1, qPrintable(drawn.text));
+    }
+
     void infoTokoKosong_tidakMeninggalkanBaris()
     {
         auto receipt = sampleReceipt();

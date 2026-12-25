@@ -433,6 +433,9 @@ bool BackupService::recoverInterrupted() const
     const auto current = databasePath(), old = current + u".lama"_s, incoming = current + u".baru"_s;
     QFile::remove(incoming);
     removeCompanions(incoming);
+    if (!QFile::exists(current) && !removeCompanions(current)) // databasenya hilang, tetapi -wal di sebelahnya tertinggal
+        return false;
+    const auto tidy = qScopeGuard([&] { removeCompanions(old); }); // juga jejak dari memeriksa file lama
     if (QFile::exists(leftoverMark(old))) {
         if (!QFile::exists(old) || QFile::remove(old))
             QFile::remove(leftoverMark(old));
@@ -440,10 +443,9 @@ bool BackupService::recoverInterrupted() const
     }
     if (!QFile::exists(old))
         return true;
-    const auto tidy = qScopeGuard([&] { removeCompanions(old); }); // jejak dari memeriksa file lama
 
     if (!QFile::exists(current)) // terputus sebelum file baru terpasang
-        return removeCompanions(current) && replaceFile(old, current);
+        return replaceFile(old, current);
 
     if (QFile::exists(current + u"-journal"_s)) // terputus waktu file baru dibuka untuk pertama kali
         Database::settle(current);

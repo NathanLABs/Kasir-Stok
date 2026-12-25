@@ -742,6 +742,30 @@ private slots:
         QCOMPARE(shop.dump(), before);
     }
 
+    // File pendamping tanpa databasenya tidak berguna, dan berbahaya untuk database berikutnya di tempat itu.
+    void filePendampingYatim_dihapus()
+    {
+        BackupShop shop;
+        shop.seedMockItems();
+        shop.closeDb();
+        for (const auto &suffix : {u".lama-wal"_s, u".lama-shm"_s, u".baru-journal"_s}) {
+            QFile file(shop.path() + suffix);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        QVERIFY(shop.backup.recoverInterrupted());
+        QCOMPARE(shop.files(shop.dir.path(), u"KasirStok.db*"_s), QStringList{u"KasirStok.db"_s});
+
+        // Pengguna menghapus KasirStok.db sendiri, tetapi -wal di sebelahnya tertinggal.
+        shop.reopenDb();
+        shop.sell(shop.mockCart());
+        QVERIFY(QFile::copy(shop.path() + u"-wal"_s, shop.dir.filePath(u"wal"_s)));
+        shop.closeDb();
+        QVERIFY(QFile::remove(shop.path()));
+        QVERIFY(QFile::rename(shop.dir.filePath(u"wal"_s), shop.path() + u"-wal"_s));
+        QVERIFY(shop.backup.recoverInterrupted());
+        QVERIFY(shop.files(shop.dir.path(), u"KasirStok.db*"_s).isEmpty());
+    }
+
     // Pemulihannya sudah selesai dan toko sudah berjualan lagi, tetapi .lama waktu itu tidak bisa dihapus.
     void sisaPemulihan_tidakMenggantikanDataBaru()
     {

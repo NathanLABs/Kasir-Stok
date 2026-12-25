@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QSqlDatabase>
 #include <QSqlError>
+#include <QThread>
 #include <QUuid>
 
 using namespace Qt::StringLiterals;
@@ -35,7 +36,9 @@ QStringList statements(const QString &sql)
     return list;
 }
 
+constexpr int kReadOnlyFile = 8;
 constexpr int kNotADatabase = 26;
+constexpr int kWriteWaitMs = 3000; // selama ini program lain boleh memegang file yang baru akan dibuka
 
 const auto kReadOnly = u"QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=5000"_s;
 const auto kHistory = u"SELECT (SELECT ifnull(max(id), 0) FROM stock_moves) + (SELECT ifnull(max(id), 0) FROM audit_log)"
@@ -142,6 +145,8 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
 {
     const QString name = u"kasirstok-"_s + QUuid::createUuid().toString(QUuid::WithoutBraces);
     std::unique_ptr<Database> db(new Database(name, path));
+    if (QFile file(path); file.exists() && !(file.permissions() & QFile::WriteUser)) // misalnya disalin dari CD
+        file.setPermissions(file.permissions() | QFile::WriteUser);
     auto connection = QSqlDatabase::addDatabase(u"QSQLITE"_s, name);
     connection.setDatabaseName(path);
     connection.setConnectOptions(u"QSQLITE_BUSY_TIMEOUT=5000"_s);
@@ -175,6 +180,27 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
             return Error{ErrorCode::DatabaseCorrupt, {}, error->detail};
         if (health.toString() != "ok"_L1)
             return {ErrorCode::DatabaseCorrupt, {}, health.toString()};
+    }
+
+    // Kalau program lain sedang memegang filenya, misalnya menyalinnya ke flashdisk, SQLite diam-diam membukanya hanya
+    // untuk dibaca. Tidak ada yang bisa disimpan sampai aplikasinya dibuka ulang, jadi ditunggu dulu sampai bisa ditulis.
+    for (int waited = 0;; waited += 100) {
+        QSqlError refused;
+        {
+            // Dicoba dengan menulis sungguhan lalu dibatalkan. BEGIN IMMEDIATE saja tidak ditolak.
+            QSqlQuery q(connection);
+            const bool writable = q.exec(u"BEGIN"_s) && q.exec(u"PRAGMA user_version = "_s + QString::number(version.toInt()));
+            refused = q.lastError();
+            q.exec(u"ROLLBACK"_s);
+            if (writable)
+                break;
+        }
+        if ((refused.nativeErrorCode().toInt() & 0xff) != kReadOnlyFile || waited >= kWriteWaitMs)
+            return Error{classify(refused), {}, refused.text()};
+        connection.close();
+        QThread::msleep(100);
+        if (!connection.open())
+            return {ErrorCode::DatabaseUnavailable, {}, connection.lastError().text()};
     }
 
     // WAL dengan synchronous FULL: transaksi yang sudah di-commit bertahan saat listrik mati.

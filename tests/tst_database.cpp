@@ -9,6 +9,10 @@
 #include <QSqlQuery>
 #include <QTest>
 
+#include <thread>
+
+#include <windows.h>
+
 using namespace ks;
 using namespace Qt::StringLiterals;
 
@@ -256,6 +260,49 @@ private slots:
         auto db = Database::open(dir.filePath(u"tidak/ada/x.db"_s));
         QVERIFY(!db.ok());
         QCOMPARE(db.error().code, ErrorCode::DatabaseUnavailable);
+    }
+
+    // Windows sedang menyalin filenya, misalnya ke flashdisk: filenya hanya boleh dibaca. SQLite tetap mau membukanya,
+    // tetapi sesudah itu tidak ada yang bisa disimpan.
+    void sedangDisalinProgramLain_ditunggu()
+    {
+        QTemporaryDir dir;
+        const auto path = dir.filePath(u"toko.db"_s);
+        QVERIFY(Database::open(path).ok());
+        const auto hold = [&] {
+            const auto file = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+            if (file == INVALID_HANDLE_VALUE)
+                qFatal("Tidak bisa memegang filenya");
+            return file;
+        };
+        {
+            const auto file = hold();
+            std::thread copying([file] {
+                Sleep(400);
+                CloseHandle(file);
+            });
+            const auto db = Database::open(path);
+            copying.join();
+            QVERIFY(db.ok());
+            const Query saved(*db.value(), u"INSERT INTO settings (key, value) VALUES ('uji', '1')"_s);
+            QVERIFY2(saved.ok(), qPrintable(saved.error()));
+        }
+        const auto file = hold();
+        const auto db = Database::open(path);
+        CloseHandle(file);
+        QVERIFY(!db.ok());
+        QCOMPARE(db.error().code, ErrorCode::DatabaseUnavailable); // "Tutup program lain yang memakainya", bukan "Cek ruang disk"
+    }
+
+    void bertandaBacaSaja_tetapBisaDisimpan()
+    {
+        QTemporaryDir dir;
+        const auto path = dir.filePath(u"toko.db"_s);
+        QVERIFY(Database::open(path).ok());
+        QVERIFY(SetFileAttributesW(reinterpret_cast<LPCWSTR>(path.utf16()), FILE_ATTRIBUTE_READONLY));
+        const auto db = Database::open(path);
+        QVERIFY(db.ok());
+        QVERIFY(Query(*db.value(), u"INSERT INTO settings (key, value) VALUES ('uji', '1')"_s).ok());
     }
 
     void migrasi_cadanganDuluLaluSekaliJalan()

@@ -113,3 +113,18 @@ struct Shop : TestShop
     qint64 cashierId = 0;
     QString recoveryCode;
 };
+
+// Toko dengan kasir yang sudah dibuka (modal awal 0) dan satu pelanggan.
+struct CreditShop : Shop
+{
+    CreditShop();
+
+    ks::Cart groceries() const { return cart({{"beras", 5000}, {"minyak", 1000}}); } // 97.000
+    ks::Cart worth(ks::Rupiah total) const;                                          // beras kiloan seharga total
+    ks::SaleResult sellOnCredit(const ks::Cart &cart, qint64 customerId, ks::Rupiah down = 0);
+    // Batalkan dan kembalikan rinciannya, yang harus sama dengan pratinjaunya.
+    ks::Refund voidAll(const ks::SaleResult &sale);
+
+    qint64 shiftId = 0;
+    qint64 ani = 0;
+};

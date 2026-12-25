@@ -217,6 +217,137 @@ private slots:
         QCOMPARE(sum.total, 3500);
         QCOMPARE(sum.voided, 1);
     }
+
+    void kasbon_kembaliTepat()
+    {
+        CreditShop shop;
+        const auto before = shop.allStates();
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+        QCOMPARE(shop.sales->voidPreview(sale.saleId, PayMethod::Cash).value(), (Refund{60'000, 0, 37'000, 0}));
+        QVERIFY(shop.sales->voidSale(sale.saleId, VoidReason::CustomerCancelled, {}, PayMethod::Cash, shop.approvedByOwner()).ok());
+        QCOMPARE(shop.allStates(), before);
+        QCOMPARE(debtOf(*shop.db, shop.ani), 0);
+        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0);
+        const auto row = shop.sales->list(u"2026-12-23"_s).first();
+        QVERIFY(row.voided);
+        QCOMPARE(row.customer, u"Bu Ani"_s);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_sudahDicicil()
+    {
+        CreditShop shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+        QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
+        QCOMPARE(shop.voidAll(sale), (Refund{35'000, 0, 62'000, 0}));
+        QCOMPARE(debtOf(*shop.db, shop.ani), 0);
+        QCOMPARE(shop.shifts->totals(shop.shiftId).expected(), 0); // 37.000 + 25.000 - 62.000
+        QList<Rupiah> book;
+        for (const auto &entry : shop.customers->entries(shop.ani))
+            book.prepend(entry.amount);
+        QCOMPARE(book, (QList<Rupiah>{60'000, -25'000, 25'000, -60'000}));
+        QCOMPARE(shop.customers->entries(shop.ani)[1].kind, DebtKind::Refund);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_punyaKasbonLain()
+    {
+        CreditShop shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+        shop.sellOnCredit(shop.worth(40'000), shop.ani);
+        QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
+        QCOMPARE(shop.voidAll(sale), (Refund{60'000, 0, 37'000, 0})); // cicilannya melunasi kasbon yang lain
+        QCOMPARE(debtOf(*shop.db, shop.ani), 15'000);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    // Yang diikhlaskan tidak pernah dibayar, jadi tidak boleh keluar sebagai uang tunai.
+    void kasbon_pernahDiikhlaskan()
+    {
+        const auto forgive = [](CreditShop &shop) { QVERIFY(shop.customers->correctDebt(shop.ani, 0, u"Diikhlaskan"_s, shop.owner()).ok()); };
+        const auto pay = [](CreditShop &shop, Rupiah amount) {
+            QVERIFY(shop.customers->payInstallment(shop.ani, amount, PayMethod::Cash, shop.cashier()).ok());
+        };
+        {
+            CreditShop shop;
+            const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+            forgive(shop);
+            QCOMPARE(shop.voidAll(sale), (Refund{0, 60'000, 37'000, 0}));
+            QCOMPARE(debtOf(*shop.db, shop.ani), 0);
+            QCOMPARE(shop.verifyAll(), QString());
+        }
+        {
+            CreditShop shop;
+            const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+            pay(shop, 25'000);
+            forgive(shop);
+            QCOMPARE(shop.voidAll(sale), (Refund{0, 35'000, 62'000, 0}));
+            QCOMPARE(shop.verifyAll(), QString());
+        }
+        {
+            CreditShop shop;
+            const auto paid = shop.sellOnCredit(shop.worth(60'000), shop.ani);
+            pay(shop, 60'000);
+            const auto free = shop.sellOnCredit(shop.worth(40'000), shop.ani);
+            forgive(shop);
+            QCOMPARE(shop.voidAll(free), (Refund{0, 40'000, 0, 0}));
+            QCOMPARE(shop.voidAll(paid), (Refund{0, 0, 60'000, 0}));
+            QCOMPARE(shop.verifyAll(), QString());
+        }
+        {
+            CreditShop shop;
+            QVERIFY(shop.customers->correctDebt(shop.ani, 150'000, u"Kasbon lama"_s, shop.owner()).ok());
+            const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+            pay(shop, 100'000);
+            forgive(shop);
+            QCOMPARE(shop.voidAll(sale), (Refund{0, 60'000, 37'000, 0})); // cicilannya untuk kasbon yang lebih lama
+            QCOMPARE(shop.verifyAll(), QString());
+        }
+        {
+            CreditShop shop;
+            QVERIFY(shop.customers->correctDebt(shop.ani, 150'000, u"Kasbon lama"_s, shop.owner()).ok());
+            forgive(shop);
+            const auto sale = shop.sellOnCredit(shop.worth(60'000), shop.ani);
+            pay(shop, 60'000);
+            QCOMPARE(shop.voidAll(sale), (Refund{0, 0, 60'000, 0}));
+            QCOMPARE(shop.verifyAll(), QString());
+        }
+    }
+
+    void kasbon_hanyaKembaliTunai()
+    {
+        CreditShop shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+        const auto r = shop.sales->voidSale(sale.saleId, VoidReason::WrongItem, {}, PayMethod::Transfer, shop.owner());
+        QVERIFY(!r.ok());
+        QCOMPARE(r.error().code, ErrorCode::InvalidRefund);
+        QVERIFY(!shop.sales->voidPreview(sale.saleId, PayMethod::Transfer).ok());
+        QCOMPARE(debtOf(*shop.db, shop.ani), 60'000);
+    }
+
+    void pratinjau_caraBayarLain()
+    {
+        CreditShop shop;
+        const auto cash = shop.sell(shop.worth(60'000));
+        const auto qris = shop.sell(shop.worth(40'000), PayMethod::Qris);
+        QCOMPARE(shop.sales->voidPreview(cash.saleId, PayMethod::Cash).value(), (Refund{0, 0, 60'000, 0}));
+        QCOMPARE(shop.sales->voidPreview(qris.saleId, PayMethod::Cash).value(), (Refund{0, 0, 40'000, 0}));
+        QCOMPARE(shop.sales->voidPreview(qris.saleId, PayMethod::Transfer).value(), (Refund{0, 0, 0, 40'000}));
+        QVERIFY(!shop.sales->voidPreview(cash.saleId, PayMethod::Transfer).ok());
+        shop.voidAll(cash);
+        QCOMPARE(shop.sales->voidPreview(cash.saleId, PayMethod::Cash).error().code, ErrorCode::AlreadyVoided);
+    }
+
+    void kasbonGagalDicatat_batalSemua()
+    {
+        CreditShop shop;
+        const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+        QVERIFY(shop.exec(u"CREATE TRIGGER uji BEFORE INSERT ON debt_entries WHEN NEW.kind = 2 BEGIN SELECT RAISE(ABORT, 'uji'); END"_s));
+        QCOMPARE(shop.sales->voidSale(sale.saleId, VoidReason::WrongItem, {}, PayMethod::Cash, shop.owner()).error().code, ErrorCode::SaveFailed);
+        QCOMPARE(debtOf(*shop.db, shop.ani), 60'000);
+        QCOMPARE(shop.number(u"SELECT count(*) FROM voids"_s), 0);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstVoid)

@@ -134,12 +134,76 @@ private slots:
         QCOMPARE(shop.number(u"SELECT method FROM payments"_s), 1);
     }
 
-    void kasbon_belumTersedia()
+    void kasbon_denganUangMuka()
     {
-        Shop shop;
-        shop.seedMockItems();
-        QVERIFY(!shop.sales->finalize(shop.mockCart(), {PayMethod::Debt, 0}, {125000}, shop.cashier()).ok());
-        QCOMPARE(shop.number(u"SELECT count(*) FROM sales"_s), 0);
+        CreditShop shop;
+        const auto r = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000);
+        QCOMPARE(r.total, 97'000);
+        QCOMPARE(r.debt, 60'000);
+        QCOMPARE(r.change, 0);
+        QCOMPARE(debtOf(*shop.db, shop.ani), 60'000);
+        QCOMPARE(shop.number(u"SELECT count(*) FROM payments"_s), 2);
+        QCOMPARE(shop.number(u"SELECT amount FROM payments WHERE method = 0"_s), 37'000);
+        QCOMPARE(shop.number(u"SELECT amount FROM payments WHERE method = 3"_s), 60'000);
+        QCOMPARE(shop.shifts->totals(shop.shiftId).sales, 37'000);
+
+        const auto rows = shop.sales->list(u"2026-12-23"_s);
+        QCOMPARE(rows.size(), 1); // dua cara bayar tetap satu transaksi
+        QCOMPARE(rows.first().method, PayMethod::Debt);
+        QCOMPARE(rows.first().customer, u"Bu Ani"_s);
+        QCOMPARE(rows.first().total, 97'000);
+        const auto receipt = shop.sales->receipt(r.saleId);
+        QCOMPARE(receipt->method, PayMethod::Debt);
+        QCOMPARE(receipt->customer, u"Bu Ani"_s);
+        QCOMPARE(receipt->debt, 60'000);
+        QCOMPARE(receipt->tendered, 37'000);
+        QCOMPARE(receipt->change, 0);
+        const auto entry = shop.customers->entries(shop.ani).first();
+        QCOMPARE(entry.kind, DebtKind::Sale);
+        QCOMPARE(entry.saleNumber, std::optional(1));
+        QCOMPARE(entry.saleDay, u"2026-12-23"_s);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_tanpaUangMuka()
+    {
+        CreditShop shop;
+        const auto r = shop.sellOnCredit(shop.groceries(), shop.ani);
+        QCOMPARE(r.debt, 97'000);
+        QCOMPARE(shop.number(u"SELECT count(*) FROM payments"_s), 1);
+        QCOMPARE(shop.number(u"SELECT count(*) FROM cash_moves"_s), 0);
+        QCOMPARE(shop.sales->receipt(r.saleId)->tendered, 0);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_ditolak()
+    {
+        CreditShop shop;
+        const auto before = snapshot(shop);
+        const auto pay = [&](std::optional<qint64> customer, Rupiah down) {
+            return codeOf(shop.sales->finalize(shop.groceries(), {PayMethod::Debt, down, customer}, {97'000}, shop.cashier()));
+        };
+        QCOMPARE(pay({}, 0), ErrorCode::CustomerRequired);
+        QCOMPARE(pay(shop.ani, 97'000), ErrorCode::NothingOwed);
+        QCOMPARE(pay(shop.ani, 100'000), ErrorCode::NothingOwed);
+        QCOMPARE(pay(shop.ani, -1), ErrorCode::AmountRequired);
+        QCOMPARE(pay(99, 0), ErrorCode::SaveFailed); // pelanggannya tidak ada
+        QCOMPARE(snapshot(shop), before);
+        QCOMPARE(debtOf(*shop.db, shop.ani), 0);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
+    void kasbon_ditekanDuaKali()
+    {
+        CreditShop shop;
+        const auto cart = shop.groceries();
+        const auto first = shop.sellOnCredit(cart, shop.ani, 37'000);
+        const auto second = shop.sellOnCredit(cart, shop.ani, 37'000);
+        QCOMPARE(second.saleId, first.saleId);
+        QCOMPARE(second.debt, 60'000);
+        QCOMPARE(second.change, 0);
+        QCOMPARE(debtOf(*shop.db, shop.ani), 60'000);
+        QCOMPARE(shop.verifyAll(), QString());
     }
 
     void tekanDuaKali_satuTransaksi()

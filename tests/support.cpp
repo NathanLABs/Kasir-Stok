@@ -309,6 +309,13 @@ QString Shop::verifyAll() const
         {QStringLiteral("sisa kasbon pernah minus"),
          QStringLiteral("SELECT count(*) FROM (SELECT sum(amount) OVER (PARTITION BY customer_id ORDER BY id) AS balance FROM debt_entries)"
                         " WHERE balance < 0")},
+        {QStringLiteral("kasbon belanja berbeda dari bukunya"),
+         QStringLiteral("SELECT count(*) FROM sales s WHERE"
+                        " (SELECT coalesce(sum(amount), 0) FROM payments WHERE sale_id = s.id AND method = 3)"
+                        " <> (SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE sale_id = s.id AND kind = 0)")},
+        {QStringLiteral("kasbon transaksi batal belum dikembalikan"),
+         QStringLiteral("SELECT count(*) FROM voids v WHERE (SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE sale_id = v.sale_id"
+                        " AND kind IN (0, 2)) <> 0")},
         {QStringLiteral("cicilan tunai berbeda dari yang masuk laci"),
          QStringLiteral("SELECT count(*) FROM customers c WHERE"
                         " -(SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE customer_id = c.id AND kind = 1 AND method = 0)"
@@ -325,6 +332,22 @@ QString Shop::verifyAll() const
         }
         if (!good || open != customer.debt)
             wrong << QStringLiteral("pembagian kasbon pelanggan %1 salah").arg(customer.id);
+
+        // Uang yang diterima dari pelanggan ini dikurangi yang dikembalikan. Tidak pernah kurang dari nol, dan harus
+        // sama dengan barang yang masih dibawanya dikurangi yang belum dibayar dan yang diikhlaskan.
+        const auto one = [&](const char *sql) { return number(QString::fromLatin1(sql).arg(customer.id)); };
+        const Rupiah money = one("SELECT coalesce(sum(p.amount), 0) FROM payments p JOIN debt_entries d ON d.sale_id = p.sale_id AND d.kind = 0"
+                                 " WHERE p.method = 0 AND d.customer_id = %1")
+            - one("SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE kind = 1 AND customer_id = %1")
+            + one("SELECT coalesce(sum(m.amount), 0) FROM cash_moves m JOIN debt_entries d ON d.sale_id = m.sale_id AND d.kind = 0"
+                  " WHERE m.kind IN (4, 5) AND d.customer_id = %1");
+        const Rupiah goods = one("SELECT coalesce(sum(s.total), 0) FROM sales s JOIN debt_entries d ON d.sale_id = s.id AND d.kind = 0"
+                                 " WHERE s.id NOT IN (SELECT sale_id FROM voids) AND d.customer_id = %1")
+            - one("SELECT coalesce(sum(r.total), 0) FROM returns r JOIN debt_entries d ON d.sale_id = r.sale_id AND d.kind = 0"
+                  " WHERE d.customer_id = %1");
+        const Rupiah corrected = one("SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE kind = 5 AND customer_id = %1");
+        if (money < 0 || money != goods + corrected - customer.debt)
+            wrong << QStringLiteral("uang dari pelanggan %1 tidak cocok dengan barangnya").arg(customer.id);
     }
     for (const auto &[what, sql] : checks) {
         if (const auto count = number(sql); count != 0)
@@ -358,6 +381,41 @@ SaleResult Shop::sell(const Cart &cart, PayMethod method, Rupiah tendered)
     if (!r.ok())
         qFatal("Penjualan contoh gagal: %s %s", qPrintable(errorText(r.error())), qPrintable(r.error().detail));
     return r.value();
+}
+
+CreditShop::CreditShop()
+{
+    seedMockItems();
+    shiftId = shifts->open(0, cashier()).value();
+    ani = customers->save({0, QStringLiteral("Bu Ani")}, cashier()).value();
+}
+
+Cart CreditShop::worth(Rupiah total) const
+{
+    return cart({{"beras", total / 15}}); // 15.000 per kg
+}
+
+SaleResult CreditShop::sellOnCredit(const Cart &cart, qint64 customerId, Rupiah down)
+{
+    const auto r = sales->finalize(cart, {PayMethod::Debt, down, customerId}, {sales->price(cart).total}, cashier());
+    if (!r.ok())
+        qFatal("Kasbon contoh gagal: %s %s", qPrintable(errorText(r.error())), qPrintable(r.error().detail));
+    return r.value();
+}
+
+Refund CreditShop::voidAll(const SaleResult &sale)
+{
+    const auto preview = sales->voidPreview(sale.saleId, PayMethod::Cash);
+    const Rupiah cashBefore = number(QStringLiteral("SELECT coalesce(sum(amount), 0) FROM cash_moves"));
+    const Rupiah debtBefore = debtOf(*db, ani);
+    const auto done = sales->voidSale(sale.saleId, VoidReason::WrongItem, {}, PayMethod::Cash, owner());
+    if (!preview.ok() || !done.ok())
+        qFatal("Pembatalan contoh gagal: %s", done.ok() ? "" : qPrintable(errorText(done.error()) + done.error().detail));
+    // Yang tersimpan harus sama dengan yang ditunjukkan ke Pemilik.
+    if (cashBefore - number(QStringLiteral("SELECT coalesce(sum(amount), 0) FROM cash_moves")) != preview.value().cash
+        || debtBefore - debtOf(*db, ani) != preview.value().debt || preview.value().total() != sale.total)
+        qFatal("Pratinjau pembatalan berbeda dari yang disimpan");
+    return preview.value();
 }
 
 void fillBigShop(Database &db, qint64 cashierId)

@@ -160,6 +160,7 @@ void BackupPage::pickFolder()
 void BackupPage::dropFolder()
 {
     (void)m_context.settings().setBackup({});
+    m_context.scheduler().run(); // peringatan tentang folder itu ikut hilang
     refresh();
 }
 

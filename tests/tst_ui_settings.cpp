@@ -314,6 +314,20 @@ private slots:
         QVERIFY(office.settings().backup().extraFolder.isEmpty());
     }
 
+    // Flashdisknya hilang, dan Pemilik tidak mau memakainya lagi. Peringatannya ikut hilang.
+    void janganDipakaiLagi_peringatannyaHilang()
+    {
+        Office office(Backup);
+        const auto missing = u"Flashdisk cadangan tidak terpasang. Cadangan di komputer tetap dibuat."_s;
+        QVERIFY(office.settings().setBackup({u"E:/Cadangan"_s, u"0000-0000"_s, u"Cadangan"_s}).ok());
+        office.click("backup.now");
+        QTRY_VERIFY(labelSaying(office.window.findChild<BackupPage *>(), missing) && office.says(missing));
+        office.shop.context->scheduler().waitIdle();
+        office.click("backup.noFolder");
+        QTRY_VERIFY(!office.shop.context->scheduler().problem()); // tidak dikatakan lagi waktu Pemilik masuk
+        QTRY_VERIFY(!labelSaying(office.window.findChild<BackupPage *>(), missing));
+    }
+
     void pulihkan_menjelaskanPinDanTercatat()
     {
         Office office(Backup);

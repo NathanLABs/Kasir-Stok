@@ -2,12 +2,16 @@
 
 #include "app/ui/theme.h"
 
+#include <QApplication>
 #include <QDir>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QRegularExpressionValidator>
+#include <QPointer>
+#include <QScrollArea>
 #include <QStyle>
+#include <QTimer>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
@@ -554,6 +558,8 @@ void Field::setError(const QString &text)
     m_editor->setAccessibleDescription(text);
     m_editor->style()->unpolish(m_editor);
     m_editor->style()->polish(m_editor);
+    if (!text.isEmpty())
+        reveal(m_error);
 }
 
 QString Field::error() const
@@ -614,7 +620,28 @@ QScrollArea *makeScroll(QWidget *content, QWidget *parent)
     area->setFocusPolicy(Qt::NoFocus);
     if (content)
         setScrollContent(area, content);
+    // Qt hanya menggulir untuk Tab. Isian yang dituju Enter, atau yang ditolak waktu disimpan, juga harus terlihat.
+    QObject::connect(qApp, &QApplication::focusChanged, area, [area](QWidget *, QWidget *now) {
+        if (now && area->widget() && area->widget()->isAncestorOf(now) && QGuiApplication::mouseButtons() == Qt::NoButton)
+            reveal(now);
+    });
     return area;
+}
+
+void reveal(QWidget *widget)
+{
+    QScrollArea *area = nullptr;
+    for (auto *parent = widget->parentWidget(); parent && !area; parent = parent->parentWidget()) {
+        if (qobject_cast<Field *>(parent))
+            widget = parent; // label dan pesannya ikut
+        area = qobject_cast<QScrollArea *>(parent);
+    }
+    if (!area)
+        return;
+    QTimer::singleShot(0, area, [area, widget = QPointer(widget)] { // pesan yang baru muncul belum punya tempat
+        if (widget && widget->isVisible())
+            area->ensureWidgetVisible(widget, 0, 12);
+    });
 }
 
 void setScrollContent(QScrollArea *area, QWidget *content)

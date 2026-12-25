@@ -12,6 +12,8 @@
 
 #include <functional>
 
+class QLabel;
+
 // Aplikasi yang terbuka di toko contoh: Bu Siti (1234), Rina (5678), dan 24 barang dari mockup.
 struct UiShop
 {
@@ -58,6 +60,8 @@ void clickOn(QWidget *widget);
 void clickAt(const QPoint &global);
 QPoint middleOf(const QWidget *widget); // di layar
 int seenPercent(const QWidget *widget); // bagian dari lebarnya yang benar-benar terlihat
+bool seenWhole(const QWidget *widget);  // tidak ada bagian yang tergulir atau terpotong
+QLabel *labelSaying(const QWidget *root, const QString &text); // kosong kalau tidak ada
 
 // Jeda klik dua kali seperti di Windows, selama tes yang memeriksanya.
 struct HumanClicks

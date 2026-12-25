@@ -146,6 +146,21 @@ int seenPercent(const QWidget *widget)
     return widget->width() > 0 ? 100 * widget->visibleRegion().boundingRect().width() / widget->width() : 0;
 }
 
+bool seenWhole(const QWidget *widget)
+{
+    QTest::qWait(0);
+    return widget->visibleRegion().boundingRect() == widget->rect();
+}
+
+QLabel *labelSaying(const QWidget *root, const QString &text)
+{
+    for (auto *label : root->findChildren<QLabel *>()) {
+        if (label->text() == text)
+            return label;
+    }
+    return nullptr;
+}
+
 void typeInto(QWidget *edit, const QString &text)
 {
     if (!edit->isVisible() || !edit->isEnabled())

@@ -652,6 +652,45 @@ private slots:
         }
     }
 
+    // Laptop kecil: formulirnya bisa tergulir ke bagian lain waktu disimpan. Isian yang salah dan pesannya harus terlihat.
+    void ditolak_isianDanPesannyaTerlihat()
+    {
+        Shelf shelf;
+        shelf.window.resize(1280, 640);
+        shelf.pick("kopi"); // punya kemasan, jadi formulirnya panjang
+        auto *bar = shelf.window.findChild<ItemForm *>()->findChild<QScrollArea *>()->verticalScrollBar();
+        QCoreApplication::processEvents();
+        QVERIFY(bar->maximum() > 0);
+        const auto refused = [&](const char *name, const QString &message) {
+            clickOn(shelf.button("form.save"));
+            const auto *said = labelSaying(&shelf.window, message);
+            return shelf.edit(name)->hasFocus() && seenWhole(shelf.edit(name)) && said && said->isVisible() && seenWhole(said);
+        };
+        const auto barcode = shelf.edit("form.barcode")->text();
+        typeInto(shelf.edit("form.barcode"), shelf.barcode("sabun"));
+        bar->setValue(0);
+        QVERIFY(refused("form.barcode", u"Barcode ini sudah dipakai Sabun mandi."_s));
+        typeInto(shelf.edit("form.barcode"), barcode);
+        typeInto(shelf.edit("form.name"), u"Sabun mandi"_s);
+        bar->setValue(bar->maximum());
+        QVERIFY(refused("form.name", u"Nama Sabun mandi sudah dipakai."_s));
+        typeInto(shelf.edit("form.name"), u"Kopi hitam sachet"_s);
+        typeInto(shelf.edit("form.price"), u"0"_s);
+        bar->setValue(bar->maximum());
+        clickOn(shelf.button("form.save"));
+        QVERIFY(shelf.edit("form.price")->hasFocus());
+        QVERIFY(seenWhole(shelf.edit("form.price")));
+
+        // Enter juga membawa isian berikutnya ke tempat yang terlihat.
+        typeInto(shelf.edit("form.price"), u"16000"_s);
+        shelf.edit("form.barcode")->clear();
+        shelf.edit("form.price")->setFocus();
+        bar->setValue(0);
+        QTest::keyClick(shelf.edit("form.price"), Qt::Key_Return);
+        QVERIFY(shelf.edit("form.barcode")->hasFocus());
+        QVERIFY(seenWhole(shelf.edit("form.barcode")));
+    }
+
     // Setelah disimpan atau ditutup, yang berikutnya adalah mencari atau scan barang lain.
     void selesaiDiFormulir_kembaliKePencarian()
     {

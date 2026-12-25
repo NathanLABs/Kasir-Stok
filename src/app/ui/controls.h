@@ -234,6 +234,7 @@ QString breakablePath(const QString &path);
 
 // Daftar yang bisa digulir ke bawah, berlatar apa pun yang ada di belakangnya.
 QScrollArea *makeScroll(QWidget *content = nullptr, QWidget *parent = nullptr);
+void reveal(QWidget *widget); // gulir sampai isian ini terlihat utuh, kalau ada di dalam penggulung
 void setScrollContent(QScrollArea *area, QWidget *content);
 
 } // namespace ks

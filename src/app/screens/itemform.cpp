@@ -533,6 +533,7 @@ bool ItemForm::refusePrice(QLineEdit *editor, const Error &error)
         editor->setFocus();
         editor->selectAll();
     }
+    reveal(m_priceError);
     return false;
 }
 

@@ -46,7 +46,8 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         const auto strong = theme::font(15, 600), plain = theme::font(14, 400), bold = theme::font(15, 700);
-        const int amount = QFontMetrics(bold).horizontalAdvance(m_amount) + 2, qty = QFontMetrics(plain).horizontalAdvance(m_qty) + 2;
+        const auto quantity = QFontMetrics(plain).elidedText(m_qty, Qt::ElideRight, width() * 3 / 10);
+        const int amount = QFontMetrics(bold).horizontalAdvance(m_amount) + 2, qty = QFontMetrics(plain).horizontalAdvance(quantity) + 2;
         const auto name = QFontMetrics(strong).elidedText(m_name, Qt::ElideRight, width() - amount - qty - 20);
         const int nameWidth = QFontMetrics(strong).horizontalAdvance(name);
         p.setPen(theme::color(Token::Ink));
@@ -56,7 +57,7 @@ protected:
         p.drawText(QRect(width() - amount, 4, amount, 24), Qt::AlignRight | Qt::AlignVCenter, m_amount);
         p.setPen(theme::color(Token::Soft));
         p.setFont(plain);
-        p.drawText(QRect(nameWidth + 8, 4, qty, 24), Qt::AlignLeft | Qt::AlignVCenter, m_qty);
+        p.drawText(QRect(nameWidth + 8, 4, qty, 24), Qt::AlignLeft | Qt::AlignVCenter, quantity);
         if (m_revenue <= 0 || m_highest <= 0)
             return;
         p.setPen(Qt::NoPen);
@@ -100,7 +101,7 @@ ReportsScreen::ReportsScreen(AppContext &context, QWidget *parent) : Screen(pare
     presets->addWidget(m_export);
 
     auto *figures = new QHBoxLayout;
-    figures->setSpacing(18);
+    figures->setSpacing(14);
     figures->setContentsMargins(4, 0, 4, 0);
     const char *values[] = {"report.revenue", "report.profit", "report.sales", "report.average"};
     for (size_t i = 0; i < m_figures.size(); ++i) {
@@ -113,7 +114,7 @@ ReportsScreen::ReportsScreen(AppContext &context, QWidget *parent) : Screen(pare
         column->addWidget(figure.name);
         column->addWidget(figure.value);
         column->addWidget(figure.note);
-        figures->addLayout(column, i == 0 ? 9 : i == 2 ? 5 : 6);
+        figures->addLayout(column, i == 0 ? 9 : i == 2 ? 4 : 7);
     }
 
     auto *left = new QVBoxLayout;
@@ -199,7 +200,7 @@ QWidget *ReportsScreen::buildMethods()
 QWidget *ReportsScreen::buildTop()
 {
     auto *sheet = makePanel("sheet", this);
-    sheet->setFixedWidth(440);
+    sheet->setFixedWidth(400);
     m_topTitle = makeLabel({}, "title");
     m_topNote = makeLabel({}, "soft");
     m_top = makeScroll();

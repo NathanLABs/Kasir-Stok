@@ -22,7 +22,10 @@ enum class RowProblem {
     BarcodeDamaged,
     BarcodeTwice,
     BarcodeTaken,
-    UnitDiffers
+    UnitDiffers,
+    PackDiffers,
+    PackUnknown,
+    FormulaFailed
 };
 
 QString rowProblemText(RowProblem problem, const QStringList &args);

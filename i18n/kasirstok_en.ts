@@ -763,6 +763,18 @@
             <translation>Name</translation>
         </message>
         <message>
+            <source>Kategori</source>
+            <translation>Category</translation>
+        </message>
+        <message>
+            <source>Cara jual</source>
+            <translation>Sold by</translation>
+        </message>
+        <message>
+            <source>Satuan</source>
+            <translation>Unit</translation>
+        </message>
+        <message>
             <source>Harga modal</source>
             <translation>Cost</translation>
         </message>
@@ -775,12 +787,28 @@
             <translation>Opening stock</translation>
         </message>
         <message>
+            <source>Barcode</source>
+            <translation>Barcode</translation>
+        </message>
+        <message>
             <source>Ingatkan sisa</source>
             <translation>Remind at</translation>
         </message>
         <message>
+            <source>Kemasan</source>
+            <translation>Pack</translation>
+        </message>
+        <message>
+            <source>Isi kemasan</source>
+            <translation>Pack size</translation>
+        </message>
+        <message>
             <source>Harga kemasan</source>
             <translation>Pack price</translation>
+        </message>
+        <message>
+            <source>Barcode kemasan</source>
+            <translation>Pack barcode</translation>
         </message>
         <message>
             <source>Namanya belum diisi.</source>
@@ -849,6 +877,18 @@
         <message>
             <source>Barcodenya sudah dipakai %1.</source>
             <translation>The barcode is already used by %1.</translation>
+        </message>
+        <message>
+            <source>Isi %1 di aplikasi %2. Samakan dulu supaya harganya benar.</source>
+            <translation>In the app, one %1 holds %2. Make them match first so the price is right.</translation>
+        </message>
+        <message>
+            <source>Kemasan %1 belum ada di aplikasi. Tambah dulu di barangnya.</source>
+            <translation>The app has no %1 pack for this item yet. Add it to the item first.</translation>
+        </message>
+        <message>
+            <source>%1 berisi %2. Betulkan rumusnya di Excel.</source>
+            <translation>%1 contains %2. Fix the formula in Excel.</translation>
         </message>
         <message>
             <source>Lainnya</source>

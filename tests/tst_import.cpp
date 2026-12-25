@@ -101,7 +101,7 @@ private slots:
         QTest::addColumn<qint64>("price");
         for (const auto &text : {u"3.500"_s, u"3,500"_s, u"3500"_s, u"Rp 3.500"_s, u" 3500 "_s})
             QTest::newRow(qPrintable(text)) << text << qint64(3500);
-        for (const auto &text : {u"3.500,00"_s, u"3,5"_s, u"abc"_s, u"-3500"_s, u"#N/A"_s})
+        for (const auto &text : {u"3.500,00"_s, u"3,5"_s, u"abc"_s, u"-3500"_s})
             QTest::newRow(qPrintable(text)) << text << qint64(0);
     }
 
@@ -308,6 +308,90 @@ private slots:
         const auto row = shop.one({u"Nama"_s, u"Harga jual"_s, u"Cara jual"_s, u"Satuan"_s}, {{u"Beras ramos"_s}, {u"15"_s}, {u"Timbangan"_s}, {u"gram"_s}});
         QCOMPARE(row.problem, RowProblem::UnitDiffers);
         QCOMPARE(row.args, QStringList{u"kg"_s});
+    }
+
+    void satuanKosong_bukanBeda()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Satuan"_s};
+        QVERIFY(shop.service.save(shop.plan(headers, {{{u"Kecap"_s}, {u"9000"_s}, {u"botol"_s}}}), ExistingItems::Skip, shop.owner()).ok());
+        const auto plan = shop.plan(headers, {{{u"Kecap"_s}, {u"9500"_s}, {}}, {{u"Beras ramos"_s}, {u"16000"_s}, {u" "_s}}});
+        QCOMPARE(plan.count(Status::Existing), 2);
+        QCOMPARE(shop.service.save(plan, ExistingItems::UpdatePrice, shop.owner()).value().updated, 2);
+        QCOMPARE(shop.catalog->search(u"Kecap"_s, {}).value(0).base().price, 9500);
+        QCOMPARE(shop.catalog->search(u"Kecap"_s, {}).value(0).base().name, u"botol"_s);
+        QCOMPARE(shop.catalog->item(shop.id("beras"))->base().price, 16'000);
+    }
+
+    // barang lama cuma ganti harga, jadi kolom stoknya gak usah dinilai
+    void stokBarangLama_diabaikan()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Stok awal"_s, u"Harga modal"_s, u"Ingatkan sisa"_s};
+        const auto plan = shop.plan(headers, {{{u"Mi goreng instan"_s}, {u"3600"_s}, {u"96"_s}, {}, {}},
+                                              {{u"Beras ramos"_s}, {u"16000"_s}, {u"12,5"_s}, {u"abc"_s}, {u"2,5"_s}},
+                                              {{u"Barang baru"_s}, {u"1000"_s}, {u"5"_s}, {}, {}},
+                                              {{u"Barang lain"_s}, {u"1000"_s}, {u"1,5"_s}, {u"800"_s}, {}}});
+        QCOMPARE(plan.rows[0].status, Status::Existing);
+        QCOMPARE(plan.rows[1].status, Status::Existing);
+        QCOMPARE(plan.rows[2].problem, RowProblem::CostMissing);
+        QCOMPARE(plan.rows[3].problem, RowProblem::QtyWrong);
+    }
+
+    void kemasanBeda_ditolak()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const auto size = shop.plan(kPack, {{{u"Mi goreng instan"_s}, {u"3600"_s}, {u"dus"_s}, {u"24"_s}, {u"72000"_s}, {}}}).rows.value(0);
+        QCOMPARE(size.problem, RowProblem::PackDiffers);
+        QCOMPARE(size.args, (QStringList{u"dus"_s, u"40 pcs"_s}));
+        const auto unknown = shop.plan(kPack, {{{u"Mi goreng instan"_s}, {u"3600"_s}, {u"bal"_s}, {u"20"_s}, {u"66000"_s}, {}}}).rows.value(0);
+        QCOMPARE(unknown.problem, RowProblem::PackUnknown);
+        QCOMPARE(unknown.args, QStringList{u"bal"_s});
+        QCOMPARE(shop.plan(kPack, {{{u"Mi goreng instan"_s}, {u"3600"_s}, {u"DUS"_s}, {u"40"_s}, {u"130000"_s}, {}}}).rows.value(0).status, Status::Existing);
+    }
+
+    void rumusGagal_ditandai()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const auto code = shop.one(kCode, {{u"Mi"_s}, {u"3500"_s}, {u"#N/A"_s}});
+        QCOMPARE(code.problem, RowProblem::FormulaFailed);
+        QCOMPARE(code.args, (QStringList{u"Barcode"_s, u"#N/A"_s}));
+        QCOMPARE(shop.one(kCode, {{u"#REF!"_s}, {u"3500"_s}, {}}).problem, RowProblem::FormulaFailed);
+        QCOMPARE(shop.one(kCode, {{u"Mi"_s}, {u"#DIV/0!"_s}, {}}).problem, RowProblem::FormulaFailed);
+        QCOMPARE(shop.one(kCode, {{u"Lem #1"_s}, {u"3500"_s}, {}}).status, Status::New);
+        QCOMPARE(shop.one(kCode, {{u"#HEMAT!"_s}, {u"3500"_s}, {}}).status, Status::New);
+        QCOMPARE(shop.one({u"Nama"_s, u"Harga jual"_s, u"Stok awal"_s}, {{u"Mi goreng instan"_s}, {u"3600"_s}, {u"#N/A"_s}}).status, Status::Existing);
+        QCOMPARE(shop.one({u"Nama"_s, u"Harga jual"_s, u"Catatan"_s}, {{u"Mi"_s}, {u"3500"_s}, {u"#N/A"_s}}).status, Status::New);
+
+        const auto sheet = sheetXml("<row r=\"1\"><c r=\"A1\" t=\"str\"><v>Nama</v></c><c r=\"B1\" t=\"str\"><v>Harga jual</v></c><c r=\"C1\" t=\"str\"><v>Barcode</v></c></row>"
+                                    "<row r=\"2\"><c r=\"A2\" t=\"str\"><v>Mi</v></c><c r=\"B2\"><v>3500</v></c><c r=\"C2\" t=\"e\"><f>VLOOKUP(1,A1,1)</f><v>#N/A</v></c></row>");
+        const auto rows = readSheet(workbook("<sheet r:id=\"rId1\"/>", {{u"xl/worksheets/sheet1.xml"_s, sheet}}), u"a.xlsx"_s);
+        QCOMPARE(shop.service.plan(rows.value()).value().rows.value(0).problem, RowProblem::FormulaFailed);
+    }
+
+    void modalLama_hilangKalauSatuannyaDiganti()
+    {
+        Importer shop;
+        const auto plan = shop.plan({u"Nama"_s, u"Harga jual"_s, u"Cara jual"_s, u"Harga modal"_s}, {{{u"Telur"_s}, {u"30000"_s}, {u"Timbangan"_s}, {u"28000"_s}}});
+        QVERIFY(shop.service.save(plan, ExistingItems::Skip, shop.owner()).ok());
+        auto item = shop.catalog->search(u"Telur"_s, {}).value(0);
+        QCOMPARE(item.averageCost, 28'000);
+        ItemDraft draft{item.id, item.name, item.categoryId, item.kind, item.lowQty, item.units};
+        draft.units.first().price = 31'000;
+        QVERIFY(shop.catalog->saveItem(draft, shop.owner()).ok());
+        QCOMPARE(shop.catalog->item(item.id)->averageCost, 28'000);
+
+        draft.units.first().name = u"gram"_s;
+        draft.units.first().price = 31;
+        QVERIFY(shop.catalog->saveItem(draft, shop.owner()).ok());
+        item = *shop.catalog->item(item.id);
+        QVERIFY(!item.hasCost);
+        QCOMPARE(item.averageCost, 0);
+        QCOMPARE(codeOf(shop.stock->correctTo(item.id, 1'000'000, CorrectionReason::Miscount, {}, {}, shop.owner())), ErrorCode::CostRequired);
     }
 
     void barcodeMilikBarangLain()

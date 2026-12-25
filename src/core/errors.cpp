@@ -120,6 +120,10 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "Struk belum tercetak. Cek kabel dan kertas printer, lalu cetak ulang."));
     case ErrorCode::InvalidImage:
         return translated(QT_TRANSLATE_NOOP("Errors", "Gambar tidak bisa dibaca. Pakai file PNG atau JPG."));
+    case ErrorCode::FileBusy:
+        return translated(QT_TRANSLATE_NOOP("Errors", "%1 sedang dibuka program lain. Tutup dulu, lalu coba lagi."));
+    case ErrorCode::FileNotSaved:
+        return translated(QT_TRANSLATE_NOOP("Errors", "%1 tidak bisa disimpan. Cek ruang disk dan foldernya."));
     case ErrorCode::Count:
         break;
     }

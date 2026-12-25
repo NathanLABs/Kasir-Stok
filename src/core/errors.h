@@ -61,6 +61,8 @@ enum class ErrorCode {
     PrinterMissing,
     PrintFailed,
     InvalidImage,
+    FileBusy,
+    FileNotSaved,
     Count
 };
 

@@ -44,7 +44,10 @@ private slots:
         QVERIFY(files.size() >= 10);
         static const QRegularExpression rx(u"\\b(float|double|qreal|toDouble|toFloat|qRound|REAL)\\b"_s);
         for (const auto &f : files) {
-            const auto m = rx.match(f.text);
+            auto text = f.text;
+            if (f.name == u"exportfile.cpp"_s)
+                text.remove(u"u\"float\"_s"_s); // nama jenis sel di ODS
+            const auto m = rx.match(text);
             QVERIFY2(!m.hasMatch(), qPrintable(f.name + u": "_s + m.captured()));
         }
     }

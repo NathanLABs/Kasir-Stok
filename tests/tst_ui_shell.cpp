@@ -102,10 +102,10 @@ private slots:
         MainWindow window(*shop.context);
         window.enter(shop.cashier());
         auto *rail = window.findChild<Rail *>();
-        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s}));
+        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s}));
         QCOMPARE(window.current(), Page::Cashier);
         window.enter(shop.owner());
-        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Barang"_s, u"Stok"_s, u"Pengaturan"_s}));
+        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s, u"Barang"_s, u"Stok"_s, u"Pengaturan"_s}));
         window.go(Page::Items);
         QCOMPARE(window.current(), Page::Items);
         window.enter(shop.cashier()); // kembali ke layar yang boleh dilihatnya
@@ -450,12 +450,12 @@ private slots:
         auto *rail = window.findChild<Rail *>();
         language.set(u"en"_s);
         QCoreApplication::processEvents();
-        QCOMPARE(rail->labels(), (QStringList{u"Sell"_s, u"History"_s}));
+        QCOMPARE(rail->labels(), (QStringList{u"Sell"_s, u"History"_s, u"Credit"_s}));
         QCOMPARE(uiDate(QDate(2026, 12, 23)), u"23 December 2026"_s);
         QCOMPARE(errorText({ErrorCode::NameRequired}), u"Enter a name."_s);
         language.set(u"id"_s);
         QCoreApplication::processEvents();
-        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s}));
+        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s}));
         QCOMPARE(uiDate(QDate(2026, 12, 23)), u"23 Desember 2026"_s);
     }
 

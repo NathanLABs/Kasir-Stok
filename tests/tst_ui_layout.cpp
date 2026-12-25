@@ -151,6 +151,12 @@ QSet<QString> shopWords(const UiShop &shop)
         for (const auto &unit : item.units)
             words << unit.name;
     }
+    // Yang ditulis pengguna sendiri tidak diterjemahkan.
+    for (const auto &customer : shop.context->customers().list()) {
+        words << customer.name;
+        for (const auto &entry : shop.context->customers().entries(customer.id))
+            words << entry.note;
+    }
     return words;
 }
 

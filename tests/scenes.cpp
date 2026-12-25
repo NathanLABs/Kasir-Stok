@@ -433,6 +433,29 @@ void credit()
     press("done.new");
     window.go(Page::History);
     save(window, u"kasbon-riwayat"_s);
+
+    // Layar Kasbon.
+    window.go(Page::Debts);
+    save(window, u"kasbon-layar"_s);
+    shootDialog(window, u"kasbon-cicilan"_s, [&] { press("debts.pay"); }, [](Dialog *d) {
+        find<MoneyEdit>(d, u"installment.amount"_s)->setValue(900'000);
+        find<Button>(d, u"installment.save"_s)->click();
+    });
+    shootDialog(window, u"kasbon-koreksi"_s, [&] { press("debts.correct"); }, [](Dialog *d) {
+        find<MoneyEdit>(d, u"correct.amount"_s)->setValue(100'000);
+        find<Button>(d, u"correct.save"_s)->click();
+    });
+    const auto haji = customers.list(u"syamsuddin"_s).first();
+    (void)customers.correctDebt(haji.id, 123'456'789, u"Kasbon lama dari buku catatan yang dipindahkan waktu tokonya mulai memakai aplikasi"_s,
+                                {shop.cashier().id, shop.owner().id});
+    (void)customers.payInstallment(haji.id, 23'456'789, PayMethod::Transfer, {shop.cashier().id});
+    find<QLineEdit>(&window, u"debts.search"_s)->setText(u"syams"_s);
+    save(window, u"kasbon-layar-panjang"_s);
+    find<QLineEdit>(&window, u"debts.search"_s)->setText(u"entah siapa"_s);
+    save(window, u"kasbon-layar-tidakada"_s);
+    window.enter(shop.owner());
+    window.go(Page::Debts);
+    save(window, u"kasbon-layar-pemilik"_s);
 }
 
 // Hari yang sama dengan mockup: transaksi 0037 sampai 0047, dan 0044 dibatalkan.

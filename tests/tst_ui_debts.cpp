@@ -308,6 +308,208 @@ private slots:
         QCOMPARE(table->textAt(0, 5), u"Batal"_s);
         QCOMPARE(till.debt(), 0);
     }
+
+    void layar_daftarDanRincian()
+    {
+        DebtTill till(true);
+        const auto day = till.shop.sampleDay(SampleDay::WithoutReturn);
+        QCOMPARE(day.ani, till.ani); // Bu Ani yang sama
+        till.window.go(Page::Debts);
+        auto *table = till.get<DataTable>("debts.table");
+        QCOMPARE(table->rowCount(), 3);
+        QCOMPARE(table->textAt(0, 0), u"Bu Ani"_s); // yang masih punya kasbon dulu
+        QCOMPARE(table->textAt(0, 1), u"35.000"_s);
+        QCOMPARE(table->textAt(0, 2), u"hari ini"_s);
+        QCOMPARE(table->textAt(1, 0), u"Mbak Rini"_s);
+        QCOMPARE(table->textAt(1, 1), u"Lunas"_s);
+        QCOMPARE(till.get<QLabel>("debts.balance")->text(), u"Rp35.000"_s);
+        QVERIFY(says(&till.window, u"0812-1111"_s));
+        QVERIFY(says(&till.window, u"1 pelanggan punya kasbon, jumlahnya Rp35.000"_s));
+        const auto entries = visibleTexts(till.get<QWidget>("debts.entries"));
+        QCOMPARE(entries.value(0), u"Cicilan tunai"_s);
+        QCOMPARE(entries.value(1), u"\u2212"_s + u"25.000"_s);
+        QCOMPARE(entries.value(2), u"23 Des 16.00, Rina"_s);
+        QCOMPARE(entries.value(3), u"Belanja 0006"_s);
+        QCOMPARE(entries.value(4), u"+60.000"_s);
+    }
+
+    void terimaCicilan()
+    {
+        DebtTill till;
+        till.shop.sampleDay(SampleDay::WithoutReturn);
+        till.window.go(Page::Debts);
+        whenDialog([&](Dialog *dialog) {
+            QVERIFY(says(dialog, u"Sisa kasbonnya Rp35.000."_s));
+            auto *amount = find<MoneyEdit>(dialog, u"installment.amount"_s);
+            QCOMPARE(dialog->focusWidget(), amount);
+            QTest::keyClick(amount, Qt::Key_Return);
+            QCOMPARE(dialog->error(), u"Jumlah uangnya belum diisi."_s);
+            typeInto(amount, u"35001"_s);
+            QTest::keyClick(amount, Qt::Key_Return);
+            QCOMPARE(dialog->error(), u"Sisa kasbonnya tinggal 35.000."_s);
+            QVERIFY(dialog->isVisible());
+            typeInto(amount, u"10000"_s);
+            QTest::keyClick(amount, Qt::Key_Return);
+        });
+        clickOn(till.get<Button>("debts.pay"));
+        QCOMPARE(till.debt(), 25'000);
+        QCOMPARE(toastText(&till.window), u"Cicilan Rp10.000 dari Bu Ani tersimpan. Sisanya Rp25.000."_s);
+        QCOMPARE(till.get<QLabel>("debts.balance")->text(), u"Rp25.000"_s);
+        QCOMPARE(till.shop.context->shifts().current()->expected, 505'000); // 495.000 ditambah cicilannya
+
+        // Lunas lewat transfer: tidak masuk laci.
+        whenDialog([](Dialog *dialog) {
+            clickOn(find<Button>(dialog, u"installment.all"_s));
+            QCOMPARE(find<MoneyEdit>(dialog, u"installment.amount"_s)->value(), 25'000);
+            find<Segmented>(dialog, u"installment.method"_s)->button(2)->click();
+            clickOn(find<Button>(dialog, u"installment.save"_s));
+        });
+        clickOn(till.get<Button>("debts.pay"));
+        QCOMPARE(till.debt(), 0);
+        QCOMPARE(toastText(&till.window), u"Cicilan Rp25.000 dari Bu Ani tersimpan. Kasbonnya lunas."_s);
+        QCOMPARE(till.get<QLabel>("debts.balance")->text(), u"Lunas"_s);
+        QVERIFY(!till.get<Button>("debts.pay")->isEnabled());
+        QCOMPARE(till.shop.context->shifts().current()->expected, 505'000);
+        QCOMPARE(till.get<DataTable>("debts.table")->selected(), std::optional(till.ani)); // tetap terpilih walau urutannya berubah
+    }
+
+    void cicilan_enterDuaKali_satuCatatan()
+    {
+        DebtTill till;
+        till.shop.sampleDay(SampleDay::WithoutReturn);
+        till.window.go(Page::Debts);
+        whenDialog([](Dialog *dialog) {
+            auto *amount = find<MoneyEdit>(dialog, u"installment.amount"_s);
+            typeInto(amount, u"5000"_s);
+            QTest::keyClick(amount, Qt::Key_Return);
+            QTest::keyClick(amount, Qt::Key_Return);
+        });
+        clickOn(till.get<Button>("debts.pay"));
+        QCOMPARE(till.debt(), 30'000);
+    }
+
+    void koreksi_olehKasir()
+    {
+        DebtTill till;
+        till.window.go(Page::Debts);
+        QCOMPARE(till.get<QLabel>("debts.balance")->text(), u"Lunas"_s);
+        whenDialog([](Dialog *dialog) {
+            QVERIFY(says(dialog, u"Sekarang tercatat Rp0."_s));
+            auto *amount = find<MoneyEdit>(dialog, u"correct.amount"_s);
+            auto *note = find<QLineEdit>(dialog, u"correct.note"_s);
+            auto *pin = find<PinEdit>(dialog, u"correct.pin"_s);
+            auto *save = find<Button>(dialog, u"correct.save"_s);
+            clickOn(save);
+            QCOMPARE(dialog->error(), u"Jumlah uangnya belum diisi."_s);
+            typeInto(amount, u"150000"_s);
+            QVERIFY(says(dialog, u"Kasbonnya bertambah Rp150.000. Ini tidak dihitung sebagai omzet."_s));
+            clickOn(save);
+            QCOMPARE(dialog->error(), u"Tulis alasannya."_s);
+            typeInto(note, u"Kasbon lama dari buku"_s);
+            typeInto(pin, u"0000"_s);
+            clickOn(save);
+            QVERIFY(dialog->error().startsWith(u"PIN salah."_s));
+            QCOMPARE(note->text(), u"Kasbon lama dari buku"_s);
+            typeInto(pin, u"1234"_s);
+            clickOn(save);
+        });
+        clickOn(till.get<Button>("debts.correct"));
+        QCOMPARE(till.debt(), 150'000);
+        const auto entry = till.shop.context->customers().entries(till.ani).first();
+        QCOMPARE(entry.userName, u"Rina"_s);
+        QCOMPARE(entry.approvedByName, u"Bu Siti"_s);
+        const auto shown = visibleTexts(till.get<QWidget>("debts.entries"));
+        QCOMPARE(shown.value(0), u"Koreksi"_s);
+        QVERIFY(shown.value(2).contains(u"Rina, izin Bu Siti"_s));
+        QCOMPARE(shown.value(3), u"Kasbon lama dari buku"_s);
+    }
+
+    void koreksi_olehPemilik()
+    {
+        DebtTill till(true);
+        QVERIFY(till.shop.context->customers().correctDebt(till.ani, 60'000, u"x"_s, {till.shop.owner().id}).ok());
+        till.window.go(Page::Debts);
+        whenDialog([](Dialog *dialog) {
+            QVERIFY(!dialog->findChild<PinEdit *>());
+            typeInto(find<MoneyEdit>(dialog, u"correct.amount"_s), u"60000"_s);
+            typeInto(find<QLineEdit>(dialog, u"correct.note"_s), u"Diikhlaskan"_s);
+            clickOn(find<Button>(dialog, u"correct.save"_s));
+            QCOMPARE(dialog->error(), u"Jumlahnya sama dengan catatan. Tidak ada yang diubah."_s);
+            typeInto(find<MoneyEdit>(dialog, u"correct.amount"_s), u"0"_s);
+            QVERIFY(says(dialog, u"Selisihnya dianggap tidak ditagih lagi. Kalau pelanggannya membayar, pakai Terima cicilan."_s));
+            clickOn(find<Button>(dialog, u"correct.save"_s));
+        });
+        clickOn(till.get<Button>("debts.correct"));
+        QCOMPARE(till.debt(), 0);
+    }
+
+    void ubahDanTambahPelanggan()
+    {
+        DebtTill till;
+        till.window.go(Page::Debts);
+        whenDialog([](Dialog *form) {
+            typeInto(find<QLineEdit>(form, u"customer.name"_s), u"pak budi"_s);
+            clickOn(find<Button>(form, u"customer.save"_s));
+            QCOMPARE(form->error(), u"Nama Pak Budi sudah dipakai."_s);
+            typeInto(find<QLineEdit>(form, u"customer.name"_s), u"Bu Ani Melati"_s);
+            clickOn(find<Button>(form, u"customer.save"_s));
+        });
+        clickOn(till.get<Button>("debts.edit"));
+        QVERIFY(says(&till.window, u"Bu Ani Melati"_s));
+        whenDialog([](Dialog *form) {
+            typeInto(find<QLineEdit>(form, u"customer.name"_s), u"Zaki"_s);
+            clickOn(find<Button>(form, u"customer.save"_s));
+        });
+        clickOn(till.get<Button>("debts.new"));
+        auto *table = till.get<DataTable>("debts.table");
+        QCOMPARE(table->rowCount(), 4);
+        QCOMPARE(table->textAt(3, 0), u"Zaki"_s);
+        QCOMPARE(table->selected(), std::optional(table->idAt(3))); // yang baru langsung terbuka
+    }
+
+    void cariPelanggan()
+    {
+        DebtTill till;
+        till.window.go(Page::Debts);
+        auto *search = till.get<QLineEdit>("debts.search");
+        auto *table = till.get<DataTable>("debts.table");
+        QCOMPARE(QApplication::focusWidget(), search);
+        QTest::keyClick(search, Qt::Key_Down);
+        QCOMPARE(table->selected(), std::optional(table->idAt(1)));
+        typeInto(search, u"0812"_s);
+        QCOMPARE(table->rowCount(), 1);
+        QVERIFY(says(&till.window, u"Bu Ani"_s));
+        typeInto(search, u"tidak ada"_s);
+        QVERIFY(says(&till.window, u"Pelanggan tidak ditemukan"_s));
+        QVERIFY(!till.get<Button>("debts.pay")->isVisible());
+        till.window.go(Page::Cashier);
+        till.window.go(Page::Debts);
+        QVERIFY(search->text().isEmpty());
+        QCOMPARE(table->rowCount(), 3);
+    }
+
+    void belumAdaPelanggan()
+    {
+        Till till;
+        till.window.go(Page::Debts);
+        QVERIFY(says(&till.window, u"Belum ada pelanggan"_s));
+        QVERIFY(!till.get<Button>("debts.pay")->isVisible());
+    }
+
+    void menuMenurutPeran()
+    {
+        Till till;
+        QCOMPARE(till.window.findChild<Rail *>()->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s}));
+        till.window.go(Page::Debts);
+        QCOMPARE(till.window.current(), Page::Debts);
+        till.scan(till.barcode("mi"));
+        QCOMPARE(toastText(&till.window), u"Scan barang hanya di layar Kasir, Barang, dan Stok."_s);
+        till.window.go(Page::Items);
+        QCOMPARE(till.window.current(), Page::Debts);
+        till.window.enter(till.shop.owner());
+        QCOMPARE(till.window.findChild<Rail *>()->labels(),
+                 (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s, u"Barang"_s, u"Stok"_s, u"Pengaturan"_s}));
+    }
 };
 
 KS_UI_TEST_MAIN(TstUiDebts)

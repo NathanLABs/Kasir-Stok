@@ -484,7 +484,8 @@ SampleDay playSampleDay(const DayServices &on, SampleDay::Part part)
     const Actor allowed{on.cashier.userId, on.owner.userId};
     SampleDay day;
     when(7, 2);
-    must(on.shifts.open(200'000, on.cashier), "modal awal");
+    if (!on.shifts.current())
+        must(on.shifts.open(200'000, on.cashier), "modal awal");
     when(8, 5);
     sell({{"mi", 5000}, {"telur", 500}, {"beras", 2000}, {"minyak", 1000}, {"gula", 1000}, {"kopi", 1000}, {"teh", 2000}},
          {PayMethod::Cash, 150'000}, 2000);
@@ -504,7 +505,8 @@ SampleDay playSampleDay(const DayServices &on, SampleDay::Part part)
     when(14, 30);
     day.dus = sell({{"mi/dus", 1000}}, {PayMethod::Cash, 130'000});
     when(15, 10);
-    day.ani = must(on.customers.save({0, QStringLiteral("Bu Ani")}, on.cashier), "pelanggan");
+    const auto known = on.customers.list(QStringLiteral("Bu Ani"));
+    day.ani = known.isEmpty() ? must(on.customers.save({0, QStringLiteral("Bu Ani")}, on.cashier), "pelanggan") : known.first().id;
     day.credit = sell({{"beras", 5000}, {"minyak", 1000}}, {PayMethod::Debt, 37'000, day.ani});
     when(16, 0);
     must(on.customers.payInstallment(day.ani, 25'000, PayMethod::Cash, on.cashier), "cicilan");

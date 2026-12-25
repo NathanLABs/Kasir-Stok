@@ -10,6 +10,7 @@
 #include "app/screens/history.h"
 #include "app/screens/items.h"
 #include "app/screens/login.h"
+#include "app/screens/reports.h"
 #include "app/screens/settingsscreen.h"
 #include "app/screens/setup.h"
 #include "app/screens/shiftscreen.h"
@@ -51,7 +52,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
     layout->setSpacing(0);
     layout->addWidget(m_rail);
     layout->addWidget(m_stack, 1);
-    for (const auto page : {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Settings, Page::Shift}) {
+    for (const auto page : {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Reports, Page::Settings, Page::Shift}) {
         Screen *screen = nullptr;
         if (page == Page::Cashier) {
             auto *cashier = new CashierScreen(m_context, m_stack);
@@ -77,6 +78,8 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             screen = new ItemsScreen(m_context, m_stack);
         } else if (page == Page::Stock) {
             screen = new StockScreen(m_context, m_stack);
+        } else if (page == Page::Reports) {
+            screen = new ReportsScreen(m_context, m_stack);
         } else if (page == Page::Shift) {
             screen = new ShiftScreen(m_context, m_stack);
         } else {
@@ -121,7 +124,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
 QList<Page> MainWindow::allowedPages() const
 {
     if (m_context.isOwner())
-        return {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Settings, Page::Shift};
+        return {Page::Cashier, Page::History, Page::Debts, Page::Items, Page::Stock, Page::Reports, Page::Settings, Page::Shift};
     return {Page::Cashier, Page::History, Page::Debts, Page::Shift};
 }
 

@@ -51,6 +51,7 @@ add_library(ksapp STATIC
   screens/login.h screens/login.cpp
   screens/paymentpanel.h screens/paymentpanel.cpp
   screens/rack.h screens/rack.cpp
+  screens/reports.h screens/reports.cpp
   screens/settingsscreen.h screens/settingsscreen.cpp
   screens/setup.h screens/setup.cpp
   screens/shiftscreen.h screens/shiftscreen.cpp

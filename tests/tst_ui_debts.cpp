@@ -503,7 +503,7 @@ private slots:
         QCOMPARE(till.window.current(), Page::Debts);
         till.window.enter(till.shop.owner());
         QCOMPARE(till.window.findChild<Rail *>()->labels(),
-                 (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s, u"Barang"_s, u"Stok"_s, u"Pengaturan"_s, u"Tutup kasir"_s}));
+                 (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s, u"Barang"_s, u"Stok"_s, u"Laporan"_s, u"Pengaturan"_s, u"Tutup kasir"_s}));
     }
 };
 

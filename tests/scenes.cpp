@@ -1,5 +1,6 @@
 #include "scenes.h"
 
+#include "app/charts/barchart.h"
 #include "app/dialogs/restorebackup.h"
 #include "app/dialogs/shortcuts.h"
 #include "app/mainwindow.h"
@@ -509,6 +510,47 @@ void returnsScene()
     save(window, u"retur-sesudah-kasbon"_s);
 }
 
+void reports()
+{
+    UiShop shop;
+    g_shop = &shop;
+    auto &context = *shop.context;
+    MainWindow window(context);
+    window.enter(shop.owner());
+    present(window, g_options.size);
+    window.go(Page::Reports);
+    save(window, u"laporan-kosong"_s);
+    const auto item = shop.item("beras");
+    const auto today = shop.clock->t;
+    const Milli kilos[] = {61'000, 68'000, 83'000, 97'000, 58'000, 63'000};
+    (void)context.stock().receive(item.id, item.base().id, 900'000, 12'000'000, context.actor());
+    for (int i = 0; i < 6; ++i) {
+        shop.clock->t = today.addDays(i - 6);
+        Cart cart = Cart::fresh();
+        cart.lines << CartLine{item.id, item.base().id, kilos[i]};
+        const auto total = context.sales().price(cart).total;
+        (void)context.sales().finalize(cart, {i % 3 == 0 ? PayMethod::Qris : PayMethod::Cash, total}, {total, true}, {shop.cashier().id});
+    }
+    shop.clock->t = today;
+    shop.sampleDay();
+    const auto coffee = addLongItem(shop, {{0, u"dus isi 40 bungkus"_s, 1000, true, 128'000, {}}}, SellKind::Count);
+    Cart cart = Cart::fresh();
+    cart.lines << CartLine{coffee, context.catalog().item(coffee)->base().id, 2000};
+    (void)context.sales().finalize(cart, {PayMethod::Transfer, 256'000}, {256'000}, {shop.cashier().id});
+    window.go(Page::Reports);
+    save(window, u"laporan"_s);
+    auto *chart = find<BarChart>(&window, u"report.chart"_s);
+    for (int i = 0; i < 3; ++i)
+        QTest::keyClick(chart, Qt::Key_Left);
+    save(window, u"laporan-sorot"_s);
+    find<Button>(&window, u"report.month30"_s)->click();
+    save(window, u"laporan-30hari"_s);
+    find<Segmented>(&window, u"report.view"_s)->button(1)->click();
+    save(window, u"laporan-tabel"_s);
+    shootDialog(window, u"laporan-tanggal"_s, [&] { find<Button>(&window, u"report.pick"_s)->click(); });
+    find<Segmented>(&window, u"report.view"_s)->button(0)->click();
+}
+
 void register_()
 {
     UiShop shop(UiShop::Fill::Items, false);
@@ -809,7 +851,7 @@ void startup()
 
 QList<std::pair<QString, std::function<void()>>> scenes()
 {
-    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"laporan"_s, reports}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
 }
 
 QStringList sceneNames()

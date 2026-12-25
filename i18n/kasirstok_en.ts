@@ -227,6 +227,14 @@
             <source>Tampilkan</source>
             <translation>Show</translation>
         </message>
+        <message>
+            <source>Dari</source>
+            <translation>From</translation>
+        </message>
+        <message>
+            <source>Sampai</source>
+            <translation>To</translation>
+        </message>
     </context>
     <context>
         <name>DiscountDialog</name>
@@ -2434,6 +2442,10 @@
     <context>
         <name>ks::LanguageManager</name>
         <message>
+            <source>%1 sampai %2</source>
+            <translation>%1 to %2</translation>
+        </message>
+        <message>
             <source>hari ini</source>
             <translation>today</translation>
         </message>
@@ -3022,6 +3034,131 @@
         <message>
             <source>Selesai</source>
             <translation>Done</translation>
+        </message>
+    </context>
+    <context>
+        <name>ks::ReportsScreen</name>
+        <message>
+            <source>Hari ini</source>
+            <translation>Today</translation>
+        </message>
+        <message>
+            <source>7 hari</source>
+            <translation>7 days</translation>
+        </message>
+        <message>
+            <source>30 hari</source>
+            <translation>30 days</translation>
+        </message>
+        <message>
+            <source>Bulan ini</source>
+            <translation>This month</translation>
+        </message>
+        <message>
+            <source>Pilih tanggal</source>
+            <translation>Pick a date</translation>
+        </message>
+        <message>
+            <source>Omzet</source>
+            <translation>Revenue</translation>
+        </message>
+        <message>
+            <source>Laba kotor</source>
+            <translation>Gross profit</translation>
+        </message>
+        <message>
+            <source>Transaksi</source>
+            <translation>Sales</translation>
+        </message>
+        <message>
+            <source>Rata-rata belanja</source>
+            <translation>Average sale</translation>
+        </message>
+        <message>
+            <source>Cara menampilkan omzet</source>
+            <translation>How to show revenue</translation>
+        </message>
+        <message>
+            <source>Grafik</source>
+            <translation>Chart</translation>
+        </message>
+        <message>
+            <source>Tabel</source>
+            <translation>Table</translation>
+        </message>
+        <message>
+            <source>Tanggal</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Belum ada penjualan di tanggal ini</source>
+            <translation>No sales on these dates</translation>
+        </message>
+        <message>
+            <source>Pilih tanggal lain, atau mulai jualan dari menu Kasir.</source>
+            <translation>Choose other dates, or start selling from the Sell menu.</translation>
+        </message>
+        <message>
+            <source>Cara bayar</source>
+            <translation>Payment</translation>
+        </message>
+        <message>
+            <source>Barang terlaris</source>
+            <translation>Best sellers</translation>
+        </message>
+        <message>
+            <source>menurut omzet</source>
+            <translation>by revenue</translation>
+        </message>
+        <message>
+            <source>%1% dari omzet</source>
+            <translation>%1% of revenue</translation>
+        </message>
+        <message numerus="yes">
+            <source>tanpa %n yang batal</source>
+            <translation>
+                <numerusform>%n voided, not counted</numerusform>
+                <numerusform>%n voided, not counted</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>tidak ada yang batal</source>
+            <translation>none voided</translation>
+        </message>
+        <message>
+            <source>per transaksi</source>
+            <translation>per sale</translation>
+        </message>
+        <message>
+            <source>Omzet per bulan</source>
+            <translation>Revenue per month</translation>
+        </message>
+        <message>
+            <source>Omzet per hari</source>
+            <translation>Revenue per day</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n transaksi</source>
+            <translation>
+                <numerusform>%n sale</numerusform>
+                <numerusform>%n sales</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>%1, laba kotor %2</source>
+            <translation>%1, gross profit %2</translation>
+        </message>
+        <message>
+            <source>Jumlah</source>
+            <translation>Amount</translation>
+        </message>
+        <message>
+            <source>dibayar belakangan</source>
+            <translation>paid later</translation>
+        </message>
+        <message>
+            <source>Belum ada barang yang terjual.</source>
+            <translation>Nothing sold yet.</translation>
         </message>
     </context>
     <context>

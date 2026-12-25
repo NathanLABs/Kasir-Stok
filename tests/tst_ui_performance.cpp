@@ -1,6 +1,7 @@
 #include "app/ui/table.h"
 #include "till.h"
 
+#include <QCalendarWidget>
 #include <QElapsedTimer>
 
 using namespace ks;
@@ -78,9 +79,21 @@ private slots:
         QCOMPARE(find<DataTable>(&window, u"items.table"_s)->rowCount(), 10'000);
         const auto history = slowestMs(3, [&](int) { window.go(Page::History); });
         const auto stock = slowestMs(3, [&](int) { window.go(Page::Stock); });
+        const auto reports = slowestMs(3, [&](int) { window.go(Page::Reports); });
+        const auto month = slowestMs(3, [&](int) { find<Button>(&window, u"report.month30"_s)->click(); });
+        const auto year = slowestMs(1, [&](int) {
+            whenDialog([](Dialog *dialog) {
+                find<QCalendarWidget>(dialog, u"date.from"_s)->setSelectedDate({2026, 1, 1});
+                find<Button>(dialog, u"date.show"_s)->click();
+            });
+            find<Button>(&window, u"report.pick"_s)->click();
+        });
+        const auto shift = slowestMs(3, [&](int) { window.go(Page::Shift); });
+        const auto debts = slowestMs(3, [&](int) { window.go(Page::Debts); });
         const auto back = slowestMs(3, [&](int) { window.go(Page::Cashier); });
         qInfo() << "ms paling lama: buka" << open << "scan" << scan << "satu huruf" << letter << "bayar" << pay << "layar Barang" << items << "Riwayat"
-                << history << "Stok" << stock << "Kasir" << back;
+                << history << "Stok" << stock << "Laporan" << reports << "30 hari" << month << "setahun" << year << "Tutup kasir" << shift << "Kasbon" << debts << "Kasir"
+                << back;
         QVERIFY(open < 1500);
         QVERIFY(scan < 100);
         QVERIFY(letter < 150);
@@ -88,6 +101,11 @@ private slots:
         QVERIFY(items < 1000);
         QVERIFY(history < 500);
         QVERIFY(stock < 500);
+        QVERIFY(reports < 500);
+        QVERIFY(month < 500);
+        QVERIFY(year < 2000);
+        QVERIFY(shift < 500);
+        QVERIFY(debts < 500);
         QVERIFY(back < 500);
     }
 };

@@ -104,7 +104,7 @@ private slots:
         QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s, u"Tutup kasir"_s}));
         QCOMPARE(window.current(), Page::Cashier);
         window.enter(shop.owner());
-        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s, u"Barang"_s, u"Stok"_s, u"Pengaturan"_s, u"Tutup kasir"_s}));
+        QCOMPARE(rail->labels(), (QStringList{u"Kasir"_s, u"Riwayat"_s, u"Kasbon"_s, u"Barang"_s, u"Stok"_s, u"Laporan"_s, u"Pengaturan"_s, u"Tutup kasir"_s}));
         window.go(Page::Items);
         QCOMPARE(window.current(), Page::Items);
         window.enter(shop.cashier());

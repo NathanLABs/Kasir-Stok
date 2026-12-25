@@ -51,6 +51,22 @@ struct DebtItem
 // Dihitung ulang dari buku kasbonnya, paling lama dulu. Cicilan dan koreksi turun melunasi yang paling lama dulu.
 QList<DebtItem> debtItems(const Database &db, qint64 customerId);
 
+// Pembagian uang untuk barang kasbon yang kembali. Jumlah keempatnya sama dengan nilai barangnya.
+struct DebtSplit
+{
+    Rupiah debt = 0;         // sisa kasbonnya berkurang
+    Rupiah forgiven = 0;     // dulu diikhlaskan, jadi tidak ada uang yang kembali
+    Rupiah installments = 0; // cicilan yang dikembalikan tunai
+    Rupiah down = 0;         // uang muka yang dikembalikan tunai
+};
+
+// Barang seharga amount dari satu belanja kasbon kembali. Kasbonnya dipotong dulu; yang keluar sebagai uang tunai hanya
+// yang benar-benar pernah dibayar untuk belanja itu.
+DebtSplit splitDebt(const Database &db, qint64 customerId, qint64 saleId, Rupiah amount);
+// Catat pembagian itu di buku kasbon. kind: Void atau Return. Harus dipanggil di dalam Transaction.
+Result<void> applyDebtSplit(Database &db, const Clock &clock, const DebtSplit &split, qint64 customerId, qint64 saleId,
+                            std::optional<qint64> returnId, DebtKind kind, const Actor &actor);
+
 struct DebtEntry
 {
     qint64 id = 0;

@@ -61,7 +61,8 @@ struct PricedCart
 struct PaymentInput
 {
     PayMethod method = PayMethod::Cash;
-    Rupiah tendered = 0; // hanya untuk tunai
+    Rupiah tendered = 0;                      // tunai: uang yang diterima; kasbon: uang tunai yang dibayar dulu
+    std::optional<qint64> customerId = {};    // wajib untuk kasbon
 };
 
 struct SaleOptions
@@ -77,6 +78,19 @@ struct SaleResult
     QString day;
     Rupiah total = 0;
     Rupiah change = 0;
+    Rupiah debt = 0; // yang masuk kasbon
+};
+
+// Uang untuk barang yang kembali, karena pembatalan atau retur.
+struct Refund
+{
+    Rupiah debt = 0;     // sisa kasbon pelanggannya berkurang sebanyak ini
+    Rupiah forgiven = 0; // kasbon yang dulu diikhlaskan, jadi tidak dikembalikan
+    Rupiah cash = 0;     // keluar dari laci
+    Rupiah transfer = 0;
+
+    Rupiah total() const { return debt + forgiven + cash + transfer; }
+    bool operator==(const Refund &) const = default;
 };
 
 // Salah barang, Pembeli tidak jadi, Salah cara bayar, Alasan lain
@@ -88,9 +102,10 @@ struct SaleRow
     int number = 0;
     QDateTime at;
     QString items; // nama barang dipisah koma
-    PayMethod method = PayMethod::Cash;
+    PayMethod method = PayMethod::Cash; // Debt kalau ada bagian yang dikasbon
     Rupiah total = 0;
     bool voided = false;
+    QString customer; // hanya untuk kasbon
 };
 
 struct ReceiptLine
@@ -116,8 +131,10 @@ struct Receipt
     Rupiah discount = 0;
     Rupiah total = 0;
     PayMethod method = PayMethod::Cash;
-    Rupiah tendered = 0;
+    Rupiah tendered = 0; // untuk kasbon: yang dibayar dulu
     Rupiah change = 0;
+    Rupiah debt = 0;
+    QString customer; // hanya untuk kasbon
     bool copy = false; // cetak ulang: diberi tanda Salinan
     std::optional<QDateTime> voidedAt;
     std::optional<VoidReason> voidReason;
@@ -151,8 +168,11 @@ public:
     Result<SaleResult> finalize(const Cart &cart, const PaymentInput &payment, const SaleOptions &options, const Actor &actor);
 
     // Transaksinya tetap tercatat; stok dan nilainya kembali tepat sebesar yang diambil penjualan itu.
-    // refund: cara uangnya dikembalikan. Penjualan tunai dikembalikan tunai, lainnya tunai atau transfer.
+    // refund: cara uangnya dikembalikan. Penjualan tunai dan kasbon dikembalikan tunai, lainnya tunai atau transfer.
     Result<void> voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor);
+
+    // Yang akan dikembalikan voidSale(), untuk ditunjukkan dulu.
+    Result<Refund> voidPreview(qint64 saleId, PayMethod refund) const;
 
     QList<SaleRow> list(const QString &day, const QString &text = {}) const; // terbaru dulu
     QDate lastDay() const; // tanggal transaksi paling akhir; bisa besok atau sesudahnya kalau jamnya pernah salah
@@ -162,6 +182,8 @@ public:
 private:
     Result<void> checkClock(const SaleOptions &options, const Actor &actor) const;
     std::optional<SaleResult> findByToken(const QString &token) const;
+    struct VoidPlan;
+    Result<VoidPlan> planVoid(qint64 saleId, PayMethod refund) const;
 
     Database &m_db;
     const Clock &m_clock;

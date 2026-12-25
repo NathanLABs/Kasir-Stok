@@ -1,6 +1,7 @@
 #include "core/sales.h"
 
 #include "core/auth.h"
+#include "core/customers.h"
 #include "core/pricing.h"
 #include "core/settings.h"
 #include "core/shifts.h"
@@ -82,12 +83,12 @@ Result<void> SaleService::checkQty(const Cart &cart, qint64 itemId) const
 
 std::optional<SaleResult> SaleService::findByToken(const QString &token) const
 {
-    Query q(m_db, u"SELECT s.id, s.number, s.day, s.total, p.change FROM sales s JOIN payments p ON p.sale_id = s.id"
-                  " WHERE s.token = ?"_s,
+    Query q(m_db, u"SELECT s.id, s.number, s.day, s.total, sum(p.change), sum(CASE p.method WHEN 3 THEN p.amount ELSE 0 END)"
+                  " FROM sales s JOIN payments p ON p.sale_id = s.id WHERE s.token = ? GROUP BY s.id"_s,
             {token});
     if (!q.next())
         return {};
-    return SaleResult{q.i64(0), q.i32(1), q.text(2), q.i64(3), q.i64(4)};
+    return SaleResult{q.i64(0), q.i32(1), q.text(2), q.i64(3), q.i64(4), q.i64(5)};
 }
 
 Result<void> SaleService::checkClock(const SaleOptions &options, const Actor &actor) const
@@ -144,15 +145,21 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
     if (priced.total != options.expectedTotal)
         return ErrorCode::PriceChanged;
 
-    if (payment.method == PayMethod::Debt)
-        return {ErrorCode::SaveFailed, {}, u"kasbon belum tersedia"_s};
-    const Rupiah tendered = payment.method == PayMethod::Cash ? payment.tendered : priced.total;
-    if (tendered < priced.total)
+    const bool onCredit = payment.method == PayMethod::Debt;
+    if (onCredit && !payment.customerId)
+        return ErrorCode::CustomerRequired;
+    if (onCredit && payment.tendered < 0)
+        return ErrorCode::AmountRequired;
+    if (onCredit && payment.tendered >= priced.total)
+        return ErrorCode::NothingOwed;
+    const Rupiah tendered = payment.method == PayMethod::Cash || onCredit ? payment.tendered : priced.total;
+    if (!onCredit && tendered < priced.total)
         return {ErrorCode::TenderedTooLow, {formatRupiah(priced.total - tendered)}};
 
     SaleResult result;
     result.total = priced.total;
-    result.change = tendered - priced.total;
+    result.change = onCredit ? 0 : tendered - priced.total;
+    result.debt = onCredit ? priced.total - tendered : 0;
     const auto now = m_clock.now();
     result.day = dayKey(now);
     Query last(m_db, u"SELECT coalesce(max(number), 0) FROM sales WHERE day = ?"_s, {result.day});
@@ -189,18 +196,69 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
             return {ErrorCode::SaveFailed, {}, line.error()};
     }
 
-    const Query paid(m_db, u"INSERT INTO payments(sale_id, method, amount, tendered, change) VALUES (?, ?, ?, ?, ?)"_s,
-                     {result.saleId, int(payment.method), priced.total, tendered, result.change});
+    // Kasbon yang dibayar sebagian dulu punya dua baris: tunai, lalu sisanya kasbon.
+    const Rupiah inCash = payment.method == PayMethod::Cash ? priced.total : onCredit ? tendered : 0;
+    const auto pay = [&](PayMethod method, Rupiah amount, Rupiah given, Rupiah change) {
+        return Query(m_db, u"INSERT INTO payments(sale_id, method, amount, tendered, change) VALUES (?, ?, ?, ?, ?)"_s,
+                     {result.saleId, int(method), amount, given, change});
+    };
+    if (onCredit && inCash > 0) {
+        if (const auto down = pay(PayMethod::Cash, inCash, inCash, 0); !down.ok())
+            return {ErrorCode::SaveFailed, {}, down.error()};
+    }
+    const auto paid = onCredit ? pay(PayMethod::Debt, result.debt, result.debt, 0) : pay(payment.method, priced.total, tendered, result.change);
     if (!paid.ok())
         return {ErrorCode::SaveFailed, {}, paid.error()};
-    if (payment.method == PayMethod::Cash) {
-        if (const auto kept = applyCash(m_db, m_clock, {CashKind::Sale, priced.total, result.saleId}, actor); !kept.ok())
-            return kept.error();
+    if (const auto kept = applyCash(m_db, m_clock, {CashKind::Sale, inCash, result.saleId}, actor); !kept.ok())
+        return kept.error();
+    if (onCredit) {
+        if (const auto owed = applyDebt(m_db, m_clock, {*payment.customerId, DebtKind::Sale, result.debt, result.saleId}, actor); !owed.ok())
+            return owed.error();
     }
     const Query cleared(m_db, u"DELETE FROM drafts WHERE token = ?"_s, {cart.token});
     if (!cleared.ok() || !transaction.commit())
         return {ErrorCode::SaveFailed, {}, cleared.error()};
     return result;
+}
+
+struct SaleService::VoidPlan
+{
+    Refund refund;
+    std::optional<qint64> customerId; // hanya untuk kasbon
+    DebtSplit split;
+};
+
+Result<SaleService::VoidPlan> SaleService::planVoid(qint64 saleId, PayMethod refund) const
+{
+    Query sale(m_db, u"SELECT s.total, (SELECT max(method) FROM payments WHERE sale_id = s.id),"
+                     " EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id),"
+                     " (SELECT customer_id FROM debt_entries WHERE sale_id = s.id AND kind = 0) FROM sales s WHERE s.id = ?"_s,
+               {saleId});
+    if (!sale.next())
+        return {ErrorCode::SaveFailed, {}, u"transaksi tidak ada"_s};
+    if (sale.flag(2))
+        return ErrorCode::AlreadyVoided;
+    const Rupiah total = sale.i64(0);
+    const auto paid = PayMethod(sale.i32(1));
+    const bool electronic = paid == PayMethod::Qris || paid == PayMethod::Transfer;
+    if (refund != PayMethod::Cash && !(refund == PayMethod::Transfer && electronic))
+        return ErrorCode::InvalidRefund;
+
+    VoidPlan plan;
+    plan.customerId = sale.maybe(3);
+    if (plan.customerId) {
+        plan.split = splitDebt(m_db, *plan.customerId, saleId, total);
+        plan.refund = {plan.split.debt, plan.split.forgiven, plan.split.installments + plan.split.down, 0};
+    } else {
+        (refund == PayMethod::Cash ? plan.refund.cash : plan.refund.transfer) = total;
+    }
+    return plan;
+}
+
+Result<Refund> SaleService::voidPreview(qint64 saleId, PayMethod refund) const
+{
+    const auto plan = planVoid(saleId, refund);
+    return plan.ok() ? Result<Refund>(plan.value().refund) : plan.error();
 }
 
 Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor)
@@ -211,17 +269,9 @@ Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QStri
         return ErrorCode::NoteRequired;
 
     Transaction transaction(m_db);
-    Query sale(m_db, u"SELECT p.method, EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id), s.total"
-                     " FROM sales s JOIN payments p ON p.sale_id = s.id WHERE s.id = ?"_s,
-               {saleId});
-    if (!sale.next())
-        return {ErrorCode::SaveFailed, {}, u"transaksi tidak ada"_s};
-    if (sale.flag(1))
-        return ErrorCode::AlreadyVoided;
-    const auto paid = PayMethod(sale.i32(0));
-    const Rupiah total = sale.i64(2);
-    if (refund != PayMethod::Cash && (paid == PayMethod::Cash || refund != PayMethod::Transfer))
-        return ErrorCode::InvalidRefund;
+    const auto plan = planVoid(saleId, refund);
+    if (!plan.ok())
+        return plan.error();
 
     const auto now = m_clock.now();
     // Kalau Pemilik sendiri yang membatalkan, dialah yang mengizinkan.
@@ -242,10 +292,12 @@ Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QStri
         if (!moved.ok())
             return moved.error();
     }
-    if (refund == PayMethod::Cash) {
-        if (const auto given = applyCash(m_db, m_clock, {CashKind::Void, -total, saleId}, actor); !given.ok())
-            return given.error();
+    if (const auto &[money, customerId, split] = plan.value(); customerId) {
+        if (auto owed = applyDebtSplit(m_db, m_clock, split, *customerId, saleId, {}, DebtKind::Void, actor); !owed.ok())
+            return owed;
     }
+    if (auto given = applyCash(m_db, m_clock, {CashKind::Void, -plan.value().refund.cash, saleId}, actor); !given.ok())
+        return given;
     if (!transaction.commit())
         return ErrorCode::SaveFailed;
     return {};
@@ -255,11 +307,12 @@ QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
 {
     const auto wanted = text.simplified().toLower();
     QList<SaleRow> rows;
-    Query q(m_db, u"SELECT s.id, s.number, s.created_at, p.method, s.total,"
+    Query q(m_db, u"SELECT s.id, s.number, s.created_at, (SELECT max(method) FROM payments WHERE sale_id = s.id), s.total,"
                   " EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id),"
                   " (SELECT group_concat(item_name, ', ') FROM (SELECT item_name FROM sale_lines WHERE sale_id = s.id"
-                  " ORDER BY position))"
-                  " FROM sales s JOIN payments p ON p.sale_id = s.id WHERE s.day = ? ORDER BY s.number DESC"_s,
+                  " ORDER BY position)),"
+                  " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0)"
+                  " FROM sales s WHERE s.day = ? ORDER BY s.number DESC"_s,
             {day});
     while (q.next()) {
         SaleRow row;
@@ -270,6 +323,7 @@ QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
         row.total = q.i64(4);
         row.voided = q.flag(5);
         row.items = q.text(6);
+        row.customer = q.text(7);
         // Nomor boleh diketik tanpa nol di depannya, atau belum selesai diketik.
         const bool byNumber = QString::number(row.number) == wanted || receiptNumber(row.number).startsWith(wanted);
         if (wanted.isEmpty() || byNumber || row.items.toLower().contains(wanted))
@@ -286,9 +340,9 @@ QDate SaleService::lastDay() const
 
 std::optional<Receipt> SaleService::receipt(qint64 saleId) const
 {
-    Query q(m_db, u"SELECT s.number, s.created_at, u.name, s.subtotal, s.discount, s.total, p.method, p.tendered, p.change,"
-                  " v.at, v.reason, v.note, w.name, o.name FROM sales s JOIN users u ON u.id = s.user_id"
-                  " JOIN payments p ON p.sale_id = s.id LEFT JOIN voids v ON v.sale_id = s.id"
+    Query q(m_db, u"SELECT s.number, s.created_at, u.name, s.subtotal, s.discount, s.total,"
+                  " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0),"
+                  " v.at, v.reason, v.note, w.name, o.name FROM sales s JOIN users u ON u.id = s.user_id LEFT JOIN voids v ON v.sale_id = s.id"
                   " LEFT JOIN users w ON w.id = v.user_id LEFT JOIN users o ON o.id = v.approved_by WHERE s.id = ?"_s,
             {saleId});
     if (!q.next())
@@ -303,15 +357,23 @@ std::optional<Receipt> SaleService::receipt(qint64 saleId) const
     r.subtotal = q.i64(3);
     r.discount = q.i64(4);
     r.total = q.i64(5);
-    r.method = PayMethod(q.i32(6));
-    r.tendered = q.i64(7);
-    r.change = q.i64(8);
-    if (!q.isNull(9)) {
-        r.voidedAt = fromStored(q.i64(9));
-        r.voidReason = VoidReason(q.i32(10));
-        r.voidNote = q.text(11);
-        r.voidedBy = q.text(12);
-        r.voidAllowedBy = q.text(13);
+    r.customer = q.text(6);
+    if (!q.isNull(7)) {
+        r.voidedAt = fromStored(q.i64(7));
+        r.voidReason = VoidReason(q.i32(8));
+        r.voidNote = q.text(9);
+        r.voidedBy = q.text(10);
+        r.voidAllowedBy = q.text(11);
+    }
+    Query paid(m_db, u"SELECT method, amount, tendered, change FROM payments WHERE sale_id = ? ORDER BY method"_s, {saleId});
+    while (paid.next()) {
+        r.method = PayMethod(paid.i32(0));
+        if (r.method == PayMethod::Debt) {
+            r.debt = paid.i64(1);
+        } else {
+            r.tendered = paid.i64(2);
+            r.change = paid.i64(3);
+        }
     }
     Query lines(m_db, u"SELECT item_name, unit_name, qty, unit_price, amount FROM sale_lines WHERE sale_id = ?"
                       " ORDER BY position"_s,

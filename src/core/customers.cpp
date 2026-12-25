@@ -94,6 +94,38 @@ QList<DebtItem> debtItems(const Database &db, qint64 customerId)
     return items;
 }
 
+DebtSplit splitDebt(const Database &db, qint64 customerId, qint64 saleId, Rupiah amount)
+{
+    DebtItem own;
+    Rupiah others = 0; // kasbon lain yang belum dibayar
+    for (const auto &item : debtItems(db, customerId)) {
+        if (item.saleId == saleId)
+            own = item;
+        else
+            others += item.open;
+    }
+    DebtSplit split;
+    const Rupiah open = std::min(amount, own.open);
+    split.forgiven = std::min(amount - open, own.forgiven);
+    const Rupiah moved = std::min({amount - open - split.forgiven, own.paid, others}); // cicilannya melunasi kasbon lain
+    split.debt = open + moved;
+    split.installments = std::min(amount - split.debt - split.forgiven, own.paid - moved);
+    split.down = amount - split.debt - split.forgiven - split.installments;
+    return split;
+}
+
+Result<void> applyDebtSplit(Database &db, const Clock &clock, const DebtSplit &split, qint64 customerId, qint64 saleId,
+                            std::optional<qint64> returnId, DebtKind kind, const Actor &actor)
+{
+    // Yang menambah ditulis dulu, supaya sisanya tidak pernah minus.
+    for (const auto &[part, amount] : {std::pair{DebtKind::Correction, split.forgiven}, std::pair{DebtKind::Refund, split.installments},
+                                       std::pair{kind, -(split.debt + split.forgiven + split.installments)}}) {
+        if (auto saved = applyDebt(db, clock, {customerId, part, amount, saleId, returnId}, actor); !saved.ok())
+            return saved;
+    }
+    return {};
+}
+
 QList<Customer> CustomerService::list(const QString &text) const
 {
     const auto words = nameKey(text).split(u' ', Qt::SkipEmptyParts);

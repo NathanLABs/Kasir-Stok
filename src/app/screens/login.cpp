@@ -11,6 +11,7 @@
 #include "app/ui/theme.h"
 
 #include <QHBoxLayout>
+#include <QScrollArea>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
@@ -64,19 +65,17 @@ private:
 } // namespace
 
 LoginScreen::LoginScreen(AppContext &context, QWidget *parent)
-    : Screen(parent), m_context(context), m_panel(new EnamelPanel(this)), m_users(new QWidget(this)), m_pad(new PinPad(this)),
-      m_message(makeLabel({}, "error", this))
+    : Screen(parent), m_context(context), m_panel(new EnamelPanel(this)), m_users(new QWidget), m_people(makeScroll(m_users)),
+      m_pad(new PinPad(this)), m_message(makeLabel({}, "error", this))
 {
     auto *sheet = makePanel("sheet", this);
     sheet->setFixedWidth(520);
-    auto *column = new QVBoxLayout(sheet);
-    column->setContentsMargins(56, 48, 56, 32);
-    column->setSpacing(18);
+    auto *column = m_column = new QVBoxLayout(sheet);
     auto *heading = makeLabel({}, nullptr, sheet);
     heading->setStyleSheet(u"font-size: 30px; font-weight: 800"_s);
     column->addWidget(heading);
     new FlowLayout(m_users, 10);
-    column->addWidget(m_users);
+    column->addWidget(m_people);
     column->addSpacing(8);
     column->addWidget(m_pad, 0, Qt::AlignHCenter);
     m_message->setObjectName(u"login.message"_s);
@@ -113,6 +112,23 @@ void LoginScreen::resizeEvent(QResizeEvent *event)
 {
     m_panel->setGeometry(0, 0, width() - 480, height()); // sampai ke bawah sudut bulat lembar putih
     Screen::resizeEvent(event);
+    fitPeople();
+}
+
+// Papan PIN selalu utuh. Kalau tidak muat, jaraknya dirapatkan dulu, lalu deretan namanya yang digulir.
+void LoginScreen::fitPeople()
+{
+    const int wanted = m_users->layout()->heightForWidth(m_people->width());
+    int rest = 0;
+    m_people->setFixedHeight(0);
+    for (const bool tight : {false, true}) {
+        m_column->setContentsMargins(56, tight ? 24 : 48, 56, tight ? 16 : 32);
+        m_column->setSpacing(tight ? 10 : 18);
+        rest = height() - m_column->minimumSize().height();
+        if (rest >= wanted)
+            break;
+    }
+    m_people->setFixedHeight(qBound(0, wanted, rest));
 }
 
 void LoginScreen::refresh()
@@ -132,6 +148,7 @@ void LoginScreen::refresh()
     }
     m_panel->setTitle(m_context.settings().shop().name, uiDate(m_context.clock().now().date()));
     m_panel->setCredit(freeText() + u'\n' + copyrightText());
+    fitPeople();
     const bool stillThere = std::any_of(m_buttons.begin(), m_buttons.end(), [&](const auto &b) { return b.first.id == old; });
     if (!m_buttons.isEmpty())
         select(stillThere ? old : m_buttons.first().first.id);
@@ -147,8 +164,11 @@ void LoginScreen::retranslate()
 void LoginScreen::select(qint64 id)
 {
     m_selected = id;
-    for (const auto &[user, button] : m_buttons)
+    for (const auto &[user, button] : m_buttons) {
         button->setChecked(user.id == id);
+        if (user.id == id)
+            m_people->ensureWidgetVisible(button, 0, 0);
+    }
     m_pad->clear();
     m_message->clear();
     updateLock();

@@ -207,6 +207,10 @@ void login()
     QTest::keyClick(pad, Qt::Key_Return);
     QTest::keyClicks(pad, u"12"_s);
     save(window, u"login"_s);
+    for (const auto &name : {u"Dewi Kartika Anggraini"_s, u"Muhammad Rizky Pratama"_s, u"Siti Nurhaliza Rahmawati"_s, u"Bambang Sutrisno Hadi"_s})
+        (void)shop.context->auth().addCashier(name, u"1111"_s, {shop.owner().id});
+    window.findChild<LoginScreen *>()->refresh();
+    save(window, u"login-banyak"_s);
 }
 
 // Beberapa penjualan supaya "Sering dibeli" berurutan seperti di mockup.

@@ -315,6 +315,59 @@ private slots:
         QCOMPARE(spy.at(0).at(0).value<User>().name, u"Rina"_s);
     }
 
+    // Laptop Full HD dengan skala 150% hanya menyisakan 1280 x 640. Papan PIN tetap utuh, berapa pun penggunanya.
+    void login_banyakPengguna_papanPinUtuh_data()
+    {
+        QTest::addColumn<QSize>("size");
+        QTest::addColumn<int>("users");
+        for (const auto &size : {QSize(1280, 640), QSize(1366, 688), QSize(1920, 1000)}) {
+            for (const int users : {2, 3, 4, 6, 10})
+                QTest::addRow("%dx%d, %d orang", size.width(), size.height(), users) << size << users;
+        }
+    }
+    void login_banyakPengguna_papanPinUtuh()
+    {
+        QFETCH(QSize, size);
+        QFETCH(int, users);
+        UiShop shop(UiShop::Fill::People);
+        const QStringList names{u"Dewi Kartika Anggraini"_s, u"Muhammad Rizky Pratama"_s, u"Siti Nurhaliza Rahmawati"_s, u"Bambang Sutrisno Hadi"_s,
+                                u"Agus"_s, u"Yanti Kusumawardani"_s, u"Slamet Riyadi"_s, u"Tono"_s};
+        for (int i = 0; i < users - 2; ++i)
+            QVERIFY(shop.context->auth().addCashier(names[i], u"1111"_s, {shop.owner().id}).ok());
+        LoginScreen screen(*shop.context);
+        screen.resize(size);
+        screen.show();
+        QVERIFY(QTest::qWaitForWindowActive(&screen));
+        screen.refresh();
+        QCoreApplication::processEvents();
+
+        auto *pad = screen.findChild<PinPad *>();
+        const auto box = [&](const QWidget *w) { return QRect(w->mapTo(&screen, QPoint(0, 0)), w->size()); };
+        QRect last;
+        for (const auto &key : {u"1"_s, u"5"_s, u"9"_s, u"erase"_s, u"0"_s, u"enter"_s}) {
+            const auto *button = find<Button>(pad, u"pin."_s + key);
+            QCOMPARE(button->size(), QSize(86, 54));
+            QVERIFY(!box(button).intersects(last));
+            QVERIFY(box(pad).contains(box(button)));
+            last = box(button);
+        }
+        const auto message = box(find<QLabel>(&screen, u"login.message"_s)), forgot = box(find<Button>(&screen, u"login.forgot"_s));
+        QVERIFY(box(pad).bottom() < message.top());
+        QVERIFY(message.bottom() < forgot.top());
+        QVERIFY(forgot.bottom() < size.height());
+
+        // Setiap nama bisa dicapai: langsung terlihat, atau setelah digulir.
+        for (const auto &user : shop.context->auth().users()) {
+            auto *button = find<Button>(&screen, u"login.user.%1"_s.arg(user.id));
+            button->setFocus(Qt::TabFocusReason);
+            QTest::keyClick(button, Qt::Key_Space);
+            QVERIFY(button->isChecked());
+            QCoreApplication::processEvents();
+            QCOMPARE(button->visibleRegion().boundingRect(), button->rect());
+            QVERIFY(box(button).bottom() < box(pad).top());
+        }
+    }
+
     // Selama satu orang terkunci, orang lain tetap bisa dipilih dengan Tab.
     void login_terkunci_namaLainTercapaiKeyboard()
     {

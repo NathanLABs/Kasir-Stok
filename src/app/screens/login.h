@@ -6,6 +6,8 @@
 #include <QTimer>
 
 class QLabel;
+class QScrollArea;
+class QVBoxLayout;
 
 namespace ks {
 
@@ -34,10 +36,13 @@ private:
     void tryPin(const QString &pin);
     void updateLock();
     void forgot();
+    void fitPeople();
 
     AppContext &m_context;
     EnamelPanel *m_panel;
+    QVBoxLayout *m_column;
     QWidget *m_users;
+    QScrollArea *m_people; // tempat m_users
     PinPad *m_pad;
     QLabel *m_message;
     QList<std::pair<User, Button *>> m_buttons;

@@ -36,6 +36,7 @@ add_library(ksapp STATIC
   receipt/receiptpainter.h receipt/receiptpainter.cpp
   receipt/receiptprinter.h receipt/receiptprinter.cpp
   receipt/receiptview.h receipt/receiptview.cpp
+  receipt/shiftslip.h receipt/shiftslip.cpp
   receipt/windowsprinting.h receipt/windowsprinting.cpp
   screens/cartpanel.h screens/cartpanel.cpp
   screens/cashier.h screens/cashier.cpp

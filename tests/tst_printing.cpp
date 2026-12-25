@@ -1,5 +1,6 @@
 #include "app/receipt/receiptpainter.h"
 #include "app/receipt/receiptprinter.h"
+#include "app/receipt/shiftslip.h"
 #include "app/receipt/windowsprinting.h"
 #include "uisupport.h"
 
@@ -52,7 +53,7 @@ private slots:
     void printerLambat_tidakMenahanDanBerurutan()
     {
         ReceiptPrinter printer;
-        printer.setSender([](const ReceiptPainter &, const QString &) {
+        printer.setSender([](const PaperPainter &, const QString &) {
             QThread::msleep(150);
             return std::optional<Error>();
         });
@@ -76,7 +77,7 @@ private slots:
         std::atomic_int sent = 0;
         {
             ReceiptPrinter printer;
-            printer.setSender([&sent](const ReceiptPainter &, const QString &) {
+            printer.setSender([&sent](const PaperPainter &, const QString &) {
                 QThread::msleep(50);
                 ++sent;
                 return std::optional<Error>();
@@ -85,6 +86,28 @@ private slots:
             printer.print(sampleReceipt(), kPrinter);
         }
         QCOMPARE(sent.load(), 2);
+    }
+
+    void slip_bergantianDenganStruk()
+    {
+        const ShiftSlip slip({u"Toko Berkah"_s}, {}, {}, {}, 58);
+        ReceiptPrinter printer;
+        QStringList sent;
+        printer.setSender([&sent](const PaperPainter &paper, const QString &) {
+            sent << paper.title();
+            return sent.size() == 2 ? std::optional(Error{ErrorCode::PrintFailed}) : std::nullopt;
+        });
+        QSignalSpy receipts(&printer, &ReceiptPrinter::finished);
+        QList<std::optional<Error>> slips;
+        connect(&printer, &ReceiptPrinter::slipFinished, this, [&](const std::optional<Error> &error) { slips << error; });
+        printer.print(sampleReceipt(), kPrinter);
+        printer.printSlip(slip, kPrinter);
+        printer.printSlip(slip, {QString(), 58, true});
+        QTRY_COMPARE(slips.size(), 2);
+        QCOMPARE(receipts.size(), 1);
+        QCOMPARE(sent, (QStringList{u"Struk 0047"_s, u"Tutup kasir"_s}));
+        QCOMPARE(slips[0]->code, ErrorCode::PrinterNotSet);
+        QCOMPARE(slips[1]->code, ErrorCode::PrintFailed);
     }
 
     void pilihKertasDriver()

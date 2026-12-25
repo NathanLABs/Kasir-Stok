@@ -16,6 +16,11 @@ struct ReturnText
     Q_DECLARE_TR_FUNCTIONS(ReturnReason)
 };
 
+struct CashText
+{
+    Q_DECLARE_TR_FUNCTIONS(CashDifference)
+};
+
 struct MoveText
 {
     Q_DECLARE_TR_FUNCTIONS(StockMove)
@@ -131,6 +136,18 @@ QString debtText(const DebtEntry &entry)
         return entry.saleNumber ? MoneyText::tr("Koreksi %1 dihitung lagi").arg(number) : MoneyText::tr("Koreksi");
     }
     return {};
+}
+
+std::pair<QString, QString> differenceText(Rupiah difference)
+{
+    if (difference == 0)
+        return {CashText::tr("Selisih"), CashText::tr("Pas")};
+    return {difference < 0 ? CashText::tr("Kurang") : CashText::tr("Lebih"), formatRupiah(qAbs(difference))};
+}
+
+QString countedText(int counts)
+{
+    return CashText::tr("Dihitung %n kali", nullptr, counts);
 }
 
 QString refundText(const Refund &refund, const QString &customer)

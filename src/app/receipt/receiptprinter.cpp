@@ -6,7 +6,7 @@
 namespace ks {
 
 ReceiptPrinter::ReceiptPrinter(QObject *parent)
-    : QObject(parent), m_sender([](const ReceiptPainter &receipt, const QString &name) { return printOnWindows(receipt, name); })
+    : QObject(parent), m_sender([](const PaperPainter &paper, const QString &name) { return printOnWindows(paper, name); })
 {
     m_worker.moveToThread(&m_thread);
     m_thread.setObjectName(QStringLiteral("struk"));
@@ -37,6 +37,24 @@ void ReceiptPrinter::print(const Receipt &receipt, const ReceiptSettings &settin
                                           painter = ReceiptPainter(receipt, settings.paperMm)] {
         const auto error = sender(painter, name);
         QMetaObject::invokeMethod(this, [this, receipt, error] { done(receipt, error); });
+    });
+}
+
+void ReceiptPrinter::printSlip(const PaperPainter &slip, const ReceiptSettings &settings)
+{
+    const auto done = [this](const std::optional<Error> &error) {
+        if (error)
+            qWarning("Slip Tutup kasir belum tercetak: %s", qPrintable(error->detail));
+        emit slipFinished(error);
+    };
+    if (settings.printerName.isEmpty()) {
+        QMetaObject::invokeMethod(this, [done] { done(Error{ErrorCode::PrinterNotSet}); }, Qt::QueuedConnection);
+        return;
+    }
+    emit sendingSlip(slip);
+    QMetaObject::invokeMethod(&m_worker, [this, slip, done, sender = m_sender, name = settings.printerName] {
+        const auto error = sender(slip, name);
+        QMetaObject::invokeMethod(this, [done, error] { done(error); });
     });
 }
 

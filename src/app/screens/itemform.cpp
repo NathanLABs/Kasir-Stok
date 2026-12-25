@@ -615,6 +615,8 @@ void ItemForm::setBarcode(const QString &code)
     if (const auto hit = m_context.catalog().findBarcode(code); hit && !hit->archived && hit->itemId != itemId().value_or(0)) {
         if (const auto owner = m_context.catalog().item(hit->itemId))
             m_barcodeField->setError(errorText({ErrorCode::BarcodeTaken, {owner->name}}));
+    } else if (m_barcode->hasFocus()) {
+        m_low->setFocus(); // scan berikutnya milik barang lain, jadi tidak menggantikan yang ini
     }
 }
 

@@ -611,6 +611,47 @@ private slots:
         clickOn(find<Button>(&window, u"items.categories"_s));
     }
 
+    // Kursornya ada di kolom barcode waktu di-scan. Barang berikutnya yang di-scan tidak menggantikan barcode itu.
+    void scanDuaBarangBeruntun_barcodePertamaTetap()
+    {
+        const auto kecap = u"8991234500017"_s, sirup = u"8997654300028"_s;
+        Shelf shelf;
+        clickOn(shelf.button("items.new"));
+        shelf.human(u"Kecap manis"_s);
+        shelf.press(Qt::Key_Return, u"\r"_s, 300);
+        shelf.human(u"9500"_s);
+        shelf.press(Qt::Key_Return, u"\r"_s, 300);
+        QVERIFY(shelf.edit("form.barcode")->hasFocus());
+        shelf.scan(shelf.barcode("sabun")); // milik barang lain: scan berikutnya menggantikannya
+        QVERIFY(shelf.edit("form.barcode")->hasFocus());
+        shelf.scan(kecap);
+        QCOMPARE(shelf.edit("form.barcode")->text(), kecap);
+        bool asked = false;
+        whenDialog([&](Dialog *d) {
+            asked = true;
+            clickOn(find<Button>(d, u"dialog.action"_s));
+        });
+        shelf.scan(sirup);
+        QVERIFY(asked);
+        const auto &catalog = shelf.shop.context->catalog();
+        QVERIFY(catalog.findBarcode(kecap));
+        QCOMPARE(catalog.item(catalog.findBarcode(kecap)->itemId)->name, u"Kecap manis"_s);
+        QCOMPARE(shelf.edit("form.barcode")->text(), sirup);
+    }
+
+    // Ketikan setelah menyimpan mencari barang lain, bukan menyambung pencarian yang lama.
+    void selesaiDiFormulir_pencarianLamaTerganti()
+    {
+        for (const char *button : {"form.save", "form.back"}) {
+            Shelf shelf;
+            typeInto(shelf.edit("items.search"), u"kopi"_s);
+            shelf.pick("kopi");
+            clickAt(middleOf(shelf.button(button)));
+            shelf.human(u"gula"_s);
+            QCOMPARE(shelf.edit("items.search")->text(), u"gula"_s);
+        }
+    }
+
     // Setelah disimpan atau ditutup, yang berikutnya adalah mencari atau scan barang lain.
     void selesaiDiFormulir_kembaliKePencarian()
     {

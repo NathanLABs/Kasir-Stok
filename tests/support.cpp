@@ -1,5 +1,6 @@
 #include "support.h"
 
+#include <QRegularExpression>
 #include <QTest>
 
 using namespace ks;
@@ -7,6 +8,33 @@ using namespace ks;
 QDateTime at(const char *iso)
 {
     return QDateTime::fromString(QString::fromLatin1(iso), Qt::ISODate);
+}
+
+int runPart(QObject *test, int argc, char **argv)
+{
+    QStringList arguments;
+    for (int i = 0; i < argc; ++i)
+        arguments << QString::fromLocal8Bit(argv[i]);
+    static const QRegularExpression rx(QStringLiteral("^bagian:(\\d+)/(\\d+)$"));
+    if (const auto m = rx.match(arguments.value(1)); m.hasMatch()) {
+        QStringList names;
+        const auto *meta = test->metaObject();
+        for (int i = meta->methodOffset(); i < meta->methodCount(); ++i) {
+            const auto method = meta->method(i);
+            const auto name = QString::fromLatin1(method.name());
+            const bool helper = name.endsWith(QLatin1StringView("_data")) || name == QLatin1StringView("initTestCase")
+                || name == QLatin1StringView("cleanupTestCase") || name == QLatin1StringView("init") || name == QLatin1StringView("cleanup");
+            if (method.methodType() == QMetaMethod::Slot && method.access() == QMetaMethod::Private && method.parameterCount() == 0 && !helper)
+                names << name;
+        }
+        QStringList chosen{arguments[0]};
+        for (qsizetype i = m.captured(1).toInt() - 1; i < names.size(); i += m.captured(2).toInt())
+            chosen << names[i];
+        if (chosen.size() == 1)
+            qFatal("Bagian %s tidak berisi tes", qPrintable(arguments[1]));
+        arguments = chosen + arguments.mid(2);
+    }
+    return QTest::qExec(test, arguments);
 }
 
 namespace {

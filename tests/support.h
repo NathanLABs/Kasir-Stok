@@ -29,6 +29,10 @@ public:
 
 QDateTime at(const char *iso); // "2026-12-23T23:59:50" menurut waktu komputer
 
+// Untuk main() tes yang dibagi: "bagian:2/4" menjalankan fungsi ke-2, 6, 10, dan seterusnya. Fungsi baru otomatis
+// kebagian, jadi tidak ada yang terlewat.
+int runPart(QObject *test, int argc, char **argv);
+
 // 24 barang dari mockup, lengkap dengan kategori, satuan, harga, pengingat, stok, dan modalnya.
 // 10.000 barang dan 100.000 transaksi selama setahun, untuk mengukur kecepatan.
 void fillBigShop(ks::Database &db, qint64 cashierId);

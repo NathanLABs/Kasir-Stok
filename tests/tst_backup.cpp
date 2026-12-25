@@ -971,5 +971,10 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(TstBackup)
+int main(int argc, char *argv[])
+{
+    QCoreApplication app(argc, argv);
+    TstBackup test;
+    return runPart(&test, argc, argv);
+}
 #include "tst_backup.moc"

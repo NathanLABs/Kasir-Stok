@@ -15,11 +15,13 @@ add_library(ksapp STATIC
   startup.h startup.cpp
   dialogs/category.h dialogs/category.cpp
   dialogs/confirm.h dialogs/confirm.cpp
+  dialogs/customer.h dialogs/customer.cpp
   dialogs/discount.h dialogs/discount.cpp
   dialogs/held.h dialogs/held.cpp
   dialogs/ownerpin.h dialogs/ownerpin.cpp
   dialogs/pack.h dialogs/pack.cpp
   dialogs/person.h dialogs/person.cpp
+  dialogs/pickcustomer.h dialogs/pickcustomer.cpp
   dialogs/pickdate.h dialogs/pickdate.cpp
   dialogs/quantity.h dialogs/quantity.cpp
   dialogs/restorebackup.h dialogs/restorebackup.cpp

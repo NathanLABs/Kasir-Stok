@@ -4,6 +4,7 @@
 #include "core/catalog.h"
 #include "core/clock.h"
 #include "core/costing.h"
+#include "core/customers.h"
 #include "core/database.h"
 #include "core/drafts.h"
 #include "core/sales.h"
@@ -106,6 +107,7 @@ struct Shop : TestShop
     std::unique_ptr<ks::SaleService> sales;
     std::unique_ptr<ks::DraftService> drafts;
     std::unique_ptr<ks::ShiftService> shifts;
+    std::unique_ptr<ks::CustomerService> customers;
     QHash<QString, qint64> ids;
     qint64 ownerId = 0;
     qint64 cashierId = 0;

@@ -100,6 +100,7 @@ qint64 Shop::addItem(const QString &name, Rupiah price, const QString &barcode, 
 
 void Shop::closeDb()
 {
+    customers.reset();
     shifts.reset();
     drafts.reset();
     sales.reset();
@@ -121,6 +122,7 @@ void Shop::reopenDb()
     sales = std::make_unique<SaleService>(*db, clock, *auth, *settings);
     drafts = std::make_unique<DraftService>(*db, clock);
     shifts = std::make_unique<ShiftService>(*db, clock);
+    customers = std::make_unique<CustomerService>(*db, clock, *auth);
 }
 
 namespace {
@@ -304,8 +306,26 @@ QString Shop::verifyAll() const
         {QStringLiteral("hasil Tutup kasir berbeda dari isinya"),
          QStringLiteral("SELECT count(*) FROM shifts s WHERE s.is_open IS NULL AND s.expected <> s.opening"
                         " + (SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE shift_id = s.id)")},
+        {QStringLiteral("sisa kasbon pernah minus"),
+         QStringLiteral("SELECT count(*) FROM (SELECT sum(amount) OVER (PARTITION BY customer_id ORDER BY id) AS balance FROM debt_entries)"
+                        " WHERE balance < 0")},
+        {QStringLiteral("cicilan tunai berbeda dari yang masuk laci"),
+         QStringLiteral("SELECT count(*) FROM customers c WHERE"
+                        " -(SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE customer_id = c.id AND kind = 1 AND method = 0)"
+                        " <> (SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE customer_id = c.id AND kind = 1)")},
     };
     QStringList wrong;
+    // Pembagian kasbon ke tiap belanja harus selalu habis, dan tidak ada bagian yang minus.
+    for (const auto &customer : customers->list()) {
+        Rupiah open = 0;
+        bool good = true;
+        for (const auto &item : debtItems(*db, customer.id)) {
+            open += item.open;
+            good = good && item.open >= 0 && item.paid >= 0 && item.forgiven >= 0;
+        }
+        if (!good || open != customer.debt)
+            wrong << QStringLiteral("pembagian kasbon pelanggan %1 salah").arg(customer.id);
+    }
     for (const auto &[what, sql] : checks) {
         if (const auto count = number(sql); count != 0)
             wrong << QStringLiteral("%1 (%2)").arg(what).arg(count);

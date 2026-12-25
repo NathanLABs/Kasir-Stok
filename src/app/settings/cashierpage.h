@@ -26,6 +26,7 @@ private:
     Segmented *m_step;
     MoneyEdit *m_limit;
     QCheckBox *m_sound;
+    QCheckBox *m_opening;
 };
 
 } // namespace ks

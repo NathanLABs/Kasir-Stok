@@ -164,9 +164,12 @@ private slots:
         clickOn(office.get<Segmented>("cashier.step")->button(2));
         office.type("cashier.limit", u"0"_s);
         office.get<QCheckBox>("cashier.sound")->setChecked(false);
+        QVERIFY(office.get<QCheckBox>("cashier.opening")->isChecked());
+        office.get<QCheckBox>("cashier.opening")->setChecked(false);
         office.click("cashier.save");
         QCOMPARE(priceOf(), 11'000);
         QVERIFY(!office.settings().cashier().sound);
+        QVERIFY(!office.settings().cashier().askOpening);
 
         office.window.enter(office.shop.cashier());
         office.add("minyak");

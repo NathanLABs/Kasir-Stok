@@ -37,7 +37,7 @@ private slots:
             Settings s(*shop.db);
             QVERIFY(s.setShop({u"Toko \"Berkah\" & Co"_s, u"Jl. Melati No. 8"_s, u"0812"_s, u"Terima kasih"_s}).ok());
             QVERIFY(s.setReceipt({u"POS-58"_s, 80, false}).ok());
-            QVERIFY(s.setCashier({500, 0, false}).ok());
+            QVERIFY(s.setCashier({500, 0, false, false}).ok());
             QVERIFY(s.setBackup({u"E:/cadangan"_s, u"1A2B-3C4D"_s, u"cadangan"_s}).ok());
             QVERIFY(s.setLanguage(u"en"_s).ok());
             QVERIFY(s.setAsset(AssetKey::Qris, png).ok());
@@ -53,6 +53,7 @@ private slots:
         QCOMPARE(s.cashier().weighStep, 500);
         QCOMPARE(s.cashier().discountLimit, 0);
         QCOMPARE(s.cashier().sound, false);
+        QCOMPARE(s.cashier().askOpening, false);
         QCOMPARE(s.backup().volumeSerial, u"1A2B-3C4D"_s);
         QCOMPARE(s.language(), u"en"_s);
         QCOMPARE(s.asset(AssetKey::Qris), png);

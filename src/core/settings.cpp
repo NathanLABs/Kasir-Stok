@@ -78,6 +78,7 @@ CashierSettings Settings::cashier() const
     if (const auto limit = raw(u"cashier.limit"_s).toLongLong(&number); number && limit >= 0)
         value.discountLimit = limit;
     value.sound = raw(u"cashier.sound"_s) != "0"_L1;
+    value.askOpening = raw(u"cashier.opening"_s) != "0"_L1;
     return value;
 }
 
@@ -85,7 +86,8 @@ Result<void> Settings::setCashier(const CashierSettings &value)
 {
     return setRaw({{u"cashier.step"_s, QString::number(value.weighStep)},
                    {u"cashier.limit"_s, QString::number(value.discountLimit)},
-                   {u"cashier.sound"_s, yesNo(value.sound)}});
+                   {u"cashier.sound"_s, yesNo(value.sound)},
+                   {u"cashier.opening"_s, yesNo(value.askOpening)}});
 }
 
 BackupSettings Settings::backup() const

@@ -14,12 +14,13 @@ namespace {
 constexpr Rupiah kSteps[] = {0, 100, 500};
 }
 
-CashierPage::CashierPage(AppContext &context) : SettingsPage(context), m_step(new Segmented), m_limit(new MoneyEdit), m_sound(new QCheckBox)
+CashierPage::CashierPage(AppContext &context) : SettingsPage(context), m_step(new Segmented), m_limit(new MoneyEdit), m_sound(new QCheckBox), m_opening(new QCheckBox)
 {
     m_step->setObjectName(u"cashier.step"_s);
     m_limit->setObjectName(u"cashier.limit"_s);
     m_limit->setMaximumWidth(220);
     m_sound->setObjectName(u"cashier.sound"_s);
+    m_opening->setObjectName(u"cashier.opening"_s);
     auto *step = new Field({}, m_step);
     auto *stepNote = makeLabel({}, "soft");
     stepNote->setWordWrap(true);
@@ -39,7 +40,9 @@ CashierPage::CashierPage(AppContext &context) : SettingsPage(context), m_step(ne
     auto *discount = addCard(page);
     discount->addWidget(limit);
     discount->addWidget(limitNote);
-    addCard(page)->addWidget(m_sound);
+    auto *habits = addCard(page);
+    habits->addWidget(m_opening);
+    habits->addWidget(m_sound);
     page->addWidget(save, 0, Qt::AlignLeft);
     page->addStretch();
 
@@ -50,6 +53,7 @@ CashierPage::CashierPage(AppContext &context) : SettingsPage(context), m_step(ne
         stepNote->setText(tr("Contoh: 0,37 kg telur seharga 30.000 per kg menjadi 11.100, atau 11.000 kalau dibulatkan ke Rp500."));
         limit->setLabel(tr("Batas diskon kasir"));
         limitNote->setText(tr("Potongan yang lebih besar perlu PIN Pemilik. Isi 0 supaya semua diskon perlu PIN."));
+        m_opening->setText(tr("Tanyakan modal awal waktu kasir dibuka"));
         m_sound->setText(tr("Berbunyi waktu scan barcode"));
         save->setLabel(tr("Simpan"));
     });
@@ -66,17 +70,19 @@ void CashierPage::refresh()
     m_step->setCurrent(step);
     m_limit->setValue(saved.discountLimit);
     m_sound->setChecked(saved.sound);
+    m_opening->setChecked(saved.askOpening);
 }
 
 CashierSettings CashierPage::chosen() const
 {
-    return {kSteps[m_step->current()], m_limit->value(), m_sound->isChecked()};
+    return {kSteps[m_step->current()], m_limit->value(), m_sound->isChecked(), m_opening->isChecked()};
 }
 
 bool CashierPage::isDirty() const
 {
     const auto now = chosen(), saved = m_context.settings().cashier();
-    return now.weighStep != saved.weighStep || now.discountLimit != saved.discountLimit || now.sound != saved.sound;
+    return now.weighStep != saved.weighStep || now.discountLimit != saved.discountLimit || now.sound != saved.sound
+        || now.askOpening != saved.askOpening;
 }
 
 bool CashierPage::save()

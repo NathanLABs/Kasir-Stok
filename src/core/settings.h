@@ -34,6 +34,7 @@ struct CashierSettings
     Rupiah weighStep = 100;
     Rupiah discountLimit = 5000;
     bool sound = true;
+    bool askOpening = true;
 };
 
 struct BackupSettings

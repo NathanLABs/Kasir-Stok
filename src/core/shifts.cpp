@@ -2,6 +2,7 @@
 
 #include "core/audit.h"
 #include "core/catalog.h"
+#include "core/settings.h"
 
 using namespace Qt::StringLiterals;
 
@@ -13,6 +14,8 @@ namespace {
     u"s.id, s.opened_at, o.name, s.opening, s.closed_at, c.name, s.counted, s.counts, s.note,"                         \
     " coalesce(s.expected, s.opening + (SELECT coalesce(sum(amount), 0) FROM cash_moves WHERE shift_id = s.id))"       \
     " FROM shifts s JOIN users o ON o.id = s.opened_by LEFT JOIN users c ON c.id = s.closed_by"
+
+const auto kSkipped = u"shift.skipped"_s;
 
 Shift read(const Query &q)
 {
@@ -67,6 +70,17 @@ QList<Shift> ShiftService::closed(int limit) const
     while (q.next())
         list << read(q);
     return list;
+}
+
+bool ShiftService::wantsOpening() const
+{
+    const Settings settings(m_db);
+    return settings.cashier().askOpening && !current() && settings.raw(kSkipped) != dayKey(m_clock.now());
+}
+
+Result<void> ShiftService::skipOpening()
+{
+    return Settings(m_db).setRaw({{kSkipped, dayKey(m_clock.now())}});
 }
 
 Result<qint64> ShiftService::open(Rupiah opening, const Actor &actor)

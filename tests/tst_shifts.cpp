@@ -241,6 +241,22 @@ private slots:
         QCOMPARE(shop.verifyAll(), QString());
     }
 
+    void modalAwal_kapanDitanya()
+    {
+        Till shop;
+        QVERIFY(shop.shifts->wantsOpening());
+        shop.openWith(5000);
+        QVERIFY(!shop.shifts->wantsOpening());
+        QVERIFY(shop.shifts->close(5000, 5000, {}, shop.cashier()).ok());
+        QVERIFY(shop.shifts->wantsOpening());
+        QVERIFY(shop.shifts->skipOpening().ok());
+        QVERIFY(!shop.shifts->wantsOpening());
+        shop.clock.t = shop.clock.t.addDays(1);
+        QVERIFY(shop.shifts->wantsOpening());
+        QVERIFY(shop.settings->setCashier({100, 5000, true, false}).ok());
+        QVERIFY(!shop.shifts->wantsOpening());
+    }
+
     void yangDitutup_terbaruDulu()
     {
         Till shop;

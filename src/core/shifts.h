@@ -75,6 +75,8 @@ public:
     std::optional<Shift> shift(qint64 id) const;
     QList<Shift> closed(int limit = 60) const;
 
+    bool wantsOpening() const;
+    Result<void> skipOpening(); // hari ini jangan ditanya lagi
     Result<qint64> open(Rupiah opening, const Actor &actor);
     Result<void> addCash(CashKind kind, Rupiah amount, const QString &note, const Actor &actor);
     QList<CashMove> handMoves(qint64 shiftId) const;

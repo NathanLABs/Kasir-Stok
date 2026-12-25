@@ -105,19 +105,19 @@ QString rowProblemText(RowProblem problem, const QStringList &args)
     case RowProblem::NameTooLong: return ImportText::tr("Namanya terlalu panjang, paling banyak %1 huruf.").arg(longest::kItemName);
     case RowProblem::NameTwice: return ImportText::tr("Nama ini sudah ada di baris %1.").arg(first);
     case RowProblem::PriceMissing: return ImportText::tr("Harga jualnya belum diisi.");
-    case RowProblem::PriceNotWhole: return ImportText::tr("%1 tidak terbaca: %2. Tulis angkanya saja, misalnya 3500.").arg(first, second);
+    case RowProblem::PriceNotWhole: return ImportText::tr("%1 tidak terbaca: %2. Contoh yang benar: 3500.").arg(first, second);
     case RowProblem::PriceTooHigh: return ImportText::tr("%1 paling besar 999.999.999.").arg(first);
     case RowProblem::CostMissing: return ImportText::tr("Harga modalnya belum diisi, padahal ada stok awalnya.");
     case RowProblem::QtyWrong: return ImportText::tr("%1 belum benar: %2.").arg(first, second);
-    case RowProblem::KindUnknown: return ImportText::tr("Cara jual %1 tidak dikenal. Pakai Hitungan, Timbangan, atau Takaran.").arg(first);
+    case RowProblem::KindUnknown: return ImportText::tr("Cara jual %1 tidak ada. Pakai Hitungan, Timbangan, atau Takaran.").arg(first);
     case RowProblem::UnitUnknown: return ImportText::tr("Satuan %1 tidak cocok. Pakai kg, ons, gram, liter, atau ml.").arg(first);
     case RowProblem::PackIncomplete: return ImportText::tr("Kemasan perlu nama, isi, dan harganya.");
     case RowProblem::PackSizeWrong: return ImportText::tr("Isi kemasan %1 belum benar.").arg(first);
     case RowProblem::PackTwice: return ImportText::tr("Kemasan %1 tertulis dua kali.").arg(first);
-    case RowProblem::BarcodeDamaged: return ImportText::tr("Barcode %1 rusak di Excel. Ubah kolomnya jadi Teks, lalu ketik lagi barcodenya.").arg(first);
+    case RowProblem::BarcodeDamaged: return ImportText::tr("Barcode %1 rusak di Excel. Ketik ulang sebagai Teks.").arg(first);
     case RowProblem::BarcodeTwice: return ImportText::tr("Barcode %1 sudah dipakai di baris %2.").arg(first, second);
     case RowProblem::BarcodeTaken: return ImportText::tr("Barcodenya sudah dipakai %1.").arg(first);
-    case RowProblem::UnitDiffers: return ImportText::tr("Di aplikasi satuannya %1. Samakan dulu, supaya harganya tidak salah.").arg(first);
+    case RowProblem::UnitDiffers: return ImportText::tr("Satuannya di aplikasi %1. Samakan dulu supaya harganya benar.").arg(first);
     }
     return {};
 }

@@ -263,6 +263,14 @@ Result<QString> BackupService::backupBeforeUpgrade(const QString &path, int from
     return target;
 }
 
+Result<QString> BackupService::backupBeforeImport()
+{
+    const auto target = freshPath(u"sebelum-impor"_s);
+    if (const auto written = write(databasePath(), target); !written.ok())
+        return written.error();
+    return target;
+}
+
 Result<BackupInfo> BackupService::inspect(const QString &file) const
 {
     const auto probed = Database::probe(file);

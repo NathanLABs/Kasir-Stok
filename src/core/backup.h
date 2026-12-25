@@ -41,6 +41,7 @@ public:
     Result<BackupOutcome> runDaily(const BackupSettings &settings);
     Result<QString> backupTo(const QString &targetFolder);
     Result<QString> backupBeforeUpgrade(const QString &path, int fromVersion);
+    Result<QString> backupBeforeImport();
 
     Result<BackupInfo> inspect(const QString &file) const;
     QList<BackupInfo> daily() const;

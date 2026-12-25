@@ -510,6 +510,32 @@ void returnsScene()
     save(window, u"retur-sesudah-kasbon"_s);
 }
 
+void importing()
+{
+    UiShop shop;
+    g_shop = &shop;
+    MainWindow window(*shop.context);
+    window.enter(shop.owner());
+    present(window, g_options.size);
+    window.go(Page::Items);
+    QTemporaryDir dir;
+    const auto path = dir.filePath(u"daftar-harga.csv"_s);
+    QFile file(path);
+    (void)file.open(QIODevice::WriteOnly);
+    file.write("Nama;Harga jual;Barcode;Stok awal;Harga modal\n");
+    for (int i = 1; i <= 10; ++i)
+        file.write("Permen rasa " + QByteArray::number(i) + ";500;;;\n");
+    file.write("Mi goreng instan;3600;;;\nMinuman serbuk rasa jeruk dan mangga kemasan ekonomis isi 10 sachet;1000;8,99E+12;;\nKecap;3,5;;;\nSaus;;;;\n");
+    file.close();
+    window.findChild<ItemsScreen *>()->setImportHooks({[path] { return path; }, {}});
+    const auto open = [&] { find<Button>(&window, u"items.import"_s)->click(); };
+    shootDialog(window, u"impor-awal"_s, open);
+    shootDialog(window, u"impor-isi"_s, open, [](Dialog *d) {
+        find<Button>(d, u"import.file"_s)->click();
+        find<Segmented>(d, u"import.existing"_s)->button(1)->click();
+    });
+}
+
 void reports()
 {
     UiShop shop;
@@ -852,7 +878,7 @@ void startup()
 
 QList<std::pair<QString, std::function<void()>>> scenes()
 {
-    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"laporan"_s, reports}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"laporan"_s, reports}, {u"impor"_s, importing}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}};
 }
 
 QStringList sceneNames()

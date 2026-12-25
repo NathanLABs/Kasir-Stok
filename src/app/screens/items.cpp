@@ -3,6 +3,7 @@
 #include "app/dialogs/category.h"
 #include "app/dialogs/unsaved.h"
 #include "app/export/exportbutton.h"
+#include "app/images.h"
 #include "app/screens/itemform.h"
 #include "app/ui/controls.h"
 #include "app/ui/emptystate.h"
@@ -12,7 +13,12 @@
 #include "core/reporttables.h"
 
 #include <QApplication>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileDialog>
 #include <QHBoxLayout>
+#include <QStandardPaths>
+#include <QUrl>
 
 using namespace Qt::StringLiterals;
 
@@ -22,10 +28,20 @@ using theme::Token;
 
 ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
     : Screen(parent), m_context(context), m_title(makeLabel({}, "title", this)), m_count(makeLabel({}, "soft", this)),
-      m_categories(new Button({}, this, Button::Kind::White)), m_new(new Button({}, this, Button::Kind::Main)),
+      m_categories(new Button({}, this, Button::Kind::White)), m_import(new Button({}, this, Button::Kind::White)),
+      m_new(new Button({}, this, Button::Kind::Main)),
       m_search(new SearchField(SearchField::Look::Small, {}, this)), m_list(new TablePanel(this)), m_form(new ItemForm(context, this))
 {
     m_categories->setObjectName(u"items.categories"_s);
+    m_import->setObjectName(u"items.import"_s);
+    m_importHooks = {[this] {
+                         const auto folder = QDir(preparationDir()).exists() ? preparationDir() : QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+                         return QFileDialog::getOpenFileName(this, {}, folder, u"Excel, CSV (*.xlsx *.csv *.xls)"_s);
+                     },
+                     [](const QString &folder) {
+                         QDir().mkpath(folder);
+                         QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+                     }};
     m_export = new ExportButton(m_context.exporter(), [this] {
         const auto items = itemTable(m_context.catalog());
         return ExportButton::Content{items.name, items.name, m_context.clock().now().date().toString(Qt::ISODate), {items}};
@@ -41,6 +57,7 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
     head->addWidget(m_count);
     head->addStretch();
     head->addWidget(m_categories);
+    head->addWidget(m_import);
     head->addWidget(m_export);
     head->addWidget(m_new);
     auto *tools = new QHBoxLayout;
@@ -67,6 +84,7 @@ ItemsScreen::ItemsScreen(AppContext &context, QWidget *parent)
     layout->addWidget(m_form);
 
     connect(m_categories, &QPushButton::clicked, this, &ItemsScreen::categories);
+    connect(m_import, &QPushButton::clicked, this, &ItemsScreen::import);
     connect(m_new, &QPushButton::clicked, this, [this] {
         if (canLeave())
             startNew();
@@ -129,6 +147,7 @@ void ItemsScreen::retranslate()
     Screen::retranslate();
     m_title->setText(tr("Barang"));
     m_categories->setLabel(tr("Kategori", "tombol"));
+    m_import->setLabel(tr("Impor"));
     m_export->retranslate();
     m_new->setLabel(tr("Tambah barang"));
     m_search->edit()->setPlaceholderText(tr("Cari nama atau barcode"));
@@ -183,7 +202,7 @@ void ItemsScreen::fill()
     }
     const bool shopIsEmpty = rows.isEmpty() && m_filter == ItemFilter::All && text.isEmpty();
     if (shopIsEmpty)
-        m_list->setRows(rows, tr("Belum ada barang"), tr("Tambah satu per satu, atau scan barcodenya untuk membuka formulir baru."), tr("Tambah barang"));
+        m_list->setRows(rows, tr("Belum ada barang"), tr("Tambah satu per satu, atau impor sekaligus dari Excel."), tr("Tambah barang"));
     else if (m_filter == ItemFilter::Archived && text.isEmpty())
         m_list->setRows(rows, tr("Belum ada barang yang diarsipkan"), tr("Barang yang tidak dijual lagi bisa diarsipkan tanpa menghapus riwayatnya."));
     else
@@ -254,6 +273,19 @@ void ItemsScreen::scan(const QString &code)
         open(hit->itemId);
     else
         startNew(code);
+}
+
+void ItemsScreen::import()
+{
+    if (!canLeave())
+        return;
+    const auto result = importItemsDialog(this, m_context, m_importHooks);
+    if (!result)
+        return;
+    refresh();
+    const auto added = tr("%n barang tersimpan", nullptr, result->added), updated = tr("%n harga diperbarui", nullptr, result->updated);
+    toast(this, (result->updated == 0 ? added : result->added == 0 ? updated : added + u", "_s + updated) + u'.');
+    emit stockChanged();
 }
 
 void ItemsScreen::categories()

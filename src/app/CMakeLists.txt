@@ -22,6 +22,7 @@ add_library(ksapp STATIC
   dialogs/discount.h dialogs/discount.cpp
   dialogs/exportas.h dialogs/exportas.cpp
   dialogs/held.h dialogs/held.cpp
+  dialogs/importitems.h dialogs/importitems.cpp
   dialogs/installment.h dialogs/installment.cpp
   dialogs/openshift.h dialogs/openshift.cpp
   dialogs/ownerpin.h dialogs/ownerpin.cpp

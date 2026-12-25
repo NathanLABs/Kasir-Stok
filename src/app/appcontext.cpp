@@ -59,11 +59,13 @@ Result<void> AppContext::openServices()
     m_customers = std::make_unique<CustomerService>(*m_db, *m_clock, *m_auth);
     m_returns = std::make_unique<ReturnService>(*m_db, *m_clock, *m_auth);
     m_reports = std::make_unique<ReportService>(*m_db);
+    m_importer = std::make_unique<ImportService>(*m_db, *m_clock, *m_catalog, *m_auth);
     return {};
 }
 
 void AppContext::closeServices()
 {
+    m_importer.reset();
     m_reports.reset();
     m_returns.reset();
     m_customers.reset();

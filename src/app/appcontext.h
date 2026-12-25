@@ -7,6 +7,7 @@
 #include "core/catalog.h"
 #include "core/customers.h"
 #include "core/drafts.h"
+#include "core/itemimport.h"
 #include "core/reports.h"
 #include "core/returns.h"
 #include "core/sales.h"
@@ -62,6 +63,7 @@ public:
     CustomerService &customers() { return *m_customers; }
     ReturnService &returns() { return *m_returns; }
     ReportService &reports() { return *m_reports; }
+    ImportService &importer() { return *m_importer; }
     BackupService &backup() { return *m_backup; }
     ReceiptPrinter &printer() { return m_printer; }
     Exporter &exporter() { return m_exporter; }
@@ -92,6 +94,7 @@ private:
     std::unique_ptr<CustomerService> m_customers;
     std::unique_ptr<ReturnService> m_returns;
     std::unique_ptr<ReportService> m_reports;
+    std::unique_ptr<ImportService> m_importer;
     ReceiptPrinter m_printer;
     Exporter m_exporter;
     std::unique_ptr<BackupScheduler> m_scheduler;

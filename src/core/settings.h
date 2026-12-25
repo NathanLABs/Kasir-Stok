@@ -5,7 +5,6 @@
 
 namespace ks {
 
-// Panjang isian paling banyak. Pengaturan awal dan Pengaturan memakai batas yang sama, supaya tidak ada yang terpotong.
 namespace longest {
 constexpr int kShopName = 40;
 constexpr int kAddress = 80;
@@ -20,28 +19,28 @@ struct ShopInfo
     QString name;
     QString address;
     QString phone;
-    QString footer; // kalimat penutup struk
+    QString footer;
 };
 
 struct ReceiptSettings
 {
     QString printerName;
-    int paperMm = 58; // 58 atau 80
+    int paperMm = 58;
     bool autoPrint = true;
 };
 
 struct CashierSettings
 {
-    Rupiah weighStep = 100;      // pembulatan harga timbangan: 0, 100, atau 500
-    Rupiah discountLimit = 5000; // di atas ini perlu PIN Pemilik
+    Rupiah weighStep = 100;
+    Rupiah discountLimit = 5000;
     bool sound = true;
 };
 
 struct BackupSettings
 {
-    QString extraFolder;  // folder tambahan, kosong kalau tidak dipakai
-    QString volumeSerial; // nomor seri flashdisk, supaya tetap dikenali walau huruf drivenya berubah
-    QString relativePath; // lokasi folder di dalam flashdisk
+    QString extraFolder;
+    QString volumeSerial; // huruf drive flashdisk bisa berubah
+    QString relativePath;
 };
 
 enum class AssetKey { Logo, Qris };
@@ -59,10 +58,10 @@ public:
     Result<void> setCashier(const CashierSettings &value);
     BackupSettings backup() const;
     Result<void> setBackup(const BackupSettings &value);
-    QString language() const; // "id", "en", atau kosong kalau belum dipilih
+    QString language() const;
     Result<void> setLanguage(const QString &code);
 
-    QByteArray asset(AssetKey key) const; // PNG, kosong kalau belum diisi
+    QByteArray asset(AssetKey key) const;
     Result<void> setAsset(AssetKey key, const QByteArray &png);
 
     QString raw(const QString &key) const;

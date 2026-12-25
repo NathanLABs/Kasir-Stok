@@ -26,8 +26,7 @@ QString dailyName(const QString &day)
     return u"KasirStok_"_s + day + u".db"_s;
 }
 
-// Ganti nama di disk yang sama, menimpa tujuan dalam satu langkah. Antivirus sering memegang file yang baru ditulis
-// sebentar, jadi dicoba beberapa kali.
+// antivirus suka nahan file baru sebentar, jadi dicoba ulang
 bool replaceFile(const QString &from, const QString &to)
 {
     const auto source = QDir::toNativeSeparators(from), target = QDir::toNativeSeparators(to);
@@ -42,8 +41,7 @@ bool replaceFile(const QString &from, const QString &to)
     }
 }
 
-// Hapus file pendamping databasenya. Isinya hanya berlaku untuk database yang menulisnya: kalau tertinggal di sebelah
-// database lain, SQLite menerapkannya ke sana dan merusaknya. Jadi harus hilang sebelum filenya ditukar.
+// -wal yang ketinggalan bisa ngerusak database lain, hapus dulu
 bool removeCompanions(const QString &path)
 {
     bool gone = true;
@@ -59,15 +57,15 @@ bool removeCompanions(const QString &path)
     return gone;
 }
 
-// Salin, dan tunggu sampai benar-benar tertulis di disknya. Flashdisk bisa dicabut begitu aplikasi bilang selesai.
+// tunggu sampai beneran ketulis, flashdisk suka langsung dicabut
 bool copyToDisk(const QString &from, const QString &to)
 {
     if (!QFile::copy(from, to))
         return false;
-    QFile::setPermissions(to, QFile::ReadOwner | QFile::WriteOwner); // sumbernya bisa bertanda baca-saja
+    QFile::setPermissions(to, QFile::ReadOwner | QFile::WriteOwner);
     const auto path = QDir::toNativeSeparators(to);
     HANDLE file = INVALID_HANDLE_VALUE;
-    for (int attempt = 1;; ++attempt) { // file yang baru muncul sering dibuka antivirus sebentar
+    for (int attempt = 1;; ++attempt) {
         file = CreateFileW(reinterpret_cast<const wchar_t *>(path.utf16()), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                            nullptr, OPEN_EXISTING, 0, nullptr);
         if (file != INVALID_HANDLE_VALUE)
@@ -81,7 +79,7 @@ bool copyToDisk(const QString &from, const QString &to)
     return written;
 }
 
-// Terbaru dulu. Tanggal yang belum terjadi berasal dari jam komputer yang pernah salah, jadi ditaruh paling akhir.
+// tanggal yang belum terjadi ditaruh paling akhir
 QStringList dailyFiles(const QString &folder, const QString &today)
 {
     auto files = QDir(folder).entryList({kDailyPattern}, QDir::Files, QDir::Name | QDir::Reversed);
@@ -90,7 +88,6 @@ QStringList dailyFiles(const QString &folder, const QString &today)
     return files;
 }
 
-// Yang baru ditulis selalu urutan pertama, jadi tidak pernah ikut terhapus walau jam komputernya mundur.
 template <class Allowed>
 void prune(const QString &folder, const QString &today, Allowed allowed)
 {
@@ -101,7 +98,7 @@ void prune(const QString &folder, const QString &today, Allowed allowed)
     }
 }
 
-// Tanda bahwa .lama hanya sisa: pemulihannya sudah selesai, tetapi filenya belum bisa dihapus.
+// tanda kalau .lama tinggal sisa
 QString leftoverMark(const QString &old)
 {
     return old + u".usang"_s;
@@ -141,7 +138,6 @@ BackupSettings BackupService::target(const QString &chosenFolder) const
     return settings;
 }
 
-// Tulis ke nama sementara, periksa seluruh isinya, baru gantikan yang lama.
 Result<void> BackupService::write(const QString &source, const QString &destination) const
 {
     const QFileInfo info(destination);
@@ -158,7 +154,7 @@ Result<void> BackupService::write(const QString &source, const QString &destinat
         QFile::remove(temporary);
         return failedAt(info.path(), made.ok() ? u"tidak bisa mengganti nama"_s : made.error().detail);
     }
-    if (QFile file(destination); file.open(QIODevice::ReadWrite)) // waktunya tampil di Pengaturan
+    if (QFile file(destination); file.open(QIODevice::ReadWrite))
         file.setFileTime(m_clock.now(), QFileDevice::FileModificationTime);
     return {};
 }
@@ -215,7 +211,6 @@ bool BackupService::keptHere(const QString &file, const QString &mine) const
         if (Database::continues(file, here.filePath(name)))
             return true;
     }
-    // Yang rusak tidak berisi apa pun yang perlu dijaga. Yang sedang dipegang program lain belum tentu rusak.
     const auto probed = Database::probe(file);
     return !probed.ok() && probed.error().code != ErrorCode::DatabaseUnavailable && probed.error().code != ErrorCode::DatabaseTooNew;
 }
@@ -239,10 +234,10 @@ std::optional<QString> BackupService::placeFor(const QString &chosen, const QStr
     const auto probed = Database::probe(mine);
     QString name = u"KasirStok "_s + (probed.ok() ? probed.value().shopName : QString());
     name = name.replace(forbidden, u" "_s).simplified();
-    while (name.endsWith(u'.') || name.endsWith(u' ')) // Windows membuangnya dari akhir nama folder
+    while (name.endsWith(u'.') || name.endsWith(u' '))
         name.chop(1);
     QString folder = QDir(chosen).filePath(name);
-    for (int i = 2; !free(folder); ++i) { // toko lain dengan nama yang sama
+    for (int i = 2; !free(folder); ++i) {
         if (held(folder))
             return {};
         folder = QDir(chosen).filePath(name + u' ' + QString::number(i));
@@ -280,7 +275,7 @@ Result<BackupInfo> BackupService::inspect(const QString &file) const
         return error;
     }
     if (!probed.value().hasOwner)
-        return ErrorCode::BackupEmpty; // setelah dipulihkan, tidak ada yang bisa masuk
+        return ErrorCode::BackupEmpty;
     BackupInfo info;
     info.path = file;
     info.schemaVersion = probed.value().version;
@@ -307,7 +302,6 @@ QList<BackupInfo> BackupService::daily() const
 
 std::optional<BackupInfo> BackupService::latestHealthy() const
 {
-    // Yang sedang dipegang antivirus ditunggu sebentar, supaya tidak malah menawarkan yang lebih lama.
     const auto healthy = [this](const QString &path) -> std::optional<BackupInfo> {
         for (int attempt = 1;; ++attempt) {
             const auto info = inspect(path);
@@ -320,15 +314,14 @@ std::optional<BackupInfo> BackupService::latestHealthy() const
     };
     const auto limit = dailyName(dayKey(m_clock.now()));
     std::optional<BackupInfo> best;
-    QList<std::pair<qint64, QString>> later; // tanggalnya belum terjadi
+    QList<std::pair<qint64, QString>> later;
     for (const auto &candidate : daily()) {
         if (QFileInfo(candidate.path).fileName() > limit)
             later << std::pair(Database::history(candidate.path).value_or(0), candidate.path);
         else if (!best)
             best = healthy(candidate.path);
     }
-    // Tanggal yang belum terjadi berarti jam komputernya pernah salah, atau sedang salah sekarang, misalnya karena
-    // baterainya habis. Yang seperti itu dibandingkan menurut isinya, dari yang paling lengkap.
+    // jam komputer pernah salah, pilih yang isinya paling lengkap
     std::stable_sort(later.begin(), later.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
     for (const auto &[history, path] : later) {
         if (best && history <= best->history)
@@ -353,7 +346,6 @@ Result<void> BackupService::setAsideDaily()
     return {};
 }
 
-// Nama yang belum dipakai, supaya file pengaman tidak pernah saling menimpa.
 QString BackupService::freshPath(const QString &name) const
 {
     const auto now = m_clock.now();
@@ -378,8 +370,7 @@ Result<void> BackupService::restore(const QString &file)
         return {ErrorCode::RestoreFailed, {}, detail};
     };
 
-    // 1. Salin dulu dan periksa salinannya. Data sekarang belum disentuh. SQLite yang menyalin, karena yang dipilih bisa
-    // KasirStok.db dari komputer lama yang tidak sempat ditutup: penjualan terakhirnya masih di -wal di sebelahnya.
+    // 1. salin dulu, data sekarang belum disentuh
     QFile::remove(incoming);
     removeCompanions(incoming);
     if (!QDir().mkpath(folder()))
@@ -389,7 +380,7 @@ Result<void> BackupService::restore(const QString &file)
     if (const auto checked = Database::probe(incoming); !checked.ok())
         return giveUp(checked.error().detail);
 
-    // 2. Amankan data sekarang. Kalau sudah rusak, file aslinya yang disimpan.
+    // 2. amankan data sekarang
     bool damaged = false;
     if (QFile::exists(current)) {
         const auto safety = write(current, freshPath(u"sebelum-pulih"_s));
@@ -397,25 +388,24 @@ Result<void> BackupService::restore(const QString &file)
         if (damaged) {
             const auto state = Database::probe(current);
             if (state.ok() || state.error().code == ErrorCode::DatabaseUnavailable)
-                return giveUp(safety.error().detail); // tidak rusak, hanya belum bisa dicadangkan: disk penuh, atau sedang dipegang
+                return giveUp(safety.error().detail);
         }
     }
 
-    // 3. Tukar file.
-    for (const auto &leftover : {old, leftoverMark(old)}) { // tandanya tidak boleh berlaku untuk .lama yang baru
+    // 3. tukar file
+    for (const auto &leftover : {old, leftoverMark(old)}) {
         if (QFile::exists(leftover) && !QFile::remove(leftover))
             return giveUp(u"sisa pemulihan sebelumnya masih dipegang program lain"_s);
     }
     if (QFile::exists(current) && !replaceFile(current, old))
         return giveUp(u"database masih dipakai program lain"_s);
     if (!removeCompanions(current)) {
-        replaceFile(old, current); // masih miliknya sendiri
+        replaceFile(old, current);
         return giveUp(u"-wal masih dipakai program lain"_s);
     }
     bool good = replaceFile(incoming, current);
 
-    // 4. Buka sungguhan; cadangan dari versi lama ikut diperbarui di sini. Selama tanda cadangannya belum terhapus,
-    // recoverInterrupted() menganggap pemulihannya belum selesai.
+    // 4. coba buka
     if (good) {
         auto opened = Database::open(current);
         good = opened.ok();
@@ -430,11 +420,9 @@ Result<void> BackupService::restore(const QString &file)
     }
     if (!good) {
         QFile::remove(current);
-        // Kalau ini pun gagal, recoverInterrupted() mengembalikannya waktu aplikasi dibuka lagi.
         const bool back = removeCompanions(current) && replaceFile(old, current);
         return giveUp(back ? u"database hasil pemulihan tidak bisa dibuka"_s : u"data semula masih di .lama"_s);
     }
-    // File rusaknya disimpan. Kalau sekarang belum bisa dipindahkan, recoverInterrupted() mencobanya lagi nanti.
     if ((!damaged || replaceFile(old, freshPath(u"rusak"_s))) && QFile::exists(old) && !QFile::remove(old)) {
         QFile mark(leftoverMark(old));
         (void)mark.open(QIODevice::WriteOnly);
@@ -447,9 +435,9 @@ bool BackupService::recoverInterrupted() const
     const auto current = databasePath(), old = current + u".lama"_s, incoming = current + u".baru"_s;
     QFile::remove(incoming);
     removeCompanions(incoming);
-    if (!QFile::exists(current) && !removeCompanions(current)) // databasenya hilang, tetapi -wal di sebelahnya tertinggal
+    if (!QFile::exists(current) && !removeCompanions(current))
         return false;
-    const auto tidy = qScopeGuard([&] { removeCompanions(old); }); // juga jejak dari memeriksa file lama
+    const auto tidy = qScopeGuard([&] { removeCompanions(old); });
     if (QFile::exists(leftoverMark(old))) {
         if (!QFile::exists(old) || QFile::remove(old))
             QFile::remove(leftoverMark(old));
@@ -458,24 +446,24 @@ bool BackupService::recoverInterrupted() const
     if (!QFile::exists(old))
         return true;
 
-    if (!QFile::exists(current)) // terputus sebelum file baru terpasang
+    if (!QFile::exists(current))
         return replaceFile(old, current);
 
-    if (QFile::exists(current + u"-journal"_s)) // terputus waktu file baru dibuka untuk pertama kali
+    if (QFile::exists(current + u"-journal"_s))
         Database::settle(current);
     const auto locked = [](const Result<DatabaseInfo> &probed) {
         return !probed.ok() && probed.error().code == ErrorCode::DatabaseUnavailable;
     };
     const auto now = Database::probe(current), before = Database::probe(old);
     if (locked(now))
-        return false; // sedang dipegang program lain, belum tentu rusak
+        return false;
     if (!now.ok() && now.error().code == ErrorCode::DatabaseTooNew)
-        return true; // ditolak waktu dibuka, tanpa mengubah apa pun
+        return true;
     const bool usable = now.ok() && now.value().hasOwner;
-    if (!usable || now.value().madeAt) { // pemulihannya belum selesai, atau yang terpasang tidak bisa dipakai
+    if (!usable || now.value().madeAt) {
         if (locked(before))
             return false;
-        // Data semula kembali. Yang baru hanya dipertahankan kalau data semula rusak atau masih toko kosong.
+        // balikin data semula
         if (usable ? before.ok() && before.value().hasOwner : now.ok() || before.ok()) {
             if (!now.ok() && (!QDir().mkpath(folder()) || !replaceFile(current, freshPath(u"rusak"_s))))
                 return false;
@@ -483,7 +471,6 @@ bool BackupService::recoverInterrupted() const
         }
     }
 
-    // File baru yang dipakai. Data semula sudah ada di sebelum-pulih_*.db, kecuali kalau memang rusak.
     if (before.ok())
         QFile::remove(old);
     else if (!locked(before) && QDir().mkpath(folder()))

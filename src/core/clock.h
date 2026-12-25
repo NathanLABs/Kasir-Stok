@@ -5,7 +5,7 @@
 
 namespace ks {
 
-// Sumber waktu. Tes menggantinya dengan jam yang bisa diatur.
+// di tes diganti jam palsu
 class Clock
 {
 public:
@@ -13,8 +13,8 @@ public:
     virtual QDateTime now() const { return QDateTime::currentDateTime(); }
 };
 
-QString dayKey(const QDateTime &time);     // tanggal menurut waktu komputer: "2026-12-23"
-qint64 toStored(const QDateTime &time);    // milidetik UTC untuk disimpan
-QDateTime fromStored(qint64 milliseconds); // kembali ke waktu komputer
+QString dayKey(const QDateTime &time);
+qint64 toStored(const QDateTime &time);
+QDateTime fromStored(qint64 milliseconds);
 
 } // namespace ks

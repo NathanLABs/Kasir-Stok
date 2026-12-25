@@ -9,7 +9,6 @@ namespace ks {
 
 class AuthService;
 
-// Nama untuk dicari dan dibandingkan: huruf kecil, tanpa spasi berlebih.
 QString nameKey(const QString &name);
 
 constexpr Rupiah kMaxPrice = 999'999'999;
@@ -18,11 +17,11 @@ struct Category
 {
     qint64 id = 0;
     QString name;
-    int color = 0; // 0 sampai 7, warnanya ditentukan tampilan
+    int color = 0;
     int sort = 0;
 };
 
-// Satuan jual. Satuan dasar berisi 1000; dus isi 40 pcs berisi 40000.
+// satuan dasar 1000, dus isi 40 = 40000
 struct ItemUnit
 {
     qint64 id = 0;
@@ -40,12 +39,12 @@ struct Item
     qint64 categoryId = 0;
     SellKind kind = SellKind::Count;
     Milli stockQty = 0;
-    Rupiah averageCost = 0; // per satuan dasar
+    Rupiah averageCost = 0;
     bool hasCost = false;
-    Milli lowQty = 0; // 0: tanpa pengingat
+    Milli lowQty = 0;
     bool archived = false;
     bool hasHistory = false;
-    QList<ItemUnit> units; // satuan dasar selalu pertama
+    QList<ItemUnit> units;
 
     const ItemUnit &base() const { return units.first(); }
     const ItemUnit *unit(qint64 unitId) const;
@@ -71,7 +70,6 @@ struct BarcodeHit
 
 enum class ItemFilter { All, Low, Out, Archived };
 
-// Barang, satuan, barcode, dan kategori.
 class CatalogService
 {
 public:
@@ -87,9 +85,8 @@ public:
 
     std::optional<Item> item(qint64 id) const;
     std::optional<BarcodeHit> findBarcode(const QString &code) const;
-    // Semua kata harus ada di nama atau barcode. Barang yang diarsipkan tidak ikut.
     QList<Item> search(const QString &text, std::optional<qint64> categoryId, int limit = 200) const;
-    // Paling sering muncul di transaksi 30 hari terakhir. Toko baru: barang tanpa barcode dulu, lalu urut nama.
+    // dari 30 hari terakhir
     QList<Item> frequent(int limit = 16) const;
     QList<Item> list(ItemFilter filter, const QString &text) const;
     int lowCount() const;

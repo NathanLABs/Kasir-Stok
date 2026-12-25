@@ -22,8 +22,7 @@ QString withoutSpaces(QString code)
     return code;
 }
 
-// UPC 12 angka dan EAN 13 angka yang diawali nol adalah kode yang sama. Tergantung setelannya,
-// scanner bisa mengirim salah satu bentuk. Hasilnya dua bentuk yang harus dicari.
+// UPC 12 angka = EAN 13 angka yang diawali nol
 std::pair<QString, QString> barcodeForms(const QString &code)
 {
     const QString plain = withoutSpaces(code);
@@ -109,7 +108,7 @@ Result<void> CatalogService::removeCategory(qint64 id, const Actor &actor)
     Query used(m_db, u"SELECT count(*) FROM items WHERE category_id = ?"_s, {id});
     if (used.next() && used.i64(0) > 0)
         return {ErrorCode::CategoryInUse, {QString::number(used.i64(0))}};
-    if (categories().size() <= 1) // tanpa kategori, tidak ada barang yang bisa disimpan
+    if (categories().size() <= 1)
         return ErrorCode::LastCategory;
     Query q(m_db, u"DELETE FROM categories WHERE id = ?"_s, {id});
     if (!q.ok())
@@ -162,8 +161,7 @@ std::optional<BarcodeHit> CatalogService::findBarcode(const QString &code) const
 QList<Item> CatalogService::select(ItemFilter filter, std::optional<qint64> categoryId, const QString &text, int limit) const
 {
     const auto words = nameKey(text).split(u' ', Qt::SkipEmptyParts);
-    // Kata terpanjang menyaring di database, sisanya diperiksa setelahnya. instr() mencari apa adanya,
-    // jadi % dan _ tidak punya arti khusus.
+    // instr() biar % dan _ gak jadi wildcard
     const auto longest = std::max_element(words.begin(), words.end(),
                                           [](const QString &a, const QString &b) { return a.size() < b.size(); });
     const QString word = longest == words.end() ? u""_s : *longest;
@@ -289,7 +287,7 @@ Result<qint64> CatalogService::saveItem(const ItemDraft &draft, const Actor &act
         const bool renamed = existing->base().name.compare(units.first().name, Qt::CaseInsensitive) != 0;
         if (existing->hasHistory && (existing->kind != draft.kind || (draft.kind != SellKind::Count && renamed)))
             return ErrorCode::KindLocked;
-        units.first().id = existing->base().id; // satuan dasar selalu baris yang sama
+        units.first().id = existing->base().id;
     }
     if (!existing || !existing->archived) {
         if (const auto unique = checkUnique(draft.id.value_or(0), name, units); !unique.ok())

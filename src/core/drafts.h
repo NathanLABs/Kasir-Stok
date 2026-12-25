@@ -10,19 +10,18 @@ struct HeldCart
     QDateTime at;
 };
 
-// Keranjang yang belum dibayar. Yang aktif disimpan setiap kali berubah, jadi muncul lagi setelah mati lampu.
+// disimpan tiap berubah, jadi aman kalau mati lampu
 class DraftService
 {
 public:
     DraftService(Database &db, const Clock &clock) : m_db(db), m_clock(clock) {}
 
-    Result<void> saveActive(const Cart &cart); // keranjang kosong berarti tidak ada yang aktif
+    Result<void> saveActive(const Cart &cart);
     std::optional<Cart> loadActive();
     Result<void> clearActive();
 
     Result<void> hold(const Cart &cart, const QString &label);
-    QList<HeldCart> held(); // terbaru dulu
-    // Jadikan keranjang yang ditahan sebagai yang aktif. Yang tadinya aktif bertukar menjadi ditahan.
+    QList<HeldCart> held();
     std::optional<Cart> resume(const QString &token);
     Result<void> discard(const QString &token);
 

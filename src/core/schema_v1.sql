@@ -1,5 +1,5 @@
--- Skema versi 1. Uang dalam Rupiah, banyaknya dalam seperseribu satuan dasar, waktu dalam milidetik UTC,
--- dan day sebagai tanggal menurut waktu komputer. Satu baris paling banyak memuat satu akhir pernyataan.
+-- uang dalam Rupiah, banyaknya per seribu satuan dasar, waktu dalam milidetik UTC
+-- satu baris cuma boleh satu pernyataan
 PRAGMA application_id = 0x4B535431;
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE assets (key TEXT PRIMARY KEY, data BLOB NOT NULL);
@@ -25,7 +25,7 @@ CREATE TABLE items (
 CREATE INDEX items_name ON items(archived, name_key);
 CREATE TABLE item_units (
   id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL REFERENCES items(id),
-  name TEXT NOT NULL, factor INTEGER NOT NULL CHECK (factor > 0),  -- seperseribu satuan dasar; satuan dasar 1000
+  name TEXT NOT NULL, factor INTEGER NOT NULL CHECK (factor > 0),
   is_base INTEGER NOT NULL, price INTEGER NOT NULL CHECK (price > 0),
   barcode TEXT, active INTEGER NOT NULL DEFAULT 1);
 CREATE UNIQUE INDEX one_base_unit ON item_units(item_id) WHERE is_base = 1;
@@ -71,7 +71,7 @@ CREATE TABLE audit_log (
   id INTEGER PRIMARY KEY, at INTEGER NOT NULL, user_id INTEGER, approved_by INTEGER,
   action TEXT NOT NULL, detail TEXT NOT NULL);
 
--- Transaksi, pembayaran, dan riwayat stok hanya bisa ditambah.
+-- cuma boleh ditambah
 CREATE TRIGGER sales_no_update BEFORE UPDATE ON sales BEGIN SELECT RAISE(ABORT, 'immutable'); END;
 CREATE TRIGGER sales_no_delete BEFORE DELETE ON sales BEGIN SELECT RAISE(ABORT, 'immutable'); END;
 CREATE TRIGGER sale_lines_no_update BEFORE UPDATE ON sale_lines BEGIN SELECT RAISE(ABORT, 'immutable'); END;

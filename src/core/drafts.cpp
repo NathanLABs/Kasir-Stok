@@ -25,7 +25,6 @@ QString toJson(const Cart &cart)
     return QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact));
 }
 
-// Kosong kalau isinya rusak atau berasal dari versi yang tidak dikenal.
 std::optional<Cart> fromJson(const QString &token, const QString &label, const QString &payload)
 {
     const auto root = QJsonDocument::fromJson(payload.toUtf8()).object();

@@ -4,13 +4,13 @@
 
 namespace ks {
 
-// Mengenali flashdisk dari nomor serinya, karena huruf drivenya bisa berubah setiap dipasang.
+// dikenali dari nomor serinya, huruf drive suka ganti
 class Volumes
 {
 public:
     virtual ~Volumes() = default;
-    virtual QString serialOf(const QString &path) const;  // "1A2B-3C4D", kosong untuk folder jaringan
-    virtual QString rootOf(const QString &serial) const; // "E:/", kosong kalau tidak terpasang
+    virtual QString serialOf(const QString &path) const;
+    virtual QString rootOf(const QString &serial) const;
 };
 
 } // namespace ks

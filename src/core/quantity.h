@@ -4,15 +4,13 @@
 
 namespace ks {
 
-enum class SellKind { Count = 0, Weight = 1, Volume = 2 }; // Hitungan, Timbangan, Takaran
+enum class SellKind { Count = 0, Weight = 1, Volume = 2 };
 
 constexpr Milli kMaxQty = 999'999'000;
 
-// Hitungan hanya menerima bilangan utuh tanpa pemisah. Timbangan dan Takaran menerima titik
-// atau koma sebagai koma desimal, paling banyak tiga angka: "0.5" dan "0,5" sama-sama setengah.
-// Nol hanya sah kalau allowZero, misalnya untuk stok yang memang habis.
+// hitungan harus bulat, timbangan dan takaran maksimal 3 angka di belakang koma
 std::optional<Milli> parseQty(QStringView s, SellKind kind, bool allowZero = false);
 
-QString formatQty(Milli q); // 500 menjadi "0,5"
+QString formatQty(Milli q);
 
 } // namespace ks

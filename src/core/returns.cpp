@@ -23,7 +23,7 @@ struct ReturnService::Plan
 
     QList<Line> lines;
     Refund refund;
-    std::optional<qint64> customerId; // hanya untuk kasbon
+    std::optional<qint64> customerId;
     DebtSplit split;
 };
 
@@ -55,7 +55,7 @@ Result<ReturnService::Plan> ReturnService::plan(const ReturnInput &input) const
     if (!plan.customerId && input.refund != PayMethod::Cash && input.refund != PayMethod::Transfer)
         return ErrorCode::InvalidRefund;
 
-    QList<ReturnLine> wanted; // baris yang sama dijumlahkan
+    QList<ReturnLine> wanted;
     for (const auto &line : input.lines) {
         if (line.baseQty < 0)
             return ErrorCode::InvalidQty;
@@ -83,7 +83,7 @@ Result<ReturnService::Plan> ReturnService::plan(const ReturnInput &input) const
         const Milli sold = q.i64(4), before = q.i64(7), after = before + line.baseQty;
         if (after > sold)
             return {ErrorCode::ReturnTooMuch, {q.text(1), formatQty(sold - before) + u' ' + q.text(3)}};
-        // Dihitung dari jumlah yang sudah kembali seluruhnya, jadi retur terakhir mengambil sisa pembulatannya.
+        // retur terakhir ambil sisa pembulatannya
         const Rupiah amount = mulDivRound(q.i64(5), after, sold) - q.i64(8);
         const Rupiah cost = mulDivRound(q.i64(6), after, sold) - q.i64(9);
         plan.lines << Plan::Line{line.saleLineId, q.i64(0), line.baseQty, amount, cost};
@@ -119,7 +119,6 @@ Result<Refund> ReturnService::save(const ReturnInput &input, const Actor &actor)
     const auto &[lines, refund, customerId, split] = made.value();
 
     const auto now = m_clock.now();
-    // Kalau Pemilik sendiri yang menerima returnya, dialah yang mengizinkan.
     const Query saved(m_db,
                       u"INSERT INTO returns(sale_id, at, day, user_id, approved_by, reason, note, total, to_debt, to_cash, to_transfer)"
                       " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"_s,

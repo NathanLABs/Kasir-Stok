@@ -10,7 +10,7 @@ std::optional<Milli> parseQty(QStringView s, SellKind kind, bool allowZero)
     Milli whole = 0;
     Milli fraction = 0;
     int wholeDigits = 0;
-    int fractionDigits = -1; // -1: belum ada koma
+    int fractionDigits = -1;
     for (const QChar c : s) {
         if (c >= u'0' && c <= u'9') {
             const int digit = c.unicode() - u'0';

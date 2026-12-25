@@ -38,7 +38,7 @@ Result<void> applyDebt(Database &db, const Clock &clock, const DebtRequest &requ
 QList<DebtItem> debtItems(const Database &db, qint64 customerId)
 {
     QList<DebtItem> items;
-    // Kurangi yang belum dibayar, mulai dari yang paling lama.
+    // mulai dari yang paling lama
     const auto settle = [&items](Rupiah amount, Rupiah DebtItem::*into, const DebtItem *except = nullptr) {
         for (auto &item : items) {
             if (&item == except)
@@ -66,7 +66,7 @@ QList<DebtItem> debtItems(const Database &db, qint64 customerId)
         case DebtKind::Correction:
             if (amount < 0) {
                 settle(-amount, &DebtItem::forgiven);
-            } else if (own) { // barangnya kembali, jadi yang dulu diikhlaskan dihitung lagi
+            } else if (own) {
                 own->forgiven -= amount;
                 own->open += amount;
             } else {
@@ -84,7 +84,7 @@ QList<DebtItem> debtItems(const Database &db, qint64 customerId)
             if (own) {
                 const Rupiah part = std::min(own->open, -amount);
                 own->open -= part;
-                const Rupiah moved = -amount - part; // cicilannya pindah melunasi kasbon lain
+                const Rupiah moved = -amount - part;
                 own->paid -= moved;
                 settle(moved, &DebtItem::paid, own);
             }
@@ -97,7 +97,7 @@ QList<DebtItem> debtItems(const Database &db, qint64 customerId)
 DebtSplit splitDebt(const Database &db, qint64 customerId, qint64 saleId, Rupiah amount)
 {
     DebtItem own;
-    Rupiah others = 0; // kasbon lain yang belum dibayar
+    Rupiah others = 0;
     for (const auto &item : debtItems(db, customerId)) {
         if (item.saleId == saleId)
             own = item;
@@ -107,7 +107,7 @@ DebtSplit splitDebt(const Database &db, qint64 customerId, qint64 saleId, Rupiah
     DebtSplit split;
     const Rupiah open = std::min(amount, own.open);
     split.forgiven = std::min(amount - open, own.forgiven);
-    const Rupiah moved = std::min({amount - open - split.forgiven, own.paid, others}); // cicilannya melunasi kasbon lain
+    const Rupiah moved = std::min({amount - open - split.forgiven, own.paid, others});
     split.debt = open + moved;
     split.installments = std::min(amount - split.debt - split.forgiven, own.paid - moved);
     split.down = amount - split.debt - split.forgiven - split.installments;
@@ -117,7 +117,7 @@ DebtSplit splitDebt(const Database &db, qint64 customerId, qint64 saleId, Rupiah
 Result<void> applyDebtSplit(Database &db, const Clock &clock, const DebtSplit &split, qint64 customerId, qint64 saleId,
                             std::optional<qint64> returnId, DebtKind kind, const Actor &actor)
 {
-    // Yang menambah ditulis dulu, supaya sisanya tidak pernah minus.
+    // yang nambah ditulis dulu, biar sisanya gak sempat minus
     for (const auto &[part, amount] : {std::pair{DebtKind::Correction, split.forgiven}, std::pair{DebtKind::Refund, split.installments},
                                        std::pair{kind, -(split.debt + split.forgiven + split.installments)}}) {
         if (auto saved = applyDebt(db, clock, {customerId, part, amount, saleId, returnId}, actor); !saved.ok())
@@ -169,7 +169,7 @@ Result<qint64> CustomerService::save(const Customer &draft, const Actor &actor)
     if (!saved.ok() || (draft.id && saved.changed() != 1))
         return {ErrorCode::SaveFailed, {}, saved.error()};
     const qint64 id = draft.id ? draft.id : saved.lastId();
-    if (!audit(m_db, m_clock, actor, u"customer.save"_s, {{u"customer"_s, id}}) || !transaction.commit()) // tanpa namanya
+    if (!audit(m_db, m_clock, actor, u"customer.save"_s, {{u"customer"_s, id}}) || !transaction.commit())
         return ErrorCode::SaveFailed;
     return id;
 }

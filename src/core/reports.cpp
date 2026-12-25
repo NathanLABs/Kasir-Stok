@@ -13,7 +13,6 @@ namespace ks {
 
 namespace {
 
-// a / b dibulatkan setengah menjauhi nol. mulDivRound hanya menerima angka yang tidak minus.
 Rupiah divide(Rupiah a, qint64 times, qint64 b)
 {
     return a < 0 ? -mulDivRound(-a, times, b) : mulDivRound(a, times, b);
@@ -72,7 +71,6 @@ ReportSummary ReportService::summary(const DateRange &range) const
 
 QList<ReportPoint> ReportService::points(const DateRange &range) const
 {
-    // Kunci per hari "2026-12-23", atau per bulan "2026-12".
     const int length = range.monthly() ? 7 : 10;
     QHash<QString, ReportPoint> found;
     const auto values = [&] { return QVariantList{length} + days(range); };
@@ -153,7 +151,7 @@ QList<LedgerRow> ReportService::ledger(const DateRange &range) const
 {
     QList<LedgerRow> rows;
     QList<qint64> times;
-    QString lastText; // tanggalnya berulang ratusan kali
+    QString lastText;
     QDate lastDate;
     const auto dayOf = [&](const QString &text) {
         if (text != lastText) {
@@ -186,7 +184,7 @@ QList<LedgerRow> ReportService::ledger(const DateRange &range) const
                           back.text(4), back.text(7), -back.i64(3), -back.i64(3)};
         times << back.i64(0);
     }
-    // Diurutkan memakai angkanya. Membandingkan QDateTime satu per satu terlalu lambat untuk setahun transaksi.
+    // bandingin QDateTime satu-satu lambat banget
     QList<qsizetype> order(rows.size());
     std::iota(order.begin(), order.end(), 0);
     std::stable_sort(order.begin(), order.end(), [&](qsizetype a, qsizetype b) { return times[a] < times[b]; });

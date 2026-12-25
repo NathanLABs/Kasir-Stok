@@ -130,7 +130,7 @@ QString pattern(ErrorCode code)
 
 QString errorText(const Error &error)
 {
-    // Sekali jalan, supaya "%2" di dalam nama barang tidak ikut diganti.
+    // sekali jalan, siapa tahu nama barangnya ada %2
     const QString text = pattern(error.code);
     QString result;
     for (qsizetype i = 0; i < text.size(); ++i) {

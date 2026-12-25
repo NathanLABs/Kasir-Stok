@@ -7,21 +7,19 @@
 
 namespace ks {
 
-// Penjualan, Cicilan, Uang masuk, Uang keluar, Batal, Retur
 enum class CashKind { Sale = 0, Installment = 1, In = 2, Out = 3, Void = 4, Return = 5 };
 
 struct CashRequest
 {
     CashKind kind = CashKind::Sale;
-    Rupiah amount = 0; // negatif: keluar dari laci
+    Rupiah amount = 0; // minus = keluar dari laci
     std::optional<qint64> saleId = {};
     std::optional<qint64> returnId = {};
     std::optional<qint64> customerId = {};
     QString note = {};
 };
 
-// Satu-satunya jalan uang tunai masuk atau keluar laci. Masuk ke kasir yang sedang dibuka; kalau belum ada yang dibuka,
-// tetap tercatat tanpa kasir. Nol tidak dicatat. Harus dipanggil di dalam Transaction milik tindakannya.
+// uang tunai cuma boleh lewat sini, di dalam Transaction
 Result<void> applyCash(Database &db, const Clock &clock, const CashRequest &request, const Actor &actor);
 
 struct CashMove
@@ -29,12 +27,11 @@ struct CashMove
     qint64 id = 0;
     QDateTime at;
     CashKind kind = CashKind::In;
-    Rupiah amount = 0; // negatif: keluar
+    Rupiah amount = 0;
     QString note;
     QString userName;
 };
 
-// Dari Buka kasir sampai Tutup kasir. Hanya satu yang bisa terbuka.
 struct Shift
 {
     qint64 id = 0;
@@ -43,15 +40,14 @@ struct Shift
     Rupiah opening = 0;
     std::optional<QDateTime> closedAt;
     QString closedBy;
-    Rupiah expected = 0; // yang masih terbuka: sampai sekarang
+    Rupiah expected = 0;
     Rupiah counted = 0;
-    int counts = 0; // berapa kali dihitung dengan selisih yang sudah terlihat
+    int counts = 0;
     QString note;
 
-    Rupiah difference() const { return counted - expected; } // negatif: kurang
+    Rupiah difference() const { return counted - expected; }
 };
 
-// Rincian isi laci, hanya untuk Pemilik. out dan refunds ditulis positif.
 struct ShiftTotals
 {
     Rupiah opening = 0;
@@ -59,7 +55,7 @@ struct ShiftTotals
     Rupiah installments = 0;
     Rupiah in = 0;
     Rupiah out = 0;
-    Rupiah refunds = 0; // karena pembatalan dan retur
+    Rupiah refunds = 0;
 
     Rupiah expected() const { return opening + sales + installments + in - out - refunds; }
 };
@@ -77,16 +73,15 @@ public:
 
     std::optional<Shift> current() const;
     std::optional<Shift> shift(qint64 id) const;
-    QList<Shift> closed(int limit = 60) const; // terbaru dulu
+    QList<Shift> closed(int limit = 60) const;
 
     Result<qint64> open(Rupiah opening, const Actor &actor);
-    // kind: In atau Out. amount selalu positif.
     Result<void> addCash(CashKind kind, Rupiah amount, const QString &note, const Actor &actor);
-    QList<CashMove> handMoves(qint64 shiftId) const; // uang masuk dan keluar yang dicatat sendiri, paling lama dulu
+    QList<CashMove> handMoves(qint64 shiftId) const;
 
-    // Selisihnya baru terlihat setelah menghitung, dan setiap kali melihatnya dicatat.
+    // tiap lihat selisih dicatat
     Result<ShiftCount> count(Rupiah counted, const Actor &actor);
-    // seenExpected: yang ditampilkan count(). Berbeda berarti ada uang yang masuk atau keluar sejak dihitung.
+    // kalau beda, ada uang masuk atau keluar sejak dihitung
     Result<void> close(Rupiah counted, Rupiah seenExpected, const QString &note, const Actor &actor);
 
     ShiftTotals totals(qint64 shiftId) const;

@@ -12,7 +12,7 @@ namespace ks {
 
 namespace {
 
-// Pecah berkas SQL menjadi pernyataan. Isi pemicu (BEGIN ... END;) tidak dipotong.
+// dipecah per pernyataan, BEGIN...END jangan kepotong
 QStringList statements(const QString &sql)
 {
     QStringList list;
@@ -38,11 +38,10 @@ QStringList statements(const QString &sql)
 
 constexpr int kReadOnlyFile = 8;
 constexpr int kNotADatabase = 26;
-constexpr int kWriteWaitMs = 3000; // selama ini program lain boleh memegang file yang baru akan dibuka
+constexpr int kWriteWaitMs = 3000;
 
 const auto kReadOnly = u"QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=5000"_s;
 
-// Lihat DatabaseInfo::history. File versi 1 belum punya buku laci dan kasbon.
 QString historySql(int version)
 {
     return version < 2 ? u"SELECT (SELECT ifnull(max(id), 0) FROM stock_moves) + (SELECT ifnull(max(id), 0) FROM audit_log)"
@@ -59,7 +58,6 @@ ErrorCode classify(const QSqlError &error)
     return code == kCorrupt || code == kNotADatabase ? ErrorCode::DatabaseCorrupt : ErrorCode::DatabaseUnavailable;
 }
 
-// Sambungan sementara yang selalu dibereskan.
 class RawConnection
 {
 public:
@@ -85,7 +83,6 @@ public:
         return read(sql, ignored, values);
     }
 
-    // Nilai pertama dari baris pertama, atau kosong kalau tidak ada baris.
     bool read(const QString &sql, QVariant &value, const QVariantList &values = {})
     {
         QSqlQuery q(QSqlDatabase::database(m_name, false));
@@ -157,7 +154,7 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
 {
     const QString name = u"kasirstok-"_s + QUuid::createUuid().toString(QUuid::WithoutBraces);
     std::unique_ptr<Database> db(new Database(name, path));
-    if (QFile file(path); file.exists() && !(file.permissions() & QFile::WriteUser)) // misalnya disalin dari CD
+    if (QFile file(path); file.exists() && !(file.permissions() & QFile::WriteUser))
         file.setPermissions(file.permissions() | QFile::WriteUser);
     auto connection = QSqlDatabase::addDatabase(u"QSQLITE"_s, name);
     connection.setDatabaseName(path);
@@ -165,7 +162,6 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
     if (!connection.open())
         return {ErrorCode::DatabaseUnavailable, {}, connection.lastError().text()};
 
-    // Kenali file-nya dulu. Sampai titik ini belum ada yang ditulis.
     const auto read = [&](const QString &sql, QVariant &value) -> std::optional<Error> {
         QSqlQuery q(connection);
         if (q.exec(sql) && q.next()) {
@@ -194,12 +190,11 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
             return {ErrorCode::DatabaseCorrupt, {}, health.toString()};
     }
 
-    // Kalau program lain sedang memegang filenya, misalnya menyalinnya ke flashdisk, SQLite diam-diam membukanya hanya
-    // untuk dibaca. Tidak ada yang bisa disimpan sampai aplikasinya dibuka ulang, jadi ditunggu dulu sampai bisa ditulis.
+    // kalau lagi dipegang program lain, SQLite diam-diam buka read-only
     for (int waited = 0;; waited += 100) {
         QSqlError refused;
         {
-            // Dicoba dengan menulis sungguhan lalu dibatalkan. BEGIN IMMEDIATE saja tidak ditolak.
+            // BEGIN IMMEDIATE saja gak ketahuan, jadi coba nulis
             QSqlQuery q(connection);
             const bool writable = q.exec(u"BEGIN"_s) && q.exec(u"PRAGMA user_version = "_s + QString::number(version.toInt()));
             refused = q.lastError();
@@ -215,7 +210,7 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
             return {ErrorCode::DatabaseUnavailable, {}, connection.lastError().text()};
     }
 
-    // WAL dengan synchronous FULL: transaksi yang sudah di-commit bertahan saat listrik mati.
+    // FULL biar tahan mati listrik
     if (!db->run(u"PRAGMA journal_mode = WAL"_s) || !db->run(u"PRAGMA synchronous = FULL"_s)
         || !db->run(u"PRAGMA foreign_keys = ON"_s))
         return {ErrorCode::DatabaseUnavailable, {}, db->lastError()};
@@ -245,7 +240,6 @@ Result<DatabaseInfo> Database::probe(const QString &path)
     if (!raw.isOpen())
         return {ErrorCode::DatabaseUnavailable, {}, raw.error().text()};
     const auto failed = [&]() -> Error {
-        // Bukan file SQLite sama sekali berarti bukan milik kita, bukan cadangan yang rusak.
         const bool foreign = (raw.error().nativeErrorCode().toInt() & 0xff) == kNotADatabase;
         return {foreign ? ErrorCode::NotKasirStok : classify(raw.error()), {}, raw.error().text()};
     };
@@ -291,11 +285,9 @@ bool Database::continues(const QString &older, const QString &newer)
     QVariant version;
     if (!a.isOpen() || !b.isOpen() || !a.read(u"PRAGMA user_version"_s, version))
         return false;
-    // Barisnya tidak pernah dihapus, dan nomor beserta waktunya tidak pernah diubah. Keduanya hanya cocok kalau memang
-    // baris yang sama.
     struct Row
     {
-        int since; // versi database yang pertama punya tabelnya
+        int since;
         QString last, time, find;
     };
     for (const auto &[since, last, time, find] :
@@ -305,12 +297,12 @@ bool Database::continues(const QString &older, const QString &newer)
           Row{2, u"SELECT max(id) FROM debt_entries"_s, u"SELECT at FROM debt_entries WHERE id = ?"_s,
               u"SELECT 1 FROM debt_entries WHERE id = ? AND at = ?"_s}}) {
         if (version.toInt() < since)
-            continue; // tabelnya belum ada, jadi belum ada isinya
+            continue;
         QVariant id, when, found;
         if (!a.read(last, id))
             return false;
         if (id.isNull())
-            continue; // belum ada isinya
+            continue;
         if (!a.read(time, when, {id}) || !b.read(find, found, {id, when}) || found.isNull())
             return false;
     }
@@ -324,7 +316,6 @@ Result<void> Database::snapshot(const QString &from, const QString &to, qint64 m
         if (!source.isOpen() || !source.run(u"VACUUM INTO ?"_s, {to}))
             return {classify(source.error()), {}, source.error().text()};
     }
-    // Antivirus dan program sinkronisasi membuka file yang baru muncul sebentar, dan selama itu tidak bisa ditulis.
     for (int waited = 0;; waited += 100) {
         QSqlError refused;
         {
@@ -345,13 +336,13 @@ Result<void> Database::snapshot(const QString &from, const QString &to, qint64 m
 Query::Query(const Database &db, const QString &sql, const QVariantList &values)
     : m_query(QSqlDatabase::database(db.m_connection, false))
 {
-    if (db.m_refused > 0) // transaksinya tidak bisa dimulai
+    if (db.m_refused > 0)
         return;
     m_query.setForwardOnly(true);
     m_ok = m_query.prepare(sql);
     if (m_ok) {
         for (const auto &value : values) {
-            // Qt menyimpan QString() sebagai NULL. NULL yang disengaja ditulis dengan orNull() atau QVariant kosong.
+            // QString() kosong jadi NULL di Qt
             const bool empty = !value.isNull() && value.typeId() == QMetaType::QString && value.toString().isNull();
             m_query.addBindValue(empty ? QVariant(u""_s) : value);
         }

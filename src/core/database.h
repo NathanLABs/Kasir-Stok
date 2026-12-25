@@ -15,26 +15,25 @@ namespace ks {
 struct Migration
 {
     int version;
-    QString sql; // satu pernyataan boleh beberapa baris, tetapi satu baris hanya satu pernyataan
+    QString sql; // satu baris cuma boleh satu pernyataan
 };
 
 QList<Migration> builtinMigrations();
 
-// Dipanggil sekali sebelum database lama diubah, dengan lokasi dan versi lamanya.
 using BeforeMigrate = std::function<Result<void>(const QString &path, int fromVersion)>;
 
 struct DatabaseInfo
 {
     int version = 0;
     int itemCount = 0;
-    bool hasOwner = false; // salah: toko kosong yang pengaturan awalnya belum selesai
+    bool hasOwner = false;
     std::optional<qint64> lastSaleAt;
-    std::optional<qint64> madeAt; // hanya ada di file cadangan
-    qint64 history = 0;           // bertambah setiap kali datanya berubah; untuk membandingkan dua cadangan
+    std::optional<qint64> madeAt;
+    qint64 history = 0;
     QString shopName;
 };
 
-// Satu sambungan ke database toko. Dipakai dari satu utas saja.
+// pakai dari satu thread saja
 class Database
 {
 public:
@@ -44,44 +43,36 @@ public:
                                                   const QList<Migration> &migrations = builtinMigrations());
     ~Database();
 
-    // Periksa seluruh isi file tanpa mengubahnya.
     static Result<DatabaseInfo> probe(const QString &path);
-    // Selesaikan penulisan yang terputus listrik (-journal yang tertinggal) di file milik sendiri. Sebelum itu, probe()
-    // yang hanya membaca akan ditolak.
     static void settle(const QString &path);
-    // Seperti DatabaseInfo::history, tanpa memeriksa isi filenya, jadi cepat. Kosong kalau tidak bisa dibaca.
     static std::optional<qint64> history(const QString &path);
-    // Benar kalau newer adalah lanjutan dari older: barang, perubahan stok, uang laci, dan kasbon terakhir di older ada
-    // juga di sana.
     static bool continues(const QString &older, const QString &newer);
 
-    // Salinan utuh ke file baru, walau database sedang dipakai sambungan lain atau belum sempat ditutup. Tanpa keepSource,
-    // -wal yang tertinggal sekalian digabung ke sumbernya; dengan keepSource, sumbernya hanya dibaca.
     static Result<void> snapshot(const QString &from, const QString &to, qint64 madeAt, bool keepSource = false);
 
     Database(const Database &) = delete;
     Database &operator=(const Database &) = delete;
 
     QString path() const { return m_path; }
-    qint64 changeCount() const; // baris yang sudah diubah lewat sambungan ini
+    qint64 changeCount() const;
 
 private:
     friend class Query;
     friend class Transaction;
 
     Database(QString connection, QString path);
-    bool run(const QString &sql) const; // pernyataan tetap tanpa nilai: PRAGMA, BEGIN, dan isi migrasi
+    bool run(const QString &sql) const;
     QString lastError() const { return m_lastError; }
 
     QString m_connection;
     QString m_path;
     mutable QString m_lastError;
-    int m_depth = 0;       // transaksi bersarang
-    bool m_doomed = false; // ada bagian yang tidak di-commit
-    int m_refused = 0;     // transaksi yang tidak bisa dimulai dan belum selesai cakupannya
+    int m_depth = 0;
+    bool m_doomed = false;
+    int m_refused = 0;
 };
 
-// Menjalankan satu pernyataan SQL. Nilai selalu lewat parameter, tidak pernah dirangkai ke dalam SQL.
+// nilai selalu lewat parameter
 class Query
 {
 public:
@@ -106,11 +97,9 @@ private:
     bool m_ok = false;
 };
 
-QVariant orNull(const std::optional<qint64> &value); // untuk kolom yang boleh kosong
+QVariant orNull(const std::optional<qint64> &value);
 
-// Berhasil semua atau batal semua. Tanpa commit(), semuanya dibatalkan. Boleh bersarang:
-// kalau satu bagian di dalam tidak di-commit, seluruhnya batal. Kalau transaksinya tidak bisa dimulai, semua Query
-// di dalam cakupannya ditolak, supaya tidak ada yang tersimpan satu per satu.
+// tanpa commit() semuanya batal, boleh bersarang
 class [[nodiscard]] Transaction
 {
 public:

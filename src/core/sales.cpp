@@ -18,7 +18,6 @@ namespace {
 
 constexpr qint64 kClockTolerance = 10 * 60 * 1000;
 
-// Barang hitungan dan semua kemasan dijual utuh.
 bool isValidQty(const PricedLine &line)
 {
     const bool whole = line.kind == SellKind::Count || !line.isBase;
@@ -93,8 +92,7 @@ std::optional<SaleResult> SaleService::findByToken(const QString &token) const
 
 Result<void> SaleService::checkClock(const SaleOptions &options, const Actor &actor) const
 {
-    // Dibandingkan dengan transaksi yang terakhir dicatat, bukan yang jamnya paling besar. Jadi setelah
-    // Pemilik mengizinkan sekali, penjualan berikutnya berjalan biasa dengan jam yang baru.
+    // dibandingkan sama yang terakhir dicatat, bukan yang jamnya paling besar
     Query q(m_db, u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s);
     if (q.next() && toStored(m_clock.now()) < q.i64(0) - kClockTolerance
         && !(options.clockApproved && m_auth.allowed(actor)))
@@ -196,7 +194,7 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
             return {ErrorCode::SaveFailed, {}, line.error()};
     }
 
-    // Kasbon yang dibayar sebagian dulu punya dua baris: tunai, lalu sisanya kasbon.
+    // kasbon pakai uang muka jadi dua baris
     const Rupiah inCash = payment.method == PayMethod::Cash ? priced.total : onCredit ? tendered : 0;
     const auto pay = [&](PayMethod method, Rupiah amount, Rupiah given, Rupiah change) {
         return Query(m_db, u"INSERT INTO payments(sale_id, method, amount, tendered, change) VALUES (?, ?, ?, ?, ?)"_s,
@@ -224,7 +222,7 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
 struct SaleService::VoidPlan
 {
     Refund refund;
-    std::optional<qint64> customerId; // hanya untuk kasbon
+    std::optional<qint64> customerId;
     DebtSplit split;
 };
 
@@ -277,7 +275,6 @@ Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QStri
         return plan.error();
 
     const auto now = m_clock.now();
-    // Kalau Pemilik sendiri yang membatalkan, dialah yang mengizinkan.
     const Query logged(m_db,
                        u"INSERT INTO voids(sale_id, at, day, user_id, approved_by, reason, note, refund_method)"
                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"_s,
@@ -329,7 +326,6 @@ QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
         row.items = q.text(6);
         row.customer = q.text(7);
         row.returned = q.i64(8);
-        // Nomor boleh diketik tanpa nol di depannya, atau belum selesai diketik.
         const bool byNumber = QString::number(row.number) == wanted || receiptNumber(row.number).startsWith(wanted);
         if (wanted.isEmpty() || byNumber || row.items.toLower().contains(wanted))
             rows << row;

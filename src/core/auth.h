@@ -18,35 +18,31 @@ struct User
     bool active = true;
 };
 
-// "30 detik" atau "15 menit", menurut bahasa aplikasi.
 QString waitText(int seconds);
 
-bool isValidPin(const QString &pin); // 4 sampai 6 angka
+bool isValidPin(const QString &pin);
 
-// Pengguna, PIN, dan kode pemulihan. Lima kali salah mengunci 30 detik, lalu berlipat sampai 15 menit.
-// Hitungannya disimpan di database, jadi tidak hilang saat aplikasi ditutup.
+// salah 5x dikunci 30 detik, terus dobel sampai 15 menit
 class AuthService
 {
 public:
     AuthService(Database &db, const Clock &clock, int rounds = 600'000);
 
     bool hasOwner() const;
-    static QString newRecoveryCode(); // "XXXX-XXXX-XXXX"
-    // Mengembalikan kode pemulihan. Kodenya boleh disiapkan lebih dulu, supaya bisa dicatat sebelum disimpan.
+    static QString newRecoveryCode();
     Result<QString> createOwner(const QString &name, const QString &pin, const QString &code = newRecoveryCode());
     Result<qint64> addCashier(const QString &name, const QString &pin, const Actor &actor);
     Result<void> setActive(qint64 id, bool active, const Actor &actor);
     Result<void> changePin(qint64 id, const QString &pin, const Actor &actor);
-    QList<User> users(bool includeInactive = false) const; // kasir urut nama, Pemilik terakhir
+    QList<User> users(bool includeInactive = false) const;
 
     Result<User> login(qint64 id, const QString &pin);
-    Result<User> verifyOwner(const QString &pin); // memakai hitungan salah yang sama dengan login Pemilik
-    int lockedSeconds(qint64 id);                 // 0 kalau tidak terkunci
+    Result<User> verifyOwner(const QString &pin);
+    int lockedSeconds(qint64 id);
 
-    Result<QString> resetOwnerPin(const QString &code, const QString &newPin); // mengembalikan kode baru
+    Result<QString> resetOwnerPin(const QString &code, const QString &newPin);
     Result<QString> renewRecoveryCode(const Actor &actor);
 
-    // Benar kalau pelakunya Pemilik, atau Pemilik mengizinkannya.
     bool allowed(const Actor &actor) const;
 
 private:
@@ -67,7 +63,7 @@ private:
     Result<void> storePin(qint64 id, const QString &pin);
     Result<QString> storeRecoveryCode(const QString &code);
     int remaining(const Secret &secret) const;
-    bool capLock(Secret &secret) const; // benar kalau kuncinya baru saja diperpendek dan perlu disimpan
+    bool capLock(Secret &secret) const;
     template <class Save>
     Result<void> check(Secret secret, const QByteArray &input, bool isPin, Save save);
 

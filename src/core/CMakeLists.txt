@@ -1,4 +1,3 @@
-# kscore: semua aturan uang, stok, pengguna, dan cadangan. Tidak mengenal layar.
 add_library(kscore STATIC
   money.h money.cpp
   quantity.h quantity.cpp

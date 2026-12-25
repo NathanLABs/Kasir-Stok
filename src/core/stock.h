@@ -11,7 +11,6 @@ class AuthService;
 
 enum class MoveKind { In = 0, Sale = 1, Void = 2, Return = 3, Correction = 4 };
 
-// Rusak, Hilang, Kedaluwarsa, Salah hitung, Dipakai sendiri, Lainnya
 enum class CorrectionReason { Damaged = 0, Lost = 1, Expired = 2, Miscount = 3, OwnUse = 4, Other = 5 };
 
 struct StockMove
@@ -21,10 +20,10 @@ struct StockMove
     QString itemName;
     QDateTime at;
     MoveKind kind = MoveKind::In;
-    Milli qty = 0;    // negatif: keluar
-    Rupiah value = 0; // negatif: keluar
+    Milli qty = 0;
+    Rupiah value = 0;
     Milli balance = 0;
-    QString unitName; // satuan dasar
+    QString unitName;
     std::optional<int> saleNumber;
     std::optional<CorrectionReason> reason;
     QString note;
@@ -36,24 +35,23 @@ struct MoveFilter
 {
     std::optional<qint64> itemId = {};
     std::optional<MoveKind> kind = {};
-    QString fromDay = {}; // "2026-12-23", kosong: tanpa batas
+    QString fromDay = {};
     QString toDay = {};
-    QString text = {}; // bagian dari nama barang
+    QString text = {};
 };
 
 struct MoveRequest
 {
     qint64 itemId = 0;
     MoveKind kind = MoveKind::In;
-    Milli qty = 0;                    // negatif: keluar
-    std::optional<Rupiah> value = {}; // wajib untuk yang masuk; untuk yang keluar dihitung dari modal rata-rata
+    Milli qty = 0;
+    std::optional<Rupiah> value = {};
     std::optional<qint64> saleId = {};
     std::optional<int> reason = {};
     QString note = {};
 };
 
-// Satu-satunya jalan mengubah stok. Mengembalikan nilai yang berpindah sebagai angka positif.
-// Harus dipanggil di dalam Transaction, dan izinnya sudah diperiksa pemanggil.
+// stok cuma boleh berubah lewat sini, di dalam Transaction
 Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &request, const Actor &actor);
 
 struct ReceivePreview
@@ -67,17 +65,14 @@ class StockService
 public:
     StockService(Database &db, const Clock &clock, const AuthService &auth) : m_db(db), m_clock(clock), m_auth(auth) {}
 
-    // qty dalam satuan yang dipilih; totalCost untuk semuanya.
     Result<void> receive(qint64 itemId, qint64 unitId, Milli qty, Rupiah totalCost, const Actor &actor);
-    // Hasil receive() kalau disimpan sekarang. Kosong kalau isiannya belum benar.
     std::optional<ReceivePreview> previewReceive(qint64 itemId, qint64 unitId, Milli qty, Rupiah totalCost) const;
-    // actual adalah jumlah sebenarnya di rak. unitCost hanya dipakai kalau barang belum pernah punya modal.
     Result<void> correctTo(qint64 itemId, Milli actual, CorrectionReason reason, const QString &note,
                            std::optional<Rupiah> unitCost, const Actor &actor);
-    QList<StockMove> history(const MoveFilter &filter, int limit = 200, int offset = 0) const; // terbaru dulu
+    QList<StockMove> history(const MoveFilter &filter, int limit = 200, int offset = 0) const;
 
 private:
-    Result<Milli> baseQty(qint64 itemId, qint64 unitId, Milli qty) const; // isi satuannya dikali banyaknya
+    Result<Milli> baseQty(qint64 itemId, qint64 unitId, Milli qty) const;
 
     Database &m_db;
     const Clock &m_clock;

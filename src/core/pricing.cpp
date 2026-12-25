@@ -8,7 +8,7 @@ namespace ks {
 Rupiah lineTotal(Rupiah unitPrice, Milli qty, Rupiah step)
 {
     if (step > 1) {
-        // Sekali hitung. Membulatkan ke rupiah dulu bisa menaikkan 10.549,5 menjadi 10.600.
+        // bulatkan sekali saja, kalau dua kali 10.549,5 jadi 10.600
         if (const Rupiah rounded = mulDivRound(unitPrice, qty, 1000 * step) * step)
             return rounded;
     }

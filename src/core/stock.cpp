@@ -10,8 +10,6 @@ namespace ks {
 
 namespace {
 
-// Modal disalin ke setiap penjualan berikutnya, dan penjualan yang sudah tersimpan tidak bisa diubah. Batasnya sama
-// dengan harga jual.
 bool plausibleCost(Rupiah cost, Milli baseQty)
 {
     return cost <= mulDiv(kMaxPrice, baseQty, 1000).quotient;
@@ -41,7 +39,7 @@ Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &re
         putStock(after, request.qty, moved);
     }
 
-    // Syarat nilai lama membuat perubahan yang bertabrakan gagal, bukan saling menimpa.
+    // cek nilai lama, biar yang tabrakan gagal bukan nimpa
     const Query updated(db, u"UPDATE items SET stock_qty = ?, stock_value = ?, last_unit_cost = ?, has_cost = ?"
                             " WHERE id = ? AND stock_qty = ? AND stock_value = ?"_s,
                         {after.qty, after.value, after.lastUnitCost, after.hasCost, request.itemId, before.qty, before.value});
@@ -70,7 +68,6 @@ Result<Milli> StockService::baseQty(qint64 itemId, qint64 unitId, Milli qty) con
         return {ErrorCode::SaveFailed, {}, u"satuan tidak ada"_s};
     if (q.flag(2))
         return {ErrorCode::ItemArchived, {q.text(0)}};
-    // Kemasan selalu utuh, begitu juga barang hitungan.
     const bool whole = SellKind(q.i32(1)) == SellKind::Count || !q.flag(4);
     if (qty <= 0 || qty > kMaxQty || (whole && qty % 1000 != 0))
         return ErrorCode::InvalidQty;
@@ -162,7 +159,6 @@ QList<StockMove> StockService::history(const MoveFilter &filter, int limit, int 
     QVariantList values{kind, kind, filter.fromDay, filter.fromDay, filter.toDay, filter.toDay, text, text, limit, offset};
     if (filter.itemId)
         values.prepend(*filter.itemId);
-    // Dua bentuk, supaya riwayat satu barang memakai indeksnya.
     Query q = filter.itemId ? Query(m_db, KS_MOVES u" WHERE m.item_id = ?" KS_MOVES_WHERE ""_s, values)
                             : Query(m_db, KS_MOVES u" WHERE 1 = 1" KS_MOVES_WHERE ""_s, values);
 #undef KS_MOVES

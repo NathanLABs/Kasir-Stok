@@ -21,7 +21,6 @@ QString grouped(std::uint64_t v)
     return digits;
 }
 
-// (a * b + extra) / c
 Division divide(std::int64_t a, std::int64_t b, std::int64_t c, unsigned __int64 extra)
 {
     Q_ASSERT(a >= 0 && b >= 0 && c > 0);
@@ -31,7 +30,7 @@ Division divide(std::int64_t a, std::int64_t b, std::int64_t c, unsigned __int64
     low += extra;
     if (low < extra)
         ++high;
-    if (high >= divisor) // tidak muat 64-bit; tidak tercapai dengan batas isian aplikasi
+    if (high >= divisor)
         return {std::numeric_limits<std::int64_t>::max(), 0};
     unsigned __int64 remainder = 0;
     const auto quotient = _udiv128(high, low, divisor, &remainder);
@@ -76,7 +75,7 @@ std::optional<Rupiah> parseRupiah(QStringView s)
     if (s.isEmpty())
         return {};
 
-    // Titik atau koma hanya sah sebagai pemisah ribuan: kelompok pertama 1-3 angka, sisanya tepat 3.
+    // 3.500 boleh, 35.00 gak
     QChar separator;
     qsizetype run = 0;
     Rupiah value = 0;

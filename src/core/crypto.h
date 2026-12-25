@@ -4,9 +4,9 @@
 
 namespace ks {
 
-// Fungsi kripto bawaan Windows (CNG).
-QByteArray pbkdf2Sha256(const QByteArray &secret, const QByteArray &salt, int rounds); // 32 byte
+// pakai CNG bawaan Windows
+QByteArray pbkdf2Sha256(const QByteArray &secret, const QByteArray &salt, int rounds);
 QByteArray randomBytes(int count);
-bool sameSecret(const QByteArray &a, const QByteArray &b); // lama membandingkannya tidak bergantung isinya
+bool sameSecret(const QByteArray &a, const QByteArray &b);
 
 } // namespace ks

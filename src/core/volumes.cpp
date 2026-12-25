@@ -27,7 +27,7 @@ QString serialOfRoot(const QString &root)
     return hex.first(4) + u'-' + hex.sliced(4);
 }
 
-// Pembaca kartu yang kosong tidak boleh memunculkan kotak pesan Windows.
+// biar Windows gak munculin kotak pesan kalau card reader kosong
 class QuietErrors
 {
 public:

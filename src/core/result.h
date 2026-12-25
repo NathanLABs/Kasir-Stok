@@ -8,7 +8,6 @@
 
 namespace ks {
 
-// Hasil yang berisi nilai atau kesalahan. Tidak boleh diabaikan pemanggilnya.
 template <class T>
 class [[nodiscard]] Result
 {

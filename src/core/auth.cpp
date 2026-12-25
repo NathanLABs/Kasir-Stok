@@ -17,7 +17,7 @@ namespace {
 constexpr int kFreeAttempts = 5;
 constexpr int kFirstLock = 30;
 constexpr int kLongestLock = 900;
-constexpr auto kCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"_L1; // 32 huruf, tanpa I, O, 0, dan 1 yang mirip
+constexpr auto kCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"_L1; // tanpa I, O, 0, 1 biar gak ketuker
 
 QByteArray normalizedCode(const QString &code)
 {
@@ -124,10 +124,10 @@ int AuthService::remaining(const Secret &secret) const
     const qint64 left = secret.lockedUntil - toStored(m_clock.now());
     if (left <= 0)
         return 0;
-    return int(std::min<qint64>((left + 999) / 1000, kLongestLock)); // jam yang mundur tidak memperpanjang kunci
+    return int(std::min<qint64>((left + 999) / 1000, kLongestLock));
 }
 
-// Jam yang mundur membuat kuncinya berakhir jauh di masa depan. Batas 15 menitnya disimpan, supaya hitungannya berjalan.
+// jam mundur bikin kuncinya kepanjangan, potong ke 15 menit
 bool AuthService::capLock(Secret &secret) const
 {
     const qint64 until = toStored(m_clock.now()) + qint64(remaining(secret)) * 1000;
@@ -170,7 +170,7 @@ Result<void> AuthService::check(Secret secret, const QByteArray &input, bool isP
         lock = std::min(kFirstLock << std::min(secret.failed - kFreeAttempts, 10), kLongestLock);
         secret.lockedUntil = toStored(m_clock.now()) + qint64(lock) * 1000;
     }
-    if (!save(secret)) // tanpa catatan, percobaan tidak terbatas
+    if (!save(secret))
         return ErrorCode::SaveFailed;
     if (lock > 0)
         return {ErrorCode::PinLocked, {waitText(lock)}};

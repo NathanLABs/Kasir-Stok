@@ -68,9 +68,9 @@ struct Error
 {
     ErrorCode code;
     QStringList args = {};
-    QString detail = {}; // untuk log, tidak ditampilkan ke pengguna
+    QString detail = {};
 };
 
-QString errorText(const Error &error); // kalimat untuk pengguna, menurut bahasa aplikasi
+QString errorText(const Error &error);
 
 } // namespace ks

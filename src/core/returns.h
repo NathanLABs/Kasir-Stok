@@ -5,18 +5,17 @@
 
 namespace ks {
 
-// Satu baris transaksi dan berapa yang masih bisa diretur. Banyaknya dalam satuan dasar, supaya sebagian isi dus bisa
-// dikembalikan.
+// dalam satuan dasar, biar isi dus bisa balik sebagian
 struct ReturnableLine
 {
     qint64 saleLineId = 0;
     QString itemName;
-    QString soldAs; // "1 dus"
+    QString soldAs;
     SellKind kind = SellKind::Count;
     QString baseUnit;
     Milli baseQty = 0;
     Milli returnedQty = 0;
-    Rupiah net = 0; // harganya setelah diskon
+    Rupiah net = 0;
     Rupiah returnedAmount = 0;
 };
 
@@ -32,7 +31,7 @@ struct ReturnInput
     QList<ReturnLine> lines;
     ReturnReason reason = ReturnReason::WrongItem;
     QString note = {};
-    PayMethod refund = PayMethod::Cash; // Tunai atau Transfer; penjualan kasbon selalu memotong kasbon dulu, lalu tunai
+    PayMethod refund = PayMethod::Cash;
 };
 
 class ReturnService
@@ -41,9 +40,7 @@ public:
     ReturnService(Database &db, const Clock &clock, const AuthService &auth) : m_db(db), m_clock(clock), m_auth(auth) {}
 
     QList<ReturnableLine> lines(qint64 saleId) const;
-    // Uang yang akan dikembalikan save(), untuk ditunjukkan dulu.
     Result<Refund> preview(const ReturnInput &input) const;
-    // Stok, uang, dan kasbonnya kembali sekaligus, atau tidak sama sekali. Barang yang rusak langsung dicatat keluar lagi.
     Result<Refund> save(const ReturnInput &input, const Actor &actor);
 
 private:

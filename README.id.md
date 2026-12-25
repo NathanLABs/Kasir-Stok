@@ -62,6 +62,8 @@ QRIS dan transfer dicatat manual. Aplikasi tidak terhubung ke bank mana pun, jad
 
 Printer struknya harus sudah terpasang di Windows. Setelah itu pilih di **Pengaturan, Struk dan printer**, lalu cetak contohnya.
 
+![Riwayat transaksi dengan pratinjau struk 58 mm](docs/gambar/id/riwayat.png)
+
 ![Daftar barang dengan formulir satu barang](docs/gambar/id/barang.png)
 
 ## Cadangan

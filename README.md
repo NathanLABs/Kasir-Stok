@@ -62,6 +62,8 @@ QRIS and transfers are recorded by hand. The app does not talk to any bank, so c
 
 The receipt printer has to be installed in Windows first. Then choose it under **Settings, Receipt and printer**, and print a sample.
 
+![Sales history with a preview of a 58 mm receipt](docs/gambar/en/riwayat.png)
+
 ![Item list with the form for one item](docs/gambar/en/barang.png)
 
 ## Backups

@@ -37,6 +37,8 @@ private:
 
 QString uiLanguage();
 QString uiDate(const QDate &date);      // "23 Desember 2026"
+QString uiFormat(const QDate &date, const QString &format);
+QString uiRange(const QDate &from, const QDate &to); // "17 sampai 23 Desember 2026"
 QString uiShortDate(const QDate &date); // "23/12/2026"
 QString uiTime(const QDateTime &time);  // "14.07"
 QString uiDayMonth(const QDate &date, const QDate &today); // "23 Des"

@@ -1,5 +1,7 @@
 #include "app/language.h"
 
+#include "core/quantity.h"
+
 #include <QCoreApplication>
 
 using namespace Qt::StringLiterals;
@@ -76,11 +78,41 @@ QString uiLanguage()
     return g_code;
 }
 
-QString uiDate(const QDate &date)
+QString uiFormat(const QDate &date, const QString &format)
 {
     const QLocale locale = g_code == "en"_L1 ? QLocale(QLocale::English, QLocale::UnitedKingdom)
                                              : QLocale(QLocale::Indonesian, QLocale::Indonesia);
-    return locale.toString(date, u"d MMMM yyyy"_s);
+    return locale.toString(date, format);
+}
+
+QString uiDate(const QDate &date)
+{
+    return uiFormat(date, u"d MMMM yyyy"_s);
+}
+
+QString uiRange(const QDate &from, const QDate &to)
+{
+    if (from == to)
+        return uiDate(to);
+    const bool sameYear = from.year() == to.year(), sameMonth = sameYear && from.month() == to.month();
+    return LanguageManager::tr("%1 sampai %2")
+        .arg(uiFormat(from, sameMonth ? u"d"_s : sameYear ? u"d MMM"_s : u"d MMM yyyy"_s), uiFormat(to, sameMonth ? u"d MMMM yyyy"_s : u"d MMM yyyy"_s));
+}
+
+QString uiShortMoney(Rupiah amount)
+{
+    const Rupiah size = qAbs(amount);
+    if (size < 1000)
+        return formatRupiah(amount);
+    const bool english = g_code == "en"_L1;
+    const std::pair<Rupiah, QString> units[] = {{1'000, english ? u"K"_s : u" rb"_s}, {1'000'000, english ? u"M"_s : u" jt"_s}, {1'000'000'000, english ? u"B"_s : u" M"_s}};
+    int i = 0;
+    Rupiah tenths = mulDivRound(size, 10, units[0].first);
+    while (i < 2 && tenths >= 10'000) {
+        ++i;
+        tenths = mulDivRound(size, 10, units[i].first);
+    }
+    return (amount < 0 ? QString(QChar(0x2212)) : QString()) + formatQty(tenths * 100) + units[i].second;
 }
 
 QString uiShortDate(const QDate &date)
@@ -95,8 +127,7 @@ QString uiTime(const QDateTime &time)
 
 QString uiDayMonth(const QDate &date, const QDate &today)
 {
-    const QLocale locale(g_code == "en"_L1 ? QLocale::English : QLocale::Indonesian);
-    return locale.toString(date, date.year() == today.year() ? u"d MMM"_s : u"d MMM yyyy"_s);
+    return uiFormat(date, date.year() == today.year() ? u"d MMM"_s : u"d MMM yyyy"_s);
 }
 
 QString uiDaysAgo(const QDate &date, const QDate &today)

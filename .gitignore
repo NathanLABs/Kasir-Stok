@@ -7,7 +7,7 @@ CMakeUserPresets.json
 .vs/
 .vscode/
 
-# data toko: tidak pernah masuk GitHub
+# data toko
 *.db
 *.db-wal
 *.db-shm

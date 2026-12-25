@@ -1,4 +1,3 @@
-# Siapkan compiler, build, dan jalankan tes dengan satu perintah.
 #   powershell -File tools/build.ps1                          build saja
 #   powershell -File tools/build.ps1 -Test                    build dan semua tes
 #   powershell -File tools/build.ps1 -Test -Filter tst_money  build dan tes tertentu (regex)

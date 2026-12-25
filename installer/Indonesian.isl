@@ -1,5 +1,3 @@
-; Terjemahan Indonesia untuk Inno Setup 6. Hanya pesan yang mungkin terlihat waktu memasang Kasir Stok;
-; sisanya memakai pesan bawaan Inno Setup.
 
 [LangOptions]
 LanguageName=Bahasa Indonesia

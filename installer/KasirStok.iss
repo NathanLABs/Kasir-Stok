@@ -17,7 +17,6 @@ AppSupportURL={#Home}/issues
 AppUpdatesURL={#Home}/releases
 AppCopyright=© 2026 {#Author}
 VersionInfoVersion={#Version}
-; Untuk akun yang sedang dipakai saja, jadi tidak perlu hak administrator.
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\Kasir Stok
 DisableProgramGroupPage=yes
@@ -26,7 +25,6 @@ UsePreviousTasks=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-; Tanda yang dibuat aplikasinya selama berjalan (lihat src/app/main.cpp).
 AppMutex=KasirStok.Berjalan
 CloseApplications=yes
 SetupIconFile=..\resources\icon\kasirstok.ico
@@ -55,7 +53,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#AppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; Hanya petunjuknya. Folder Preparation di komputer pembuat bisa berisi QRIS dan logonya sendiri.
+; petunjuknya saja, jangan sampai QRIS asli ikut
 Source: "..\Preparation\BACA-DULU.txt"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]
@@ -66,7 +64,7 @@ Name: "{autodesktop}\Kasir Stok"; Filename: "{app}\KasirStok.exe"; Tasks: deskto
 Filename: "{app}\KasirStok.exe"; Description: "{cm:LaunchProgram,Kasir Stok}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-// Tempat menaruh gambar QRIS dan logo sebelum pengaturan awal. /PREPDIR= dipakai oleh check-install.ps1.
+// /PREPDIR= dipakai check-install.ps1
 function PreparationDir(Param: String): String;
 begin
   Result := ExpandConstant('{param:PREPDIR|{userdocs}\Kasir Stok\Preparation}');

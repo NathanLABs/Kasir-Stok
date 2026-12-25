@@ -1,4 +1,3 @@
-# Buat installer: build bersih, kumpulkan semua file yang diperlukan, lalu bungkus dengan Inno Setup.
 #   powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1 [-SkipTests]
 param([switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
@@ -17,13 +16,12 @@ if (Test-Path $app) { Remove-Item -Recurse -Force $app }
 New-Item -ItemType Directory -Force $app | Out-Null
 Copy-Item (Join-Path $root 'build\release\bin\KasirStok.exe') $app
 
-# Hanya plugin yang benar-benar dipakai. Fusion sudah ada di dalam Qt, dan databasenya hanya SQLite.
+# plugin yang kepakai saja
 & "$qt/bin/windeployqt.exe" --release --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw `
     --no-compiler-runtime --skip-plugin-types styles,generic,networkinformation,tls,printsupport `
     --exclude-plugins qsqlibase,qsqlmimer,qsqloci,qsqlodbc,qsqlpsql,qgif --dir $app (Join-Path $app 'KasirStok.exe') | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host 'windeployqt gagal.'; exit 1 }
 
-# Pustaka Visual C++ ikut disertakan, jadi komputer tujuannya tidak perlu memasang apa pun lagi.
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1

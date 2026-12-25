@@ -1,5 +1,4 @@
-# Pasang installernya sungguhan ke folder uji, coba aplikasinya, pasang ulang, lalu hapus.
-# Data toko dan folder Dokumen tidak disentuh.
+# pasang, coba, pasang ulang, hapus. data toko asli gak disentuh
 #   powershell -ExecutionPolicy Bypass -File installer/check-install.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -33,7 +32,6 @@ public static void Close(int process) {
     }, IntPtr.Zero);
 }
 '@
-# Seperti menekan tombol X di jendelanya.
 function Close-App($process) {
     [KasirStok.Windows]::Close($process.Id)
     if ($process.WaitForExit(10000)) { return }
@@ -43,7 +41,7 @@ function Close-App($process) {
 $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=""', "/DIR=`"$app`"", "/PREPDIR=`"$prep`""
 
 try {
-    # Folder yang sudah berisi file program lain: tidak boleh ada yang terhapus.
+    # file program lain di folder itu jangan sampai ikut kehapus
     $strangers = (Join-Path $app 'program-lain.dll'), (Join-Path $app 'plugins\program-lain.txt')
     foreach ($file in $strangers) { New-Item -ItemType File -Force -Value 'milik program lain' $file | Out-Null }
     Write-Host "Memasang $($setup.Name)"
@@ -53,7 +51,7 @@ try {
     Check ((Get-ChildItem $prep -Recurse -File).Name -join ',' -eq 'BACA-DULU.txt') 'folder Preparation hanya berisi petunjuk'
     foreach ($license in 'MIT.txt', 'LGPL-3.0.txt', 'GPL-3.0.txt', 'OFL.txt') { Check (Test-Path (Join-Path $app "licenses\$license")) "lisensi $license ikut" }
 
-    # Seperti komputer yang belum pernah dipasangi Qt atau Visual Studio.
+    # pura-pura komputernya belum ada Qt
     $path = $env:PATH
     $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
     Get-ChildItem env: | Where-Object { $_.Name -like 'QT*' -or $_.Name -eq 'KASIRSTOK_QT' } | ForEach-Object { Remove-Item "env:$($_.Name)" }
@@ -86,7 +84,6 @@ try {
     Check ((Get-FileHash (Join-Path $data 'KasirStok.db')).Hash -eq $before) 'datanya tidak berubah'
     Check ((Get-Content (Join-Path $prep 'BACA-DULU.txt')) -eq 'catatan saya sendiri') 'isi folder Preparation tidak ditimpa'
 
-    # Selama aplikasinya terbuka, pemasangan tidak boleh mengganti filenya.
     $p = Start-Process -FilePath $exe -PassThru
     Start-Sleep -Seconds 2
     Check ((Run $setup.FullName $quiet) -ne 0) 'pemasangan menolak selama aplikasinya berjalan'
@@ -101,7 +98,6 @@ try {
     Check (-not (Test-Path $key)) 'catatan pemasangannya bersih'
 }
 finally {
-    # Kalau berhenti di tengah jalan, pemasangan ujinya tetap dibersihkan.
     if ((Test-Path $key) -and (Test-Path (Join-Path $app 'unins000.exe'))) { [void](Run (Join-Path $app 'unins000.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) }
     if ($path) { $env:PATH = $path }
     Remove-Item env:KASIRSTOK_DATA_DIR -ErrorAction SilentlyContinue

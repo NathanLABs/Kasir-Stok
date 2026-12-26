@@ -171,6 +171,21 @@ private slots:
         clickOn(desk.get<Button>("history.return"));
         QCOMPARE(desk.status(desk.day.credit), u"Retur 75.000"_s);
         QCOMPARE(debtOf(desk.shop.context->db(), desk.day.ani), 0);
+        QVERIFY(says(desk.history, u"Uang Rp40.000 dikembalikan tunai."_s));
+    }
+
+    void kasbonDibatalkan_uangnyaTetapTerlihat()
+    {
+        Desk desk;
+        desk.open(desk.day.credit);
+        whenDialog([](Dialog *dialog) {
+            QVERIFY(says(dialog, u"Kembalikan uang tunai Rp62.000 ke pembeli."_s));
+            typeInto(find<PinEdit>(dialog, u"void.pin"_s), u"1234"_s);
+            clickOn(find<Button>(dialog, u"void.confirm"_s));
+        });
+        clickOn(desk.get<Button>("history.void"));
+        QCOMPARE(toastText(&desk.window), u"Transaksi 0006 dibatalkan. Kasbon Bu Ani berkurang Rp35.000. Kembalikan uang tunai Rp62.000 ke pembeli."_s);
+        QVERIFY(says(desk.history, u"Alasan: Salah barang. Stok sudah kembali. Uang Rp62.000 dikembalikan tunai."_s));
     }
 
     void timbangan_danTerlaluBanyak()

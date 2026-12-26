@@ -151,4 +151,13 @@ QString refundText(const Refund &refund, const QString &customer)
     return sentences.join(QLatin1Char(' '));
 }
 
+QString moneyBackText(const MoneyBack &back)
+{
+    if (back.cash > 0)
+        return MoneyText::tr("Uang %1 dikembalikan tunai.").arg(formatRupiah(back.cash, true));
+    if (back.transfer > 0)
+        return MoneyText::tr("Uang %1 dikembalikan lewat transfer.").arg(formatRupiah(back.transfer, true));
+    return MoneyText::tr("Tidak ada uang yang dikembalikan.");
+}
+
 } // namespace ks

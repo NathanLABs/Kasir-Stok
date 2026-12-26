@@ -1042,6 +1042,18 @@
             <source>Kasbon %1 pernah dikoreksi tanpa pembayaran, jadi tidak ikut dikembalikan.</source>
             <translation>%1 of the credit was corrected without a payment, so it isn't returned.</translation>
         </message>
+        <message>
+            <source>Uang %1 dikembalikan tunai.</source>
+            <translation>%1 was given back in cash.</translation>
+        </message>
+        <message>
+            <source>Uang %1 dikembalikan lewat transfer.</source>
+            <translation>%1 was given back by transfer.</translation>
+        </message>
+        <message>
+            <source>Tidak ada uang yang dikembalikan.</source>
+            <translation>No money was given back.</translation>
+        </message>
     </context>
     <context>
         <name>OpenShiftDialog</name>
@@ -2717,8 +2729,8 @@
             <translation>Return from %1 saved.</translation>
         </message>
         <message>
-            <source>Transaksi %1 dibatalkan. Stoknya sudah kembali.</source>
-            <translation>Sale %1 was voided. Its stock is back.</translation>
+            <source>Transaksi %1 dibatalkan.</source>
+            <translation>Sale %1 was voided.</translation>
         </message>
     </context>
     <context>

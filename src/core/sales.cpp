@@ -264,7 +264,7 @@ Result<Refund> SaleService::voidPreview(qint64 saleId, PayMethod refund) const
     return plan.ok() ? Result<Refund>(plan.value().refund) : plan.error();
 }
 
-Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor)
+Result<Refund> SaleService::voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor)
 {
     if (!m_auth.allowed(actor))
         return ErrorCode::NeedsOwner;
@@ -296,13 +296,13 @@ Result<void> SaleService::voidSale(qint64 saleId, VoidReason reason, const QStri
     }
     if (const auto &[money, customerId, split] = plan.value(); customerId) {
         if (auto owed = applyDebtSplit(m_db, m_clock, split, *customerId, saleId, {}, DebtKind::Void, actor); !owed.ok())
-            return owed;
+            return owed.error();
     }
     if (auto given = applyCash(m_db, m_clock, {CashKind::Void, -plan.value().refund.cash, saleId}, actor); !given.ok())
-        return given;
+        return given.error();
     if (!transaction.commit())
         return ErrorCode::SaveFailed;
-    return {};
+    return plan.value().refund;
 }
 
 QList<SaleRow> SaleService::list(const QString &day, const QString &text) const
@@ -345,7 +345,8 @@ std::optional<Receipt> SaleService::receipt(qint64 saleId) const
 {
     Query q(m_db, u"SELECT s.number, s.created_at, u.name, s.subtotal, s.discount, s.total,"
                   " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0),"
-                  " v.at, v.reason, v.note, w.name, o.name FROM sales s JOIN users u ON u.id = s.user_id LEFT JOIN voids v ON v.sale_id = s.id"
+                  " v.at, v.reason, v.note, w.name, o.name, v.refund_method,"
+                  " (SELECT -coalesce(sum(amount), 0) FROM cash_moves WHERE sale_id = s.id AND kind = 4) FROM sales s JOIN users u ON u.id = s.user_id LEFT JOIN voids v ON v.sale_id = s.id"
                   " LEFT JOIN users w ON w.id = v.user_id LEFT JOIN users o ON o.id = v.approved_by WHERE s.id = ?"_s,
             {saleId});
     if (!q.next())
@@ -367,6 +368,10 @@ std::optional<Receipt> SaleService::receipt(qint64 saleId) const
         r.voidNote = q.text(9);
         r.voidedBy = q.text(10);
         r.voidAllowedBy = q.text(11);
+        if (!r.customer.isEmpty())
+            r.voidBack.cash = q.i64(13);
+        else
+            (PayMethod(q.i32(12)) == PayMethod::Cash ? r.voidBack.cash : r.voidBack.transfer) = r.total;
     }
     Query paid(m_db, u"SELECT method, amount, tendered, change FROM payments WHERE sale_id = ? ORDER BY method"_s, {saleId});
     while (paid.next()) {
@@ -383,11 +388,12 @@ std::optional<Receipt> SaleService::receipt(qint64 saleId) const
                 {saleId});
     while (lines.next())
         r.lines << ReceiptLine{lines.text(0), lines.text(1), lines.i64(2), lines.i64(3), lines.i64(4)};
-    Query back(m_db, u"SELECT t.id, t.at, u.name, a.name, t.reason, t.note, t.total FROM returns t JOIN users u ON u.id = t.user_id"
+    Query back(m_db, u"SELECT t.id, t.at, u.name, a.name, t.reason, t.note, t.total, t.to_cash, t.to_transfer FROM returns t JOIN users u ON u.id = t.user_id"
                      " JOIN users a ON a.id = t.approved_by WHERE t.sale_id = ? ORDER BY t.id"_s,
                {saleId});
     while (back.next()) {
-        ReceiptReturn one{fromStored(back.i64(1)), back.text(2), back.text(3), ReturnReason(back.i32(4)), back.text(5), back.i64(6), {}};
+        ReceiptReturn one{fromStored(back.i64(1)), back.text(2), back.text(3), ReturnReason(back.i32(4)), back.text(5), back.i64(6), {},
+                          {back.i64(7), back.i64(8)}};
         Query part(m_db, u"SELECT l.item_name, b.name, r.base_qty, r.amount FROM return_lines r JOIN sale_lines l ON l.id = r.sale_line_id"
                          " JOIN item_units b ON b.item_id = l.item_id AND b.is_base = 1 WHERE r.return_id = ? ORDER BY l.position"_s,
                    {back.i64(0)});

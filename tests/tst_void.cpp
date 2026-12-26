@@ -300,6 +300,29 @@ private slots:
         }
     }
 
+    void uangKembali_bisaDilihatLagi()
+    {
+        CreditShop shop;
+        const auto cancel = [&shop](qint64 sale, PayMethod back = PayMethod::Cash) {
+            return shop.sales->voidSale(sale, VoidReason::WrongItem, {}, back, shop.owner()).value();
+        };
+        const auto given = [&shop](qint64 sale) { return shop.sales->receipt(sale)->voidBack; };
+        const auto cash = shop.sell(shop.worth(60'000)).saleId;
+        QCOMPARE(given(cash), MoneyBack{});
+        QCOMPARE(cancel(cash), (Refund{0, 0, 60'000, 0}));
+        QCOMPARE(given(cash), (MoneyBack{60'000, 0}));
+        const auto qris = shop.sell(shop.worth(40'000), PayMethod::Qris).saleId;
+        QCOMPARE(cancel(qris, PayMethod::Transfer), (Refund{0, 0, 0, 40'000}));
+        QCOMPARE(given(qris), (MoneyBack{0, 40'000}));
+        const auto credit = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000).saleId;
+        QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
+        QCOMPARE(cancel(credit), (Refund{35'000, 0, 62'000, 0}));
+        QCOMPARE(given(credit), (MoneyBack{62'000, 0}));
+        const auto unpaid = shop.sellOnCredit(shop.worth(40'000), shop.ani).saleId;
+        QCOMPARE(cancel(unpaid), (Refund{40'000, 0, 0, 0}));
+        QCOMPARE(given(unpaid), MoneyBack{});
+    }
+
     void kasbon_hanyaKembaliTunai()
     {
         CreditShop shop;

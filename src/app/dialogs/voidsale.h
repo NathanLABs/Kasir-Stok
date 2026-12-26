@@ -6,6 +6,6 @@ class QWidget;
 
 namespace ks {
 
-bool voidSaleDialog(QWidget *parent, AppContext &context, const Receipt &receipt);
+std::optional<Refund> voidSaleDialog(QWidget *parent, AppContext &context, const Receipt &receipt);
 
 } // namespace ks

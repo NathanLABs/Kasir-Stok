@@ -737,8 +737,10 @@ void history()
     save(window, u"riwayat"_s);
     find<Segmented>(&window, u"history.paper"_s)->button(1)->click();
     save(window, u"riwayat-80"_s);
-    find<DataTable>(&window, u"history.table"_s)->select(wrong);
     find<QLineEdit>(&window, u"history.search"_s)->setText(u"00"_s);
+    auto *table = find<DataTable>(&window, u"history.table"_s);
+    table->select(wrong);
+    emit table->picked(wrong);
     save(window, u"riwayat-batal"_s);
     find<DataTable>(&window, u"history.table"_s)->select(wrong + 3);
     find<QLineEdit>(&window, u"history.search"_s)->clear();

@@ -308,13 +308,13 @@ void HistoryScreen::explain()
         m_voidedTitle->setText(m_receipt->voidedBy == m_receipt->voidAllowedBy
                                    ? tr("Dibatalkan %1 oleh %2").arg(when, m_receipt->voidedBy)
                                    : tr("Dibatalkan %1 oleh %2, izin %3").arg(when, m_receipt->voidedBy, m_receipt->voidAllowedBy));
-        m_voidedText->setText(tr("Alasan: %1. Stok sudah kembali.").arg(reason));
+        m_voidedText->setText(tr("Alasan: %1. Stok sudah kembali.").arg(reason) + u' ' + moneyBackText(m_receipt->voidBack));
     } else if (!m_receipt->returns.isEmpty()) {
         const auto &last = m_receipt->returns.last();
         const auto who = last.by == last.allowedBy ? last.by : tr("%1, izin %2").arg(last.by, last.allowedBy);
         m_voidedTitle->setText(tr("Retur %1, %2 oleh %3").arg(formatRupiah(last.total, true), time(last.at), who));
         m_voidedText->setText(tr("Alasan: %1.").arg(last.reason == ReturnReason::Other ? last.note : returnReasonText(last.reason)) + u' '
-                              + errorText({ErrorCode::HasReturns}));
+                              + moneyBackText(last.given) + u' ' + errorText({ErrorCode::HasReturns}));
     }
 }
 
@@ -367,9 +367,12 @@ void HistoryScreen::returnGoods()
 
 void HistoryScreen::voidSale()
 {
-    if (!m_receipt || !voidSaleDialog(this, m_context, *m_receipt))
+    if (!m_receipt)
         return;
-    toast(this, tr("Transaksi %1 dibatalkan. Stoknya sudah kembali.").arg(receiptNumber(m_receipt->number)));
+    const auto refund = voidSaleDialog(this, m_context, *m_receipt);
+    if (!refund)
+        return;
+    toast(this, tr("Transaksi %1 dibatalkan.").arg(receiptNumber(m_receipt->number)) + u' ' + refundText(*refund, m_receipt->customer));
     fill();
     emit stockChanged();
 }

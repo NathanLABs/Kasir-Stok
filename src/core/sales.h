@@ -92,6 +92,15 @@ struct Refund
     bool operator==(const Refund &) const = default;
 };
 
+// uang yang sudah diserahkan ke pembeli
+struct MoneyBack
+{
+    Rupiah cash = 0;
+    Rupiah transfer = 0;
+
+    bool operator==(const MoneyBack &) const = default;
+};
+
 enum class VoidReason { WrongItem = 0, CustomerCancelled = 1, WrongMethod = 2, Other = 3 };
 
 enum class ReturnReason { Damaged = 0, WrongItem = 1, ChangedMind = 2, Other = 3 };
@@ -127,6 +136,7 @@ struct ReceiptReturn
     QString note;
     Rupiah total = 0;
     QList<ReceiptLine> lines;
+    MoneyBack given;
 };
 
 struct Receipt
@@ -152,6 +162,7 @@ struct Receipt
     QString voidNote;
     QString voidedBy;
     QString voidAllowedBy;
+    MoneyBack voidBack;
     QList<ReceiptReturn> returns;
 };
 
@@ -176,7 +187,7 @@ public:
     // token yang sama = transaksi yang sama
     Result<SaleResult> finalize(const Cart &cart, const PaymentInput &payment, const SaleOptions &options, const Actor &actor);
 
-    Result<void> voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor);
+    Result<Refund> voidSale(qint64 saleId, VoidReason reason, const QString &note, PayMethod refund, const Actor &actor);
 
     Result<Refund> voidPreview(qint64 saleId, PayMethod refund) const;
 

@@ -74,8 +74,12 @@ protected:
         const auto done = m_context.sales().voidSale(m_receipt.saleId, reason(), m_note->text(), refund, m_context.actor(approvedBy));
         if (!done.ok())
             return refuse(errorText(done.error()), m_reason);
+        saved = done.value();
         accept();
     }
+
+public:
+    std::optional<Refund> saved;
 
 private:
     VoidReason reason() const { return VoidReason(m_reason->currentData().toInt()); }
@@ -98,9 +102,11 @@ private:
 
 } // namespace
 
-bool voidSaleDialog(QWidget *parent, AppContext &context, const Receipt &receipt)
+std::optional<Refund> voidSaleDialog(QWidget *parent, AppContext &context, const Receipt &receipt)
 {
-    return VoidDialog(parent, context, receipt).exec() == QDialog::Accepted;
+    VoidDialog dialog(parent, context, receipt);
+    dialog.exec();
+    return dialog.saved;
 }
 
 } // namespace ks

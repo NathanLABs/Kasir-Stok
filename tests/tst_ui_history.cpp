@@ -314,9 +314,9 @@ private slots:
         QVERIFY(!desk.get<Button>("history.void")->isVisible());
         const auto texts = visibleTexts(desk.history);
         QVERIFY(texts.contains(u"Dibatalkan 13.26 oleh Rina, izin Bu Siti"_s));
-        QVERIFY(texts.contains(u"Alasan: Salah barang. Stok sudah kembali."_s));
+        QVERIFY(texts.contains(u"Alasan: Salah barang. Stok sudah kembali. Uang Rp44.000 dikembalikan tunai."_s));
         QVERIFY(desk.paperText().contains(u"Transaksi dibatalkan 13.26"_s));
-        QCOMPARE(toastText(&desk.window), u"Transaksi 0002 dibatalkan. Stoknya sudah kembali."_s);
+        QCOMPARE(toastText(&desk.window), u"Transaksi 0002 dibatalkan. Kembalikan uang tunai Rp44.000 ke pembeli."_s);
     }
 
     void batalkan_olehPemilikSendiri()
@@ -400,6 +400,7 @@ private slots:
         QVERIFY(saved.next());
         QCOMPARE(saved.i32(0), int(PayMethod::Transfer));
         QCOMPARE(saved.i32(1), int(VoidReason::CustomerCancelled));
+        QVERIFY(visibleTexts(desk.history).join(u'\n').contains(u"Uang Rp21.000 dikembalikan lewat transfer."_s));
     }
 
     void batalkan_alasanLainWajibDitulis()
@@ -419,7 +420,7 @@ private slots:
             clickOn(find<Button>(dialog, u"void.confirm"_s));
         });
         clickOn(desk.get<Button>("history.void"));
-        QVERIFY(visibleTexts(desk.history).contains(u"Alasan: Barang rusak. Stok sudah kembali."_s));
+        QVERIFY(visibleTexts(desk.history).join(u'\n').contains(u"Alasan: Barang rusak. Stok sudah kembali."_s));
     }
 
     void ringkasan_samaDenganLaporan()

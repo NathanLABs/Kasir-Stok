@@ -210,6 +210,7 @@ private slots:
         const auto sale = shop.sellOnCredit(shop.groceries(), shop.ani, 37'000).saleId;
         QVERIFY(shop.customers->payInstallment(shop.ani, 25'000, PayMethod::Cash, shop.cashier()).ok());
         QCOMPARE(shop.give(shop.input(sale, {{"beras", 5000}})), (Refund{35'000, 0, 40'000, 0}));
+        QCOMPARE(shop.sales->receipt(sale)->returns.first().given, (MoneyBack{40'000, 0}));
         QCOMPARE(debtOf(*shop.db, shop.ani), 0);
         QCOMPARE(shop.verifyAll(), QString());
         QCOMPARE(shop.give(shop.input(sale, {{"minyak", 1000}})), (Refund{0, 0, 22'000, 0}));
@@ -424,6 +425,7 @@ private slots:
         const auto &back = receipt->returns.first();
         QCOMPARE(back.at, at("2026-12-23T14:20:00"));
         QCOMPARE(back.total, 6890 + 5906);
+        QCOMPARE(back.given, (MoneyBack{6890 + 5906, 0}));
         QCOMPARE(back.reason, ReturnReason::WrongItem);
         QCOMPARE(back.lines.size(), 2);
         QCOMPARE(back.lines[0].name, u"Mi goreng instan"_s);

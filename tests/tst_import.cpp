@@ -204,6 +204,37 @@ private slots:
         QCOMPARE(refused.error().args, QStringList{u"Harga jual"_s});
     }
 
+    // "Harga (Beli)" dan "Harga (Jual)" itu dua kolom yang beda
+    void judulBerkurung()
+    {
+        Importer shop;
+        const auto read = [&](const QStringList &titles) { return shop.service.plan({{1, {{titles[0]}, {titles[1]}, {titles[2]}}}, {2, {{u"Beras"_s}, {u"13800"_s}, {u"16000"_s}}}}); };
+        const auto both = read({u"Nama"_s, u"Harga (Beli)"_s, u"Harga (Jual)"_s});
+        QVERIFY(both.ok());
+        QCOMPARE(both.value().rows[0].draft.units.first().price, 16'000);
+        QCOMPARE(both.value().rows[0].unitCost, 13'800);
+        const auto pack = read({u"Nama"_s, u"Harga Jual (dus)"_s, u"Harga Jual (pcs)"_s});
+        QVERIFY(pack.ok());
+        QCOMPARE(pack.value().rows[0].draft.units.first().price, 16'000);
+        QCOMPARE(pack.value().unused, QStringList{u"Harga Jual (dus)"_s});
+        QCOMPARE(read({u"Nama (wajib)"_s, u"Catatan (opsional)"_s, u"Harga Jual (Rp) *"_s}).value().rows[0].draft.units.first().price, 16'000);
+        QCOMPARE(codeOf(read({u"Nama"_s, u"Harga Jual (Lama)"_s, u"Harga Jual (Baru)"_s})), ErrorCode::ImportColumns);
+        QCOMPARE(codeOf(read({u"Nama"_s, u"Harga"_s, u"Harga Jual Ecer"_s})), ErrorCode::ImportColumns);
+        QCOMPARE(read({u"Nama"_s, u"Terjual"_s, u"Harga"_s}).value().rows[0].draft.units.first().price, 16'000);
+        QCOMPARE(read({u"Name"_s, u"Buying price"_s, u"Selling price"_s}).value().rows[0].draft.units.first().price, 16'000);
+        QCOMPARE(codeOf(read({u"Nama"_s, u"Harga"_s, u"Harga"_s})), ErrorCode::ImportTitleTwice);
+    }
+
+    void judulKembar_ditolak()
+    {
+        Importer shop;
+        const auto twice = shop.service.plan({{1, {{u"Produk"_s}, {u"Nama Barang"_s}, {u"Harga jual"_s}}}, {2, {{u"Indofood"_s}, {u"Mi goreng"_s}, {u"3500"_s}}}});
+        QCOMPARE(codeOf(twice), ErrorCode::ImportTitleTwice);
+        QCOMPARE(twice.error().args, (QStringList{u"Nama"_s, u"Produk"_s, u"Nama Barang"_s}));
+        QCOMPARE(codeOf(shop.service.plan({{1, {{u"Nama"_s}, {u"Harga jual"_s}, {u"Price"_s}}}, {2, {{u"Mi"_s}, {u"3500"_s}, {u"3600"_s}}}})), ErrorCode::ImportTitleTwice);
+        QCOMPARE(shop.plan({u"Nama"_s, u"Produk"_s, u"Harga jual"_s}, {{{u"Mi goreng"_s}, {u"Indofood"_s}, {u"3500"_s}}}).rows[0].draft.name, u"Mi goreng"_s);
+    }
+
     void kolomTidakDipakai()
     {
         Importer shop;

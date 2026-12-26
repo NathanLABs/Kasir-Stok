@@ -371,7 +371,7 @@ private slots:
     {
         QSet<QString> seen;
         for (int i = 0; i < int(ErrorCode::Count); ++i) {
-            const auto text = errorText({ErrorCode(i), {u"SATU"_s, u"DUA"_s}, {}});
+            const auto text = errorText({ErrorCode(i), {u"SATU"_s, u"DUA"_s, u"TIGA"_s}, {}});
             QVERIFY2(!text.isEmpty(), qPrintable(QString::number(i)));
             QVERIFY2(!text.contains(u'%'), qPrintable(text));
             QVERIFY2(!seen.contains(text), qPrintable(text));

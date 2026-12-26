@@ -66,6 +66,7 @@ enum class ErrorCode {
     ImportUnreadable,
     ImportOldExcel,
     ImportColumns,
+    ImportTitleTwice,
     ImportEmpty,
     ImportTooLarge,
     Count

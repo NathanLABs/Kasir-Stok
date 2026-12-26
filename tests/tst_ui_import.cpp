@@ -242,7 +242,7 @@ private slots:
         Office office;
         office.write("Nama;Barcode\nA;1\n");
         office.import([&](Dialog *dialog) {
-            QCOMPARE(dialog->error(), u"Kolom Harga jual tidak ada. Pakai susunan seperti file contoh."_s);
+            QCOMPARE(dialog->error(), u"Kolom Harga jual tidak ada. Samakan judul kolomnya dengan file contoh."_s);
             QVERIFY(!find<Button>(dialog, u"import.save"_s)->isEnabled());
             office.write("Nama;Harga jual\nA;100\nB;200\n", u"kedua.csv"_s);
             clickOn(find<Button>(dialog, u"import.file"_s));

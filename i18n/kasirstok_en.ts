@@ -525,8 +525,16 @@
             <translation>Old .xls files can't be read. Save it again in Excel as .xlsx.</translation>
         </message>
         <message>
-            <source>Kolom %1 tidak ada. Pakai susunan seperti file contoh.</source>
-            <translation>The %1 column is missing. Use the same layout as the example file.</translation>
+            <source>Kolom %1 tidak ada. Samakan judul kolomnya dengan file contoh.</source>
+            <translation>There is no %1 column. Use the same column titles as the example file.</translation>
+        </message>
+        <message>
+            <source>Ada dua kolom untuk %1: %2 dan %3. Ganti judul salah satunya.</source>
+            <translation>Two columns fit %1: %2 and %3. Rename one of them.</translation>
+        </message>
+        <message>
+            <source>Baris %1, %2: %3 Belum ada yang disimpan.</source>
+            <translation>Row %1, %2: %3 Nothing was saved.</translation>
         </message>
         <message>
             <source>Tidak ada barang di file ini.</source>

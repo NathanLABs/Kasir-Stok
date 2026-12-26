@@ -129,7 +129,9 @@ QString pattern(ErrorCode code)
     case ErrorCode::ImportOldExcel:
         return translated(QT_TRANSLATE_NOOP("Errors", "File .xls lama tidak bisa dibaca. Simpan ulang di Excel sebagai .xlsx."));
     case ErrorCode::ImportColumns:
-        return translated(QT_TRANSLATE_NOOP("Errors", "Kolom %1 tidak ada. Pakai susunan seperti file contoh."));
+        return translated(QT_TRANSLATE_NOOP("Errors", "Kolom %1 tidak ada. Samakan judul kolomnya dengan file contoh."));
+    case ErrorCode::ImportTitleTwice:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Ada dua kolom untuk %1: %2 dan %3. Ganti judul salah satunya."));
     case ErrorCode::ImportEmpty:
         return translated(QT_TRANSLATE_NOOP("Errors", "Tidak ada barang di file ini."));
     case ErrorCode::ImportTooLarge:

@@ -43,11 +43,18 @@ const Titles kTitles[ColumnCount] = {{{u"nama"_s, u"name"_s}, {u"nama barang"_s,
                                      {{u"harga kemasan"_s, u"pack price"_s}, {}},
                                      {{u"barcode kemasan"_s, u"pack barcode"_s}, {}}};
 
-// "Harga Jual (Rp) *" sama dengan "harga jual"
+// "Harga Jual (Rp) *" sama dengan "harga jual", tapi "Harga (Beli)" jangan jadi "harga"
 QString titleKey(QString title)
 {
-    static const QRegularExpression extra(u"\\([^)]*\\)|[*:.]"_s);
-    return nameKey(title.replace(extra, u" "_s));
+    static const QRegularExpression harmless(u"\\(\\s*(rp\\.?|idr|rupiah|wajib|wajib diisi|opsional|boleh kosong|required|optional|(per )?pcs)\\s*\\)"_s, QRegularExpression::CaseInsensitiveOption),
+        marks(u"[*:.()]"_s);
+    return nameKey(title.replace(harmless, u" "_s).replace(marks, u" "_s));
+}
+
+bool isAboutPrice(const QString &title)
+{
+    const auto words = title.split(u' ');
+    return words.contains(u"harga"_s) || words.contains(u"jual"_s) || words.contains(u"price"_s);
 }
 
 const QStringList kKinds[] = {{u"hitungan"_s, u"by count"_s, u"count"_s}, {u"timbangan"_s, u"by weight"_s, u"weight"_s}, {u"takaran"_s, u"by volume"_s, u"volume"_s}};
@@ -209,14 +216,29 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         return titles.value(at + 1).isEmpty() && std::any_of(rows.begin() + 1, rows.end(), [at](const SheetRow &row) { return !row.cells.value(at + 1).text.trimmed().isEmpty(); });
     };
     QSet<int> used;
+    // "Harga" sendirian baru dipakai kalau tidak ada judul harga lain
+    const auto unclear = [&](int at) {
+        for (int i = 0; i < titles.size(); ++i) {
+            if (i != at && !used.contains(i) && isAboutPrice(titles[i]))
+                return true;
+        }
+        return merged(at);
+    };
     for (const auto list : {&Titles::exact, &Titles::similar}) {
         for (int column = 0; column < ColumnCount; ++column) {
-            for (int i = 0; i < titles.size() && place[column] < 0; ++i) {
-                if (used.contains(i) || !(kTitles[column].*list).contains(titles[i]) || (list == &Titles::similar && column == Price && merged(i)))
-                    continue;
-                place[column] = i;
-                used << i;
+            if (place[column] >= 0)
+                continue;
+            QList<int> found;
+            for (int i = 0; i < titles.size(); ++i) {
+                if (!used.contains(i) && (kTitles[column].*list).contains(titles[i]))
+                    found << i;
             }
+            if (found.isEmpty() || (found.size() == 1 && titles[found[0]] == u"harga"_s && unclear(found[0])))
+                continue;
+            if (found.size() > 1)
+                return {ErrorCode::ImportTitleTwice, {columnTitle(Column(column)), rows[0].cells[found[0]].text.simplified(), rows[0].cells[found[1]].text.simplified()}};
+            place[column] = found[0];
+            used << found[0];
         }
     }
     QStringList missing;

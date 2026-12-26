@@ -15,6 +15,8 @@
 #include <QStyledItemDelegate>
 #include <QVBoxLayout>
 
+#include <utility>
+
 using namespace Qt::StringLiterals;
 
 namespace ks {
@@ -26,7 +28,16 @@ namespace {
 constexpr int kRowHeight = 46;
 constexpr int kHeaderHeight = 38;
 constexpr int kPadding = 10;
+constexpr int kTallPadding = 12;
 constexpr int kRound = 12;
+
+QFont cellFont(const TableCell &cell, Qt::Alignment align)
+{
+    using Look = TableCell::Look;
+    auto font = align & Qt::AlignRight ? theme::numberFont(15, cell.look == Look::Strong ? 700 : 500) : theme::font(15, cell.look == Look::Strong ? 600 : 400);
+    font.setStrikeOut(cell.look == Look::Struck);
+    return font;
+}
 
 } // namespace
 
@@ -114,14 +125,15 @@ public:
         if (index.row() > 0 && !chosen && index.row() - 1 != current)
             p->fillRect(QRect(box.left(), box.top(), box.width(), 1), theme::color(Token::Line));
         if (cell && !cell->text.isEmpty())
-            paintCell(*p, box.adjusted(kPadding, 0, -kPadding, 0), *cell, model->columns[index.column()].align, chosen);
+            paintCell(*p, box.adjusted(kPadding, 0, -kPadding, 0), *cell, model->columns[index.column()], chosen);
         p->restore();
     }
 
 private:
-    static void paintCell(QPainter &p, const QRect &room, const TableCell &cell, Qt::Alignment align, bool chosen)
+    static void paintCell(QPainter &p, const QRect &room, const TableCell &cell, const TableColumn &column, bool chosen)
     {
         using Look = TableCell::Look;
+        const auto align = column.align;
         if (cell.look == Look::Badge) {
             const auto font = theme::font(14, 600);
             const QFontMetrics metrics(font);
@@ -135,12 +147,13 @@ private:
             p.drawText(badge, Qt::AlignCenter | Qt::TextSingleLine, metrics.elidedText(cell.text, Qt::ElideRight, width - 12));
             return;
         }
-        auto font = align & Qt::AlignRight ? theme::numberFont(15, cell.look == Look::Strong ? 700 : 500)
-                                           : theme::font(15, cell.look == Look::Strong ? 600 : 400);
-        font.setStrikeOut(cell.look == Look::Struck);
+        const auto font = cellFont(cell, align);
         p.setFont(font);
         p.setPen(theme::color(cell.look == Look::Soft ? Token::Soft : Token::Ink));
-        p.drawText(room, align | Qt::AlignVCenter | Qt::TextSingleLine, QFontMetrics(font).elidedText(cell.text, Qt::ElideRight, room.width()));
+        if (column.wraps)
+            p.drawText(room, align | Qt::AlignVCenter | Qt::TextWordWrap, cell.text);
+        else
+            p.drawText(room, align | Qt::AlignVCenter | Qt::TextSingleLine, QFontMetrics(font).elidedText(cell.text, Qt::ElideRight, room.width()));
     }
 
     DataTable *m_table;
@@ -201,6 +214,7 @@ void DataTable::setRows(const QList<TableRow> &rows)
         setCurrentIndex(m_model->index(row, 0));
         m_quiet = false;
     }
+    fitRows();
     verticalScrollBar()->setValue(scroll);
 }
 
@@ -296,6 +310,25 @@ void DataTable::fitColumns()
     const int rest = qMax(80, (viewport()->width() - fixed) / qMax(1, flexible));
     for (int i = 0; i < m_model->columns.size(); ++i)
         setColumnWidth(i, m_model->columns[i].width ? m_model->columns[i].width : rest);
+    fitRows();
+}
+
+void DataTable::fitRows()
+{
+    for (const int row : std::exchange(m_tall, {}))
+        setRowHeight(row, kRowHeight);
+    for (int i = 0; i < m_model->columns.size(); ++i) {
+        const auto &column = m_model->columns[i];
+        const int room = columnWidth(i) - 2 * kPadding;
+        for (int row = 0; column.wraps && room > 0 && row < m_model->rows.size(); ++row) {
+            const auto &cell = m_model->rows[row].cells.value(i);
+            const QFontMetrics metrics(cellFont(cell, column.align));
+            if (metrics.horizontalAdvance(cell.text) <= room)
+                continue;
+            setRowHeight(row, qMax(kRowHeight, metrics.boundingRect(QRect(0, 0, room, 10'000), Qt::TextWordWrap, cell.text).height() + 2 * kTallPadding));
+            m_tall << row;
+        }
+    }
 }
 
 void DataTable::resizeEvent(QResizeEvent *event)

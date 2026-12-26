@@ -35,6 +35,7 @@ struct TableColumn
     int width = 0;
     Qt::Alignment align = Qt::AlignLeft;
     int hideBelow = 0;
+    bool wraps = false;
 };
 
 class DataTable : public QTableView
@@ -71,10 +72,12 @@ protected:
 private:
     void handle(const std::function<void()> &byQt);
     void fitColumns();
+    void fitRows();
     void setHover(int row);
 
     class Model *m_model;
     int m_hover = -1;
+    QList<int> m_tall;
     bool m_quiet = false;
     bool m_chooser = false;
     bool m_handling = false;

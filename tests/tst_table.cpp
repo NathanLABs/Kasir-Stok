@@ -69,6 +69,26 @@ private slots:
         QCOMPARE(table.columnWidth(0), table.viewport()->width() - 100);
     }
 
+    void teksPanjang_duaBaris()
+    {
+        DataTable table;
+        table.setColumns({{u"Nama"_s, 100}, {u"Keterangan"_s, 0, Qt::AlignLeft, 0, true}});
+        const auto text = u"Siap: Rp3.500 per pcs, modal Rp2.950, stok 96, dus 40 pcs Rp128.000"_s;
+        table.setRows({{1, {{u"Mi"_s}, {text}}}, {2, {{u"Teh"_s}, {u"Siap"_s}}}});
+        table.resize(400, 300);
+        table.show();
+        QVERIFY(QTest::qWaitForWindowActive(&table));
+        QVERIFY(table.rowHeight(0) > table.rowHeight(1));
+        QCOMPARE(table.rowHeight(1), 46);
+        table.resize(900, 300);
+        QTRY_COMPARE(table.rowHeight(0), 46);
+        table.resize(400, 300);
+        QTRY_VERIFY(table.rowHeight(0) > 46);
+        table.setRows({{2, {{u"Teh"_s}, {u"Siap"_s}}}, {1, {{u"Mi"_s}, {text}}}});
+        QCOMPARE(table.rowHeight(0), 46);
+        QVERIFY(table.rowHeight(1) > 46);
+    }
+
     void klikDanPanah_memberiTahu()
     {
         Sheet s({7, 8, 9});
@@ -189,6 +209,26 @@ private slots:
         panel.setRows({{1, {{u"satu"_s}}}}, u"Belum ada isinya"_s, u"Tambah dulu."_s);
         QVERIFY(panel.table()->isVisible());
         QVERIFY(!visibleTexts(&panel).contains(u"Belum ada isinya"_s));
+    }
+
+    void sepuluhRibuTeksPanjang_tetapCepat()
+    {
+        QList<TableRow> many;
+        for (int i = 0; i < 10'000; ++i)
+            many << TableRow{i, {{u"Barang %1"_s.arg(i)}, {u"Siap: Rp%1 per pcs, modal Rp2.950, stok 96, dus 40 pcs Rp128.000, renteng 5 pcs Rp17.000"_s.arg(i)}}};
+        DataTable table;
+        table.setColumns({{u"Nama"_s, 210}, {u"Keterangan"_s, 0, Qt::AlignLeft, 0, true}});
+        table.resize(800, 300);
+        table.show();
+        QVERIFY(QTest::qWaitForWindowActive(&table));
+        QElapsedTimer timer;
+        timer.start();
+        table.setRows(many);
+        const auto first = timer.restart();
+        table.setRows(many);
+        qInfo() << "isi" << first << "ms, isi lagi" << timer.elapsed() << "ms";
+        QVERIFY(table.rowHeight(9'999) > 46);
+        QVERIFY(first < 1500 && timer.elapsed() < 1500);
     }
 
     void sepuluhRibuBaris_tetapCepat()

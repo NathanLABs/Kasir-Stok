@@ -14,6 +14,22 @@ bool confirm(QWidget *parent, const QString &title, const QString &text, const Q
     return dialog.exec() == QDialog::Accepted;
 }
 
+QString clockTitle()
+{
+    return QCoreApplication::translate("ClockCheck", "Jam komputer mundur");
+}
+
+QString clockReason()
+{
+    return QCoreApplication::translate("ClockCheck", "Jam komputer lebih lambat dari transaksi terakhir. Betulkan jam Windows dulu, supaya tanggal di struk dan"
+                                                     " laporan benar. Pemilik bisa tetap menyimpan dengan jam sekarang.");
+}
+
+bool confirmClock(QWidget *parent)
+{
+    return confirm(parent, clockTitle(), clockReason(), QCoreApplication::translate("ClockCheck", "Tetap simpan"));
+}
+
 bool confirmCost(QWidget *parent, const Item &item, Rupiah unitCost)
 {
     const auto &base = item.base();

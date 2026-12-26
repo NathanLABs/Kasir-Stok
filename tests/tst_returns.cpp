@@ -387,6 +387,22 @@ private slots:
         QCOMPARE(shop.verifyAll(), QString());
     }
 
+    void jamMundur_ditahan()
+    {
+        Counter shop;
+        const auto sale = shop.sell(shop.cart({{"mi", 5000}})).saleId;
+        const auto now = shop.clock.t;
+        auto in = shop.input(sale, {{"mi", 1000}});
+        shop.clock.t = now.addSecs(-300);
+        shop.give(in);
+        shop.clock.t = at("2020-01-01T07:05:00");
+        QCOMPARE(codeOf(shop.returns->save(in, shop.owner())), ErrorCode::ClockBehind);
+        QCOMPARE(shop.rows(u"returns"_s), 1);
+        in.clockApproved = true;
+        QVERIFY(shop.returns->save(in, shop.owner()).ok());
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
     void barangSudahDiarsipkan()
     {
         Counter shop;

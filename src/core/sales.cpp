@@ -90,14 +90,11 @@ std::optional<SaleResult> SaleService::findByToken(const QString &token) const
     return SaleResult{q.i64(0), q.i32(1), q.text(2), q.i64(3), q.i64(4), q.i64(5)};
 }
 
-Result<void> SaleService::checkClock(const SaleOptions &options, const Actor &actor) const
+bool clockIsBehind(const Database &db, const Clock &clock)
 {
     // dibandingkan sama yang terakhir dicatat, bukan yang jamnya paling besar
-    Query q(m_db, u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s);
-    if (q.next() && toStored(m_clock.now()) < q.i64(0) - kClockTolerance
-        && !(options.clockApproved && m_auth.allowed(actor)))
-        return ErrorCode::ClockBehind;
-    return {};
+    Query q(db, u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s);
+    return q.next() && toStored(clock.now()) < q.i64(0) - kClockTolerance;
 }
 
 QString receiptNumber(int number)
@@ -128,8 +125,8 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
         return *done;
     if (cart.lines.isEmpty())
         return ErrorCode::EmptyCart;
-    if (const auto clock = checkClock(options, actor); !clock.ok())
-        return clock.error();
+    if (clockIsBehind(m_db, m_clock) && !(options.clockApproved && m_auth.allowed(actor)))
+        return ErrorCode::ClockBehind;
 
     const auto priced = price(cart);
     if (const auto ready = check(priced); !ready.ok())

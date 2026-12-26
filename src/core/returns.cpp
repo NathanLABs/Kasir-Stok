@@ -111,6 +111,8 @@ Result<Refund> ReturnService::save(const ReturnInput &input, const Actor &actor)
     const auto note = input.note.simplified();
     if (input.reason == ReturnReason::Other && note.isEmpty())
         return ErrorCode::NoteRequired;
+    if (!input.clockApproved && clockIsBehind(m_db, m_clock))
+        return ErrorCode::ClockBehind;
 
     Transaction transaction(m_db);
     const auto made = plan(input);

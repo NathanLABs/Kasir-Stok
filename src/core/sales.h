@@ -156,6 +156,8 @@ struct Receipt
 };
 
 QString receiptNumber(int number);
+// jam komputer lebih lambat dari penjualan terakhir
+bool clockIsBehind(const Database &db, const Clock &clock);
 
 class SaleService
 {
@@ -181,7 +183,6 @@ public:
     std::optional<Receipt> receipt(qint64 saleId) const;
 
 private:
-    Result<void> checkClock(const SaleOptions &options, const Actor &actor) const;
     std::optional<SaleResult> findByToken(const QString &token) const;
     struct VoidPlan;
     Result<VoidPlan> planVoid(qint64 saleId, PayMethod refund) const;

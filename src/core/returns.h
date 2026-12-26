@@ -32,6 +32,7 @@ struct ReturnInput
     ReturnReason reason = ReturnReason::WrongItem;
     QString note = {};
     PayMethod refund = PayMethod::Cash;
+    bool clockApproved = false;
 };
 
 class ReturnService

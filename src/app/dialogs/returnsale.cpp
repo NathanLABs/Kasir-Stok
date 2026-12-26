@@ -1,7 +1,7 @@
 #include "app/dialogs/returnsale.h"
 
+#include "app/dialogs/confirm.h"
 #include "app/reasons.h"
-#include "app/ui/dialog.h"
 
 #include <QCoreApplication>
 #include <QEvent>
@@ -55,7 +55,7 @@ protected:
     void submit() override
     {
         // cek isian dulu, baru PIN
-        const auto wanted = input();
+        auto wanted = input();
         const auto wrong = wrongLine();
         if (wrong)
             return refuse({ErrorCode::InvalidQty}, wrong);
@@ -74,7 +74,11 @@ protected:
                 return refuse(owner.error(), m_pin);
             approvedBy = owner.value().id;
         }
-        const auto done = m_context.returns().save(wanted, m_context.actor(approvedBy));
+        auto done = m_context.returns().save(wanted, m_context.actor(approvedBy));
+        if (!done.ok() && done.error().code == ErrorCode::ClockBehind && confirmClock(this)) {
+            wanted.clockApproved = true;
+            done = m_context.returns().save(wanted, m_context.actor(approvedBy));
+        }
         if (!done.ok())
             return refuse(done.error(), nullptr);
         saved = done.value();

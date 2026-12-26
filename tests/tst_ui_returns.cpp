@@ -251,6 +251,32 @@ private slots:
         clickOn(desk.get<Button>("history.return"));
     }
 
+    void jamMundur_ditanyaDulu()
+    {
+        Desk desk;
+        desk.shop.clock->t = desk.shop.clock->t.addDays(-300);
+        desk.open(desk.day.dus);
+        const auto before = desk.stock("mi");
+        for (const bool keep : {false, true}) {
+            whenDialog([&](Dialog *dialog) {
+                typeInto(find<QtyEdit>(dialog, u"return.line0"_s), u"5"_s);
+                reason(dialog, 1);
+                typeInto(find<PinEdit>(dialog, u"return.pin"_s), u"1234"_s);
+                whenDialog([keep](Dialog *question) {
+                    QVERIFY(says(question, u"Jam komputer mundur"_s));
+                    clickOn(keep ? find<Button>(question, u"dialog.action"_s) : question->back());
+                });
+                clickOn(find<Button>(dialog, u"return.confirm"_s));
+                if (!keep) {
+                    QCOMPARE(dialog->error(), u"Jam komputer mundur. Betulkan jam Windows dulu."_s);
+                    clickOn(dialog->back());
+                }
+            });
+            clickOn(desk.get<Button>("history.return"));
+            QCOMPARE(desk.stock("mi"), keep ? before + 5000 : before);
+        }
+    }
+
     void klikDuaKali_satuRetur()
     {
         Desk desk(true);

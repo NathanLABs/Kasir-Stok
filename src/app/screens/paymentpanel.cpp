@@ -500,14 +500,11 @@ void PaymentPanel::finish()
     auto &sales = m_context.sales();
     auto saved = sales.finalize(m_cart, input, {m_due}, m_context.actor());
     if (!saved.ok() && saved.error().code == ErrorCode::ClockBehind) {
-        const auto title = tr("Jam komputer mundur");
-        const auto why = tr("Jam komputer lebih lambat dari transaksi terakhir. Betulkan jam Windows dulu, supaya tanggal di struk dan"
-                            " laporan benar. Pemilik bisa tetap menyimpan dengan jam sekarang.");
         std::optional<qint64> approved;
         if (!m_context.isOwner()) {
-            if (const auto owner = askOwner(this, m_context.auth(), title, why))
+            if (const auto owner = askOwner(this, m_context.auth(), clockTitle(), clockReason()))
                 approved = owner->id;
-        } else if (confirm(this, title, why, tr("Tetap simpan"))) {
+        } else if (confirmClock(this)) {
             approved = m_context.user->id;
         }
         if (approved)

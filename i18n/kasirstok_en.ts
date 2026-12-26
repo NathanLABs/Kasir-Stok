@@ -1043,8 +1043,8 @@
             <translation>No money needs to be returned.</translation>
         </message>
         <message>
-            <source>Kasbon %1 pernah dikoreksi tanpa pembayaran, jadi tidak ikut dikembalikan.</source>
-            <translation>%1 of the credit was corrected without a payment, so it isn't returned.</translation>
+            <source>%1 tidak ikut dikembalikan karena kasbonnya pernah dikoreksi. Kalau sebenarnya sudah dibayar, serahkan uangnya dan catat sebagai Uang keluar di Tutup kasir.</source>
+            <translation>%1 isn't given back because this credit was corrected before. If it had really been paid, hand over the money and record it as Cash out in Close register.</translation>
         </message>
         <message>
             <source>Uang %1 dikembalikan tunai.</source>

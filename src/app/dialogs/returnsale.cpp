@@ -222,7 +222,7 @@ private:
         m_noteField->setVisible(chosen && reason() == ReturnReason::Other);
 
         const auto preview = wrongLine() ? Result<Refund>(ErrorCode::InvalidQty) : m_context.returns().preview(input());
-        m_money->setText(preview.ok() ? refundText(preview.value(), m_receipt.customer)
+        m_money->setText(preview.ok() ? refundText(preview.value(), m_receipt.customer) + (preview.value().forgiven > 0 ? u' ' + forgivenText(preview.value()) : QString())
                          : preview.error().code == ErrorCode::NothingToReturn ? tr("Uang yang dikembalikan tampil di sini.")
                                                                               : errorText(preview.error()));
     }

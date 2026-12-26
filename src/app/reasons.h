@@ -16,6 +16,7 @@ QString debtText(const DebtEntry &entry);
 std::pair<QString, QString> differenceText(Rupiah difference);
 QString countedText(int counts);
 QString refundText(const Refund &refund, const QString &customer);
+QString forgivenText(const Refund &refund);
 QString moneyBackText(const MoneyBack &back);
 
 } // namespace ks

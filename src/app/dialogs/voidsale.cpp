@@ -24,8 +24,11 @@ public:
         addText(tr("Stok %n barang kembali dan %1 tidak dihitung di laporan. Catatan transaksinya tetap ada.", nullptr, int(receipt.lines.size()))
                     .arg(total));
         const bool cash = receipt.method == PayMethod::Cash || receipt.method == PayMethod::Debt;
-        if (const auto back = context.sales().voidPreview(receipt.saleId, PayMethod::Cash); cash && back.ok())
+        if (const auto back = context.sales().voidPreview(receipt.saleId, PayMethod::Cash); cash && back.ok()) {
             addText(refundText(back.value(), receipt.customer));
+            if (back.value().forgiven > 0)
+                addText(forgivenText(back.value()));
+        }
         m_refund->setObjectName(u"void.refund"_s);
         m_refund->setOptions({tr("Tunai"), tr("Transfer")});
         m_refund->setCurrent(0);

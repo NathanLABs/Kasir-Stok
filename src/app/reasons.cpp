@@ -146,9 +146,14 @@ QString refundText(const Refund &refund, const QString &customer)
         sentences << MoneyText::tr("Kembalikan %1 ke pembeli lewat transfer.").arg(formatRupiah(refund.transfer, true));
     else
         sentences << MoneyText::tr("Tidak ada uang yang perlu dikembalikan.");
-    if (refund.forgiven > 0)
-        sentences << MoneyText::tr("Kasbon %1 pernah dikoreksi tanpa pembayaran, jadi tidak ikut dikembalikan.").arg(formatRupiah(refund.forgiven, true));
     return sentences.join(QLatin1Char(' '));
+}
+
+QString forgivenText(const Refund &refund)
+{
+    // diikhlaskan atau salah catat, cuma Pemilik yang tahu
+    return MoneyText::tr("%1 tidak ikut dikembalikan karena kasbonnya pernah dikoreksi. Kalau sebenarnya sudah dibayar, serahkan uangnya dan catat sebagai Uang keluar di Tutup kasir.")
+        .arg(formatRupiah(refund.forgiven, true));
 }
 
 QString moneyBackText(const MoneyBack &back)

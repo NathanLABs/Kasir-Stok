@@ -346,11 +346,12 @@ private slots:
         QVERIFY(till.shop.context->customers().correctDebt(till.ani, 0, u"Diikhlaskan"_s, {till.shop.owner().id}).ok());
         whenDialog([](Dialog *dialog) {
             QVERIFY(says(dialog, u"Kembalikan uang tunai Rp62.000 ke pembeli."_s));
-            QVERIFY(says(dialog, u"Kasbon Rp35.000 pernah dikoreksi tanpa pembayaran, jadi tidak ikut dikembalikan."_s));
+            QVERIFY(says(dialog, u"Rp35.000 tidak ikut dikembalikan karena kasbonnya pernah dikoreksi. Kalau sebenarnya sudah dibayar, serahkan uangnya dan catat sebagai Uang keluar di Tutup kasir."_s));
             QVERIFY(!says(dialog, u"berkurang"_s));
             clickOn(find<Button>(dialog, u"void.confirm"_s));
         });
         clickOn(till.get<Button>("history.void"));
+        QVERIFY(toastText(&till.window).endsWith(u"Kembalikan uang tunai Rp62.000 ke pembeli."_s));
         QCOMPARE(table->textAt(0, 5), u"Batal"_s);
         QCOMPARE(till.debt(), 0);
     }

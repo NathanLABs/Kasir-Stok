@@ -522,10 +522,10 @@ void importing()
     const auto path = dir.filePath(u"daftar-harga.csv"_s);
     QFile file(path);
     (void)file.open(QIODevice::WriteOnly);
-    file.write("Nama;Harga jual;Barcode;Stok awal;Harga modal\n");
+    file.write("Nama;Harga jual;Barcode;Stok awal;Harga modal;Kemasan;Isi kemasan;Harga kemasan;Nomor rak;Nama pemasok;Tanggal kulakan\n");
     for (int i = 1; i <= 10; ++i)
-        file.write("Permen rasa " + QByteArray::number(i) + ";500;;;\n");
-    file.write("Mi goreng instan;3600;;;\nMinuman serbuk rasa jeruk dan mangga kemasan ekonomis isi 10 sachet;1000;8,99E+12;;\nKecap;3,5;;;\nSaus;;;;\n");
+        file.write("Permen rasa " + QByteArray::number(i) + ";1500;;24;1200;toples;50;70000;;;\n");
+    file.write("Mi goreng instan;2600;;;\nMinuman serbuk rasa jeruk dan mangga kemasan ekonomis isi 10 sachet;1000;8,99E+12;;\nKecap;3,5;;;\nSaus;;;;\nBeras ramos;15;;;\nIndomie dus;130000;18990000001280;;\n");
     file.close();
     window.findChild<ItemsScreen *>()->setImportHooks({[path] { return path; }, {}});
     const auto open = [&] { find<Button>(&window, u"items.import"_s)->click(); };

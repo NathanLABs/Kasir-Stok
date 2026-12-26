@@ -5,6 +5,7 @@
 #include "core/exportfile.h"
 #include "core/importfile.h"
 #include "core/reporttables.h"
+#include "core/zipfile.h"
 #include "till.h"
 
 using namespace ks;
@@ -112,7 +113,9 @@ private slots:
             QVERIFY(table->textAt(2, 2).contains(u"8,99E+12"_s));
             QCOMPARE(table->textAt(3, 1), u"Mi goreng instan"_s);
             QCOMPARE(table->textAt(3, 2), u"Sudah ada"_s);
-            QCOMPARE(table->textAt(5, 2), u"Siap"_s);
+            QCOMPARE(table->textAt(5, 1), u"Barang 1"_s);
+            QCOMPARE(table->textAt(5, 2), u"Siap: Rp1.000 per pcs, modal Rp900, stok 5"_s);
+            QVERIFY(!find<QLabel>(dialog, u"import.notice"_s)->isVisible());
             QCOMPARE(find<Button>(dialog, u"import.save"_s)->label(), u"Simpan 10 barang"_s);
             dialog->reject();
         });
@@ -144,6 +147,9 @@ private slots:
             auto *existing = find<Segmented>(dialog, u"import.existing"_s);
             QCOMPARE(existing->current(), 0);
             clickOn(existing->button(1));
+            auto *table = find<DataTable>(dialog, u"import.table"_s);
+            QCOMPARE(table->textAt(3, 2), u"Sudah ada: Rp3.500 jadi Rp3.600"_s);
+            QCOMPARE(table->textAt(4, 2), u"Sudah ada: Rp4.000 jadi Rp4.500"_s);
             QCOMPARE(find<Button>(dialog, u"import.save"_s)->label(), u"Simpan 10 barang, perbarui 2 harga"_s);
             clickOn(find<Button>(dialog, u"import.save"_s));
         });
@@ -151,6 +157,55 @@ private slots:
         QCOMPARE(office.catalog().item(office.shop.id("mi"))->base().price, 3600);
         QCOMPARE(office.catalog().item(office.shop.id("teh"))->base().price, 4500);
         QCOMPARE(office.catalog().item(office.shop.id("teh"))->name, u"Teh botol 350 ml"_s);
+    }
+
+    void yangAkanDisimpan_kelihatan()
+    {
+        Office office;
+        office.write("Nama;Harga jual;Harga modal;Stok awal;Satuan;Kemasan;Isi kemasan;Harga kemasan;Rak;Catatan\n"
+                     "Kecap;11000;9000;24;botol;dus;12;125000;A1;\nMinyak;19800;22000;10;;;;;;\nGula;18000;;;kg;;;;;\n"
+                     "Mi goreng instan;2500;;;pcs;dus;40;128000;;\nTeh botol 350 ml;4000;;;botol;;;;;\n");
+        office.import([&](Dialog *dialog) {
+            auto *table = find<DataTable>(dialog, u"import.table"_s);
+            const auto note = [&](const QString &name) {
+                for (int row = 0; row < table->rowCount(); ++row) {
+                    if (table->textAt(row, 1) == name)
+                        return table->textAt(row, 2);
+                }
+                return QString();
+            };
+            QCOMPARE(find<QLabel>(dialog, u"import.notice"_s)->text(), u"Kolom yang tidak dipakai: Rak, Catatan."_s);
+            QCOMPARE(summary(dialog), u"3 siap, 2 sudah ada, 1 di bawah modal"_s);
+            QCOMPARE(note(u"Kecap"_s), u"Siap: Rp11.000 per botol, modal Rp9.000, stok 24, dus 12 botol Rp125.000"_s);
+            QCOMPARE(note(u"Minyak"_s), u"Siap: Rp19.800 per pcs, di bawah modal Rp22.000, stok 10"_s);
+            QCOMPARE(note(u"Gula"_s), u"Siap: Rp18.000 per kg"_s);
+            clickOn(find<Segmented>(dialog, u"import.existing"_s)->button(1));
+            QCOMPARE(summary(dialog), u"3 siap, 2 sudah ada, 2 di bawah modal"_s);
+            QCOMPARE(note(u"Mi goreng instan"_s), u"Sudah ada: Rp3.500 jadi Rp2.500, di bawah modal Rp2.950"_s);
+            QCOMPARE(note(u"Teh botol 350 ml"_s), u"Sudah ada: harganya tetap"_s);
+            dialog->reject();
+        });
+    }
+
+    void beberapaLembar_disebutkan()
+    {
+        const auto sheet = [](const QByteArray &price) {
+            return "<worksheet><sheetData><row><c t=\"str\"><v>Nama</v></c><c t=\"str\"><v>Harga jual</v></c></row><row><c t=\"str\"><v>Kecap</v></c><c><v>" + price + "</v></c></row></sheetData></worksheet>";
+        };
+        const auto file = writeZip({{u"xl/workbook.xml"_s, "<workbook xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><bookViews><workbookView activeTab=\"1\"/></bookViews><sheets>"
+                                                           "<sheet name=\"Januari\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Desember\" sheetId=\"2\" r:id=\"rId2\"/><sheet name=\"Lama\" sheetId=\"3\" r:id=\"rId1\"/></sheets></workbook>"},
+                                    {u"xl/_rels/workbook.xml.rels"_s, "<Relationships><Relationship Id=\"rId1\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Target=\"worksheets/sheet2.xml\"/></Relationships>"},
+                                    {u"xl/worksheets/sheet1.xml"_s, sheet("9000")}, {u"xl/worksheets/sheet2.xml"_s, sheet("12000")}});
+        Office office;
+        office.write(file.value(), u"daftar.xlsx"_s);
+        office.import([&](Dialog *dialog) {
+            QCOMPARE(find<QLabel>(dialog, u"import.notice"_s)->text(), u"Yang dibaca lembar Desember. 2 lembar lain tidak ikut."_s);
+            QCOMPARE(find<DataTable>(dialog, u"import.table"_s)->textAt(0, 2), u"Siap: Rp12.000 per pcs"_s);
+            office.write("Nama;Barcode\nA;1\n", u"kedua.csv"_s);
+            clickOn(find<Button>(dialog, u"import.file"_s));
+            QVERIFY(!find<QLabel>(dialog, u"import.notice"_s)->isVisible());
+            dialog->reject();
+        });
     }
 
     void semuaSudahAda()

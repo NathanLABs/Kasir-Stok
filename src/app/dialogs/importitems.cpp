@@ -20,6 +20,7 @@ namespace {
 
 using Status = ImportRow::Status;
 constexpr qint64 kLargest = 50 * 1024 * 1024;
+constexpr int kMostTitles = 6;
 
 class ImportDialog : public Dialog
 {
@@ -40,6 +41,10 @@ public:
         tools->addWidget(examples);
         tools->addWidget(m_file, 1);
         addLayout(tools);
+        m_notice = makeLabel({}, "strong");
+        m_notice->setObjectName(u"import.notice"_s);
+        m_notice->setWordWrap(true);
+        addWidget(m_notice);
 
         m_result = new QWidget;
         auto *result = new QVBoxLayout(m_result);
@@ -49,7 +54,6 @@ public:
         m_table->setObjectName(u"import.table"_s);
         m_table->setAccessibleName(tr("Isi file"));
         m_table->setColumns({{tr("Baris"), 70, Qt::AlignRight}, {tr("Nama"), 210}, {tr("Keterangan")}});
-        m_table->setFixedHeight(230);
         m_existing->setObjectName(u"import.existing"_s);
         m_existing->setAccessibleName(tr("Barang yang sudah ada"));
         m_existing->setOptions({tr("Lewati"), tr("Perbarui harga jualnya")});
@@ -63,7 +67,7 @@ public:
 
         connect(m_choose, &QPushButton::clicked, this, [this] { choose(); });
         connect(examples, &QPushButton::clicked, this, [this] { m_hooks.openFolder(preparationDir()); });
-        connect(m_existing, &Segmented::changed, this, [this] { sync(); });
+        connect(m_existing, &Segmented::changed, this, [this] { list(); });
         show({});
         m_choose->setFocus();
     }
@@ -95,6 +99,7 @@ private:
         if (path.isEmpty())
             return;
         m_file->setText(QFileInfo(path).fileName());
+        m_sheet = {};
         const auto plan = read(path);
         setError(plan.ok() ? QString() : errorText(plan.error()));
         show(plan.ok() ? plan.value() : ImportPlan());
@@ -102,21 +107,87 @@ private:
             m_save->setFocus();
     }
 
-    Result<ImportPlan> read(const QString &path) const
+    Result<ImportPlan> read(const QString &path)
     {
         QFile file(path);
         if (file.size() > kLargest)
             return ErrorCode::ImportTooLarge;
         if (!file.open(QIODevice::ReadOnly))
             return {ErrorCode::FileBusy, {QFileInfo(path).fileName()}};
-        const auto rows = readSheet(file.readAll(), path);
+        const auto rows = readSheet(file.readAll(), path, &m_sheet);
         return rows.ok() ? m_context.importer().plan(rows.value()) : rows.error();
     }
 
     void show(const ImportPlan &plan)
     {
         m_plan = plan;
+        QStringList notes;
+        if (m_sheet.others > 0)
+            notes << tr("Yang dibaca lembar %1. %n lembar lain tidak ikut.", nullptr, m_sheet.others).arg(m_sheet.name);
+        if (const int more = int(plan.unused.size()) - kMostTitles; !plan.unused.isEmpty())
+            notes << tr("Kolom yang tidak dipakai: %1.").arg(plan.unused.first(qMin(plan.unused.size(), kMostTitles)).join(u", "_s) + (more > 0 ? tr(", dan %n lagi", nullptr, more) : QString()));
+        m_notice->setText(notes.join(u' '));
+        m_notice->setVisible(!notes.isEmpty());
+        m_table->setFixedHeight(notes.isEmpty() ? 230 : 184);
+
         const int ready = plan.count(Status::New), existing = plan.count(Status::Existing), wrong = plan.count(Status::Problem);
+        m_result->setVisible(!plan.rows.isEmpty());
+        m_choose->setKind(plan.rows.isEmpty() ? Button::Kind::Main : Button::Kind::Plain);
+        m_existingField->setVisible(existing > 0);
+        {
+            const QSignalBlocker quiet(m_existing);
+            m_existing->setCurrent(0);
+        }
+        list();
+        if (ready + existing == 0 && wrong > 0)
+            setError(tr("Betulkan dulu filenya sesuai keterangan di atas, lalu pilih lagi."));
+    }
+
+    bool updating() const { return m_existing->current() == 1; }
+
+    // sel rumus atau koma yang salah baca paling gampang ketahuan dari sini
+    bool atLoss(const ImportRow &row) const
+    {
+        const auto price = row.draft.units.value(0).price;
+        return row.status == Status::New ? price < row.unitCost : row.status == Status::Existing && updating() && price < row.currentCost;
+    }
+
+    QString describe(const ImportRow &row) const
+    {
+        const auto money = [](Rupiah amount) { return formatRupiah(amount, true); };
+        const auto change = [&](Rupiah now, Rupiah wanted) { return tr("%1 jadi %2").arg(money(now), money(wanted)); };
+        const auto &units = row.draft.units;
+        QStringList parts;
+        if (row.status == Status::Existing) {
+            if (!updating())
+                return tr("Sudah ada");
+            for (const auto &unit : row.current) {
+                for (const auto &wanted : units) {
+                    if (unit.isBase != wanted.isBase || unit.price == wanted.price || (!unit.isBase && nameKey(unit.name) != nameKey(wanted.name)))
+                        continue;
+                    parts << (unit.isBase ? QString() : unit.name + u' ') + change(unit.price, wanted.price);
+                }
+            }
+            if (parts.isEmpty())
+                parts << tr("harganya tetap");
+            if (atLoss(row))
+                parts << tr("di bawah modal %1").arg(money(row.currentCost));
+            return tr("Sudah ada: %1").arg(parts.join(u", "_s));
+        }
+        parts << tr("%1 per %2").arg(money(units[0].price), units[0].name);
+        if (row.unitCost > 0)
+            parts << (atLoss(row) ? tr("di bawah modal %1") : tr("modal %1")).arg(money(row.unitCost));
+        if (row.stock > 0)
+            parts << tr("stok %1").arg(formatQty(row.stock));
+        for (const auto &unit : units.sliced(1))
+            parts << QStringList{unit.name, formatQty(unit.factor), units[0].name, money(unit.price)}.join(u' ');
+        return tr("Siap: %1").arg(parts.join(u", "_s));
+    }
+
+    void list()
+    {
+        const int ready = m_plan.count(Status::New), existing = m_plan.count(Status::Existing), wrong = m_plan.count(Status::Problem);
+        const auto losses = std::count_if(m_plan.rows.begin(), m_plan.rows.end(), [this](const ImportRow &row) { return atLoss(row); });
         QStringList parts;
         if (ready > 0)
             parts << tr("%n siap", nullptr, ready);
@@ -124,28 +195,29 @@ private:
             parts << tr("%n sudah ada", nullptr, existing);
         if (wrong > 0)
             parts << tr("%n bermasalah", nullptr, wrong);
+        if (losses > 0)
+            parts << tr("%n di bawah modal", nullptr, int(losses));
         m_summary->setText(parts.join(u", "_s));
 
         QList<TableRow> rows;
-        for (const auto status : {Status::Problem, Status::Existing, Status::New}) {
-            for (const auto &row : plan.rows) {
-                if (row.status != status)
+        const auto add = [&](Status status, bool loss) {
+            for (const auto &row : m_plan.rows) {
+                if (row.status != status || atLoss(row) != loss)
                     continue;
-                const auto what = status == Status::Problem ? rowProblemText(*row.problem, row.args) : status == Status::Existing ? tr("Sudah ada") : tr("Siap");
+                const bool wrongRow = status == Status::Problem;
                 rows << TableRow{row.line,
                                  {{QString::number(row.line), TableCell::Look::Soft},
                                   {row.draft.name, TableCell::Look::Strong},
-                                  {what, status == Status::Problem ? TableCell::Look::Plain : TableCell::Look::Soft}}};
+                                  {wrongRow ? rowProblemText(*row.problem, row.args) : describe(row), wrongRow || loss ? TableCell::Look::Plain : TableCell::Look::Soft}}};
             }
+        };
+        add(Status::Problem, false);
+        for (const bool loss : {true, false}) {
+            add(Status::Existing, loss);
+            add(Status::New, loss);
         }
         m_table->setRows(rows);
-        m_result->setVisible(!rows.isEmpty());
-        m_choose->setKind(rows.isEmpty() ? Button::Kind::Main : Button::Kind::Plain);
-        m_existingField->setVisible(existing > 0);
-        m_existing->setCurrent(0);
         sync();
-        if (ready + existing == 0 && wrong > 0)
-            setError(tr("Betulkan dulu filenya sesuai keterangan di atas, lalu pilih lagi."));
     }
 
     void sync()
@@ -162,8 +234,10 @@ private:
     AppContext &m_context;
     const ImportHooks m_hooks;
     ImportPlan m_plan;
+    SheetInfo m_sheet;
     Button *m_choose;
     QLabel *m_file;
+    QLabel *m_notice;
     QWidget *m_result;
     QLabel *m_summary;
     DataTable *m_table;

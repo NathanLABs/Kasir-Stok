@@ -130,6 +130,21 @@
         </message>
     </context>
     <context>
+        <name>ClockCheck</name>
+        <message>
+            <source>Jam komputer mundur</source>
+            <translation>The computer's clock is behind</translation>
+        </message>
+        <message>
+            <source>Jam komputer lebih lambat dari transaksi terakhir. Betulkan jam Windows dulu, supaya tanggal di struk dan laporan benar. Pemilik bisa tetap menyimpan dengan jam sekarang.</source>
+            <translation>The clock is earlier than the last sale. Fix the Windows clock first, so dates on receipts and reports are right. The owner can still save with the current time.</translation>
+        </message>
+        <message>
+            <source>Tetap simpan</source>
+            <translation>Save anyway</translation>
+        </message>
+    </context>
+    <context>
         <name>CorrectDebtDialog</name>
         <message>
             <source>Koreksi kasbon %1</source>
@@ -670,6 +685,56 @@
             <translation>Saving…</translation>
         </message>
         <message numerus="yes">
+            <source>Yang dibaca lembar %1. %n lembar lain tidak ikut.</source>
+            <translation>
+                <numerusform>Reading the sheet %1. %n other sheet is left out.</numerusform>
+                <numerusform>Reading the sheet %1. %n other sheets are left out.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Kolom yang tidak dipakai: %1.</source>
+            <translation>Columns that aren't used: %1.</translation>
+        </message>
+        <message numerus="yes">
+            <source>, dan %n lagi</source>
+            <translation>
+                <numerusform>, and %n more</numerusform>
+                <numerusform>, and %n more</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>%1 jadi %2</source>
+            <translation>%1 to %2</translation>
+        </message>
+        <message>
+            <source>harganya tetap</source>
+            <translation>same price</translation>
+        </message>
+        <message>
+            <source>di bawah modal %1</source>
+            <translation>below the cost of %1</translation>
+        </message>
+        <message>
+            <source>Sudah ada: %1</source>
+            <translation>Already exists: %1</translation>
+        </message>
+        <message>
+            <source>%1 per %2</source>
+            <translation>%1 per %2</translation>
+        </message>
+        <message>
+            <source>modal %1</source>
+            <translation>cost %1</translation>
+        </message>
+        <message>
+            <source>stok %1</source>
+            <translation>stock %1</translation>
+        </message>
+        <message>
+            <source>Siap: %1</source>
+            <translation>Ready: %1</translation>
+        </message>
+        <message numerus="yes">
             <source>%n siap</source>
             <translation>
                 <numerusform>%n ready</numerusform>
@@ -695,12 +760,15 @@
             <translation>Already exists</translation>
         </message>
         <message>
-            <source>Siap</source>
-            <translation>Ready</translation>
-        </message>
-        <message>
             <source>Betulkan dulu filenya sesuai keterangan di atas, lalu pilih lagi.</source>
             <translation>Fix the file as described above, then choose it again.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n di bawah modal</source>
+            <translation>
+                <numerusform>%n below cost</numerusform>
+                <numerusform>%n below cost</numerusform>
+            </translation>
         </message>
         <message numerus="yes">
             <source>Simpan %n barang</source>
@@ -843,6 +911,18 @@
             <translation>The app uses %1. Make the units match first.</translation>
         </message>
         <message>
+            <source>%1 berisi tanggal. Ketik ulang sebagai angka.</source>
+            <translation>%1 contains a date. Type it again as a number.</translation>
+        </message>
+        <message>
+            <source>%1 cuma %2. Ketik tanpa titik, misalnya 15000.</source>
+            <translation>%1 is only %2. Type it without a dot, for example 15000.</translation>
+        </message>
+        <message>
+            <source>Ini barcode %1 dari %2. Pakai kolom Harga kemasan.</source>
+            <translation>This is the barcode of the %1 of %2. Use the Pack price column.</translation>
+        </message>
+        <message>
             <source>%1 paling besar 999.999.999.</source>
             <translation>%1 can be 999.999.999 at most.</translation>
         </message>
@@ -885,6 +965,10 @@
         <message>
             <source>Kemasan %1 belum ada di aplikasi. Tambah dulu di barangnya.</source>
             <translation>The app has no %1 pack for this item yet. Add it to the item first.</translation>
+        </message>
+        <message>
+            <source>Barangnya %1, sudah ada di baris %2.</source>
+            <translation>This is %1, which is already on row %2.</translation>
         </message>
         <message>
             <source>%1 berisi %2. Betulkan rumusnya di Excel.</source>
@@ -3267,18 +3351,6 @@
         <message>
             <source>Catat kasbon</source>
             <translation>Record credit</translation>
-        </message>
-        <message>
-            <source>Jam komputer mundur</source>
-            <translation>The computer's clock is behind</translation>
-        </message>
-        <message>
-            <source>Jam komputer lebih lambat dari transaksi terakhir. Betulkan jam Windows dulu, supaya tanggal di struk dan laporan benar. Pemilik bisa tetap menyimpan dengan jam sekarang.</source>
-            <translation>The clock is earlier than the last sale. Fix the Windows clock first, so dates on receipts and reports are right. The owner can still save with the current time.</translation>
-        </message>
-        <message>
-            <source>Tetap simpan</source>
-            <translation>Save anyway</translation>
         </message>
         <message>
             <source>Pembayarannya belum selesai. Untuk menambah barang, tekan Esc dulu.</source>

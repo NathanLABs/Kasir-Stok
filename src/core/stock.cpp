@@ -180,7 +180,7 @@ QList<StockMove> StockService::history(const MoveFilter &filter, int limit, int 
 {
 #define KS_MOVES                                                                                                       \
     u"SELECT m.id, m.item_id, i.name, m.at, m.kind, m.qty, m.value, m.balance_qty, b.name, s.number, m.reason, m.note," \
-    u" u.name, a.name FROM stock_moves m JOIN items i ON i.id = m.item_id"                                             \
+    u" u.name, a.name, s.day FROM stock_moves m JOIN items i ON i.id = m.item_id"                                             \
     u" JOIN item_units b ON b.item_id = i.id AND b.is_base = 1 JOIN users u ON u.id = m.user_id"                       \
     u" LEFT JOIN users a ON a.id = m.approved_by LEFT JOIN sales s ON s.id = m.sale_id"
 #define KS_MOVES_WHERE u" AND (? = -1 OR m.kind = ?) AND (? = '' OR m.day >= ?) AND (? = '' OR m.day <= ?)"             \
@@ -215,6 +215,7 @@ QList<StockMove> StockService::history(const MoveFilter &filter, int limit, int 
         m.note = q.text(11);
         m.userName = q.text(12);
         m.approvedByName = q.text(13);
+        m.saleDay = QDate::fromString(q.text(14), Qt::ISODate);
         list << m;
     }
     return list;

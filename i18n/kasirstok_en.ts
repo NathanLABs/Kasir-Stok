@@ -1505,6 +1505,10 @@
             <translation>Total</translation>
         </message>
         <message>
+            <source>Masuk kasbon</source>
+            <translation>On credit</translation>
+        </message>
+        <message>
             <source>Nama</source>
             <translation>Name</translation>
         </message>
@@ -2644,6 +2648,17 @@
         <message>
             <source>retur %1</source>
             <translation>returns %1</translation>
+        </message>
+        <message numerus="yes">
+            <source>termasuk %n struk dari hari lain</source>
+            <translation>
+                <numerusform>including %n receipt from another day</numerusform>
+                <numerusform>including %n receipts from other days</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>termasuk struk %1</source>
+            <translation>including receipt %1</translation>
         </message>
         <message>
             <source>Struk %1</source>

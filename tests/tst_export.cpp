@@ -240,6 +240,21 @@ private slots:
         QCOMPARE(reportTables(*shop.reports, {{2026, 10, 1}, {2026, 12, 31}}, {})[1].rows[2][0].text, u"2026-12"_s);
     }
 
+    void returHariLain_adaTanggalStruknya()
+    {
+        Shop shop;
+        const auto day = shop.sampleDay(SampleDay::WithoutReturn);
+        shop.clock.t = at("2026-12-24T10:00:00");
+        shop.returnFrom(day.dus, "mi", 5000);
+        shop.returnFrom(day.credit, "minyak", 1000);
+        const auto rows = reportTables(*shop.reports, {{2026, 12, 24}, {2026, 12, 24}}, {})[4].rows;
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows[0][2].text, u"0005 (23/12/2026)"_s);
+        QCOMPARE(rows[1][9].number, -22'000);
+        QCOMPARE(rows[1].last().number, -22'000);
+        QCOMPARE(shop.verifyAll(), QString());
+    }
+
     void daftarBarang()
     {
         Shop shop;

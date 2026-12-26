@@ -254,6 +254,14 @@ void HistoryScreen::fill()
             line += u", "_s + tr("%n batal", nullptr, summary.voided);
         if (summary.returned > 0)
             line += u", "_s + tr("retur %1").arg(formatRupiah(summary.returned, true));
+        if (const auto late = m_context.reports().lateReturns(date()); late.size() > 2) {
+            line += u", "_s + tr("termasuk %n struk dari hari lain", nullptr, int(late.size()));
+        } else if (!late.isEmpty()) {
+            QStringList numbers;
+            for (const auto &[number, soldOn] : late)
+                numbers << receiptNumber(number, soldOn, date());
+            line += u", "_s + tr("termasuk struk %1").arg(numbers.join(u", "_s));
+        }
         m_summary->setText(line);
     }
 

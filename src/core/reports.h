@@ -76,6 +76,8 @@ public:
     std::array<Rupiah, 4> methods(const DateRange &range) const;
     QList<ItemSales> items(const DateRange &range, int limit = 0) const;
     QList<LedgerRow> ledger(const DateRange &range) const;
+    // struk dari hari lain yang barangnya kembali hari itu
+    QList<std::pair<int, QDate>> lateReturns(const QDate &day) const;
     QDate lastDay() const;
 
 private:

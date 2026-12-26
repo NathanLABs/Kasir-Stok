@@ -90,6 +90,11 @@ std::optional<SaleResult> SaleService::findByToken(const QString &token) const
     return SaleResult{q.i64(0), q.i32(1), q.text(2), q.i64(3), q.i64(4), q.i64(5)};
 }
 
+QString receiptNumber(int number, const QDate &soldOn, const QDate &seenOn)
+{
+    return receiptNumber(number) + (soldOn == seenOn || !soldOn.isValid() ? QString() : soldOn.toString(u" (dd/MM/yyyy)"_s));
+}
+
 bool clockIsBehind(const Database &db, const Clock &clock)
 {
     // dibandingkan sama yang terakhir dicatat, bukan yang jamnya paling besar

@@ -25,6 +25,7 @@ struct StockMove
     Milli balance = 0;
     QString unitName;
     std::optional<int> saleNumber;
+    QDate saleDay;
     std::optional<CorrectionReason> reason;
     QString note;
     QString userName;

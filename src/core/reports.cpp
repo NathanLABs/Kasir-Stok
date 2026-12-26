@@ -197,6 +197,16 @@ QList<LedgerRow> ReportService::ledger(const DateRange &range) const
     return sorted;
 }
 
+QList<std::pair<int, QDate>> ReportService::lateReturns(const QDate &date) const
+{
+    QList<std::pair<int, QDate>> list;
+    const auto key = date.toString(Qt::ISODate);
+    Query q(m_db, u"SELECT DISTINCT s.number, s.day FROM returns t JOIN sales s ON s.id = t.sale_id WHERE t.day = ? AND s.day <> ? ORDER BY s.day, s.number"_s, {key, key});
+    while (q.next())
+        list << std::pair(q.i32(0), day(q.text(1)));
+    return list;
+}
+
 QDate ReportService::lastDay() const
 {
     Query q(m_db, u"SELECT max(day) FROM (SELECT max(day) AS day FROM sales UNION ALL SELECT max(day) FROM returns)"_s);

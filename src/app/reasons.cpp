@@ -84,7 +84,7 @@ QString correctionReasonText(CorrectionReason reason)
 
 QString moveReasonText(const StockMove &move)
 {
-    const auto number = receiptNumber(move.saleNumber.value_or(0));
+    const auto number = receiptNumber(move.saleNumber.value_or(0), move.saleDay, move.at.date());
     switch (move.kind) {
     case MoveKind::In:
         return move.note.isEmpty() ? MoveText::tr("Barang masuk") : move.note;
@@ -103,7 +103,7 @@ QString moveReasonText(const StockMove &move)
 
 QString debtText(const DebtEntry &entry)
 {
-    const auto number = entry.saleNumber ? receiptNumber(*entry.saleNumber) : QString();
+    const auto number = entry.saleNumber ? receiptNumber(*entry.saleNumber, QDate::fromString(entry.saleDay, Qt::ISODate), entry.at.date()) : QString();
     switch (entry.kind) {
     case DebtKind::Sale:
         return MoneyText::tr("Belanja %1").arg(number);

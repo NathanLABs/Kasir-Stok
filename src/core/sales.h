@@ -156,6 +156,8 @@ struct Receipt
 };
 
 QString receiptNumber(int number);
+// nomornya mulai lagi tiap hari, jadi struk dari hari lain diberi tanggal
+QString receiptNumber(int number, const QDate &soldOn, const QDate &seenOn);
 // jam komputer lebih lambat dari penjualan terakhir
 bool clockIsBehind(const Database &db, const Clock &clock);
 

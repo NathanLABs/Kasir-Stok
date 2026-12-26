@@ -76,7 +76,7 @@ QList<SheetTable> reportTables(const ReportService &reports, const DateRange &ra
                        TableText::tr("Pelanggan"), TableText::tr("Kasir"), TableText::tr("Total"), TableText::tr("Omzet"), TableText::tr("Masuk kasbon")},
                       {}};
     for (const auto &row : reports.ledger(range))
-        ledger.rows << QList<Cell>{Cell::day(row.at.date()), Cell::time(row.at.time()), Cell::of(receiptNumber(row.number)), Cell::of(ledgerKind(row.kind)), Cell::of(row.items),
+        ledger.rows << QList<Cell>{Cell::day(row.at.date()), Cell::time(row.at.time()), Cell::of(receiptNumber(row.number, row.saleDay, row.at.date())), Cell::of(ledgerKind(row.kind)), Cell::of(row.items),
                                    Cell::of(payMethodText(row.method)), row.customer.isEmpty() ? Cell() : Cell::of(row.customer), Cell::of(row.cashier), Cell::money(row.total),
                                    Cell::money(row.revenue), row.debt ? Cell::money(row.debt) : Cell()};
     return {overview, days, methods, sold, ledger};

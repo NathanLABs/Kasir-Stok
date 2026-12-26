@@ -351,7 +351,7 @@ private slots:
                 cells << store.history->textAt(i, c);
             return cells;
         };
-        QCOMPARE(row(0), (QStringList{u"09.00"_s, u"Mi goreng instan"_s, u"+5 pcs"_s, u"96"_s, u"Struk 0001 dibatalkan"_s, u"Rina, izin Bu Siti"_s}));
+        QCOMPARE(row(0), (QStringList{u"09.00"_s, u"Mi goreng instan"_s, u"+5 pcs"_s, u"96"_s, u"Struk 0001 (23/12/2026) dibatalkan"_s, u"Rina, izin Bu Siti"_s}));
         QCOMPARE(row(1), (QStringList{u"23/12 14.07"_s, u"Mi goreng instan"_s, u"\u22125 pcs"_s, u"91"_s, u"Struk 0001"_s, u"Rina"_s}));
         QCOMPARE(store.history->textAt(2, 4), u"Barang masuk"_s);
 

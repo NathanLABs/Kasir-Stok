@@ -240,6 +240,94 @@ private slots:
         QCOMPARE(shop.verifyAll(), QString());
     }
 
+    // salah ketik lalu dibetulkan harus sama hasilnya dengan langsung benar
+    void koreksiDibetulkan_data()
+    {
+        QTest::addColumn<QList<Rupiah>>("typed");
+        QTest::newRow("salah orang") << QList<Rupiah>{0, 60'000};
+        QTest::newRow("kelebihan nol") << QList<Rupiah>{1'000'000, 100'000};
+        QTest::newRow("kurang nol") << QList<Rupiah>{10'000, 100'000};
+        QTest::newRow("diikhlaskan sebagian") << QList<Rupiah>{0, 45'000};
+        QTest::newRow("bolak-balik") << QList<Rupiah>{0, 90'000, 20'000, 75'000, 5000, 60'000};
+    }
+
+    void koreksiDibetulkan()
+    {
+        QFETCH(QList<Rupiah>, typed);
+        for (const bool paid : {false, true}) {
+            QList<Refund> refunds;
+            QList<Rupiah> debts;
+            for (const auto &amounts : {typed, QList<Rupiah>{typed.last()}}) {
+                Counter shop;
+                const auto sale = shop.sellOnCredit(shop.worth(60'000), shop.ani).saleId;
+                for (const auto amount : amounts) {
+                    if (amount != debtOf(*shop.db, shop.ani))
+                        QVERIFY(shop.customers->correctDebt(shop.ani, amount, u"x"_s, shop.owner()).ok());
+                }
+                if (paid)
+                    QVERIFY(shop.customers->payInstallment(shop.ani, typed.last(), PayMethod::Cash, shop.cashier()).ok());
+                refunds << shop.give(shop.input(sale, {{"beras", 4000}}));
+                debts << debtOf(*shop.db, shop.ani);
+                QCOMPARE(shop.verifyAll(), QString());
+            }
+            QCOMPARE(refunds[0], refunds[1]);
+            QCOMPARE(debts[0], debts[1]);
+        }
+    }
+
+    void koreksiYangDibatalkan_tanpaBekas_data()
+    {
+        QTest::addColumn<int>("seed");
+        for (const int seed : {1, 2, 3, 4, 5, 6})
+            QTest::addRow("%d", seed) << seed;
+    }
+
+    // dua toko dengan kejadian yang sama, yang satu sering salah koreksi lalu langsung dikembalikan
+    void koreksiYangDibatalkan_tanpaBekas()
+    {
+        QFETCH(int, seed);
+        Counter plain, messy;
+        QRandomGenerator random(seed), slips(seed + 100);
+        QList<qint64> sales;
+        int returned = 0;
+        for (int step = 0; step < 60; ++step) {
+            const auto debt = debtOf(*messy.db, messy.ani);
+            if (const Rupiah wrong = slips.bounded(qint64(0), debt * 2 + 90'000); wrong != debt && slips.bounded(2)) {
+                QVERIFY(messy.customers->correctDebt(messy.ani, wrong, u"x"_s, messy.owner()).ok());
+                QVERIFY(messy.customers->correctDebt(messy.ani, debt, u"x"_s, messy.owner()).ok());
+            }
+            const int dice = random.bounded(10);
+            const Rupiah amount = random.bounded(1, 100'000);
+            const int qty = random.bounded(1, 4) * 1000;
+            const auto sale = sales.isEmpty() ? 0 : sales[random.bounded(sales.size())];
+            QList<Refund> refunds;
+            for (auto *shop : {&plain, &messy}) {
+                const auto now = debtOf(*shop->db, shop->ani);
+                if (dice < 3) {
+                    const auto id = shop->sellOnCredit(shop->worth(qty * 15), shop->ani, amount % (qty * 15)).saleId;
+                    if (shop == &plain)
+                        sales << id;
+                } else if (dice < 5 && now > 0) {
+                    QVERIFY(shop->customers->payInstallment(shop->ani, qMin(amount, now), PayMethod::Cash, shop->cashier()).ok());
+                } else if (dice == 5 && amount != now) {
+                    QVERIFY(shop->customers->correctDebt(shop->ani, amount, u"x"_s, shop->owner()).ok());
+                } else if (dice > 5 && sale > 0) {
+                    const auto in = shop->input(sale, {{"beras", 1000}});
+                    if (shop->returns->preview(in).ok())
+                        refunds << shop->give(in);
+                }
+            }
+            if (!refunds.isEmpty()) {
+                ++returned;
+                QCOMPARE(refunds.size(), 2);
+                QCOMPARE(refunds[1], refunds[0]);
+            }
+            QCOMPARE(debtOf(*messy.db, messy.ani), debtOf(*plain.db, plain.ani));
+        }
+        QVERIFY(returned > 5);
+        QCOMPARE(messy.verifyAll(), QString());
+    }
+
     void caraUangKembali()
     {
         Counter shop;

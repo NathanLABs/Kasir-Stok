@@ -49,6 +49,27 @@ QList<DebtItem> debtItems(const Database &db, qint64 customerId)
             amount -= part;
         }
     };
+    // koreksi turun: kasbon lama dari buku dulu, baru belanjanya
+    const auto writeOff = [&](Rupiah amount) {
+        for (auto &item : items) {
+            const Rupiah part = item.saleId ? 0 : std::min(item.open, amount);
+            item.open -= part;
+            item.forgiven += part;
+            amount -= part;
+        }
+        settle(amount, &DebtItem::forgiven);
+    };
+    // koreksi naik: yang pernah diikhlaskan ditagih lagi, terakhir duluan. sisanya kasbon lama
+    const auto writeUp = [&items](Rupiah amount) {
+        for (auto item = items.rbegin(); item != items.rend(); ++item) {
+            const Rupiah part = item->saleId ? std::min(item->forgiven, amount) : 0;
+            item->forgiven -= part;
+            item->open += part;
+            amount -= part;
+        }
+        if (amount > 0)
+            items << DebtItem{{}, amount};
+    };
     Query q(db, u"SELECT kind, amount, sale_id FROM debt_entries WHERE customer_id = ? ORDER BY id"_s, {customerId});
     while (q.next()) {
         const auto kind = DebtKind(q.i32(0));
@@ -64,13 +85,13 @@ QList<DebtItem> debtItems(const Database &db, qint64 customerId)
             settle(-amount, &DebtItem::paid);
             break;
         case DebtKind::Correction:
-            if (amount < 0) {
-                settle(-amount, &DebtItem::forgiven);
-            } else if (own) {
+            if (own) {
                 own->forgiven -= amount;
                 own->open += amount;
+            } else if (amount < 0) {
+                writeOff(-amount);
             } else {
-                items << DebtItem{{}, amount};
+                writeUp(amount);
             }
             break;
         case DebtKind::Refund:

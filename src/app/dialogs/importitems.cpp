@@ -53,7 +53,7 @@ public:
         m_summary->setObjectName(u"import.summary"_s);
         m_table->setObjectName(u"import.table"_s);
         m_table->setAccessibleName(tr("Isi file"));
-        m_table->setColumns({{tr("Baris"), 70, Qt::AlignRight}, {tr("Nama"), 210}, {tr("Keterangan")}});
+        m_table->setColumns({{tr("Baris"), 70, Qt::AlignRight}, {tr("Nama"), 210}, {tr("Keterangan"), 0, Qt::AlignLeft, 0, true}});
         m_existing->setObjectName(u"import.existing"_s);
         m_existing->setAccessibleName(tr("Barang yang sudah ada"));
         m_existing->setOptions({tr("Lewati"), tr("Perbarui harga jualnya")});
@@ -122,13 +122,16 @@ private:
     {
         m_plan = plan;
         QStringList notes;
+        if (plan.shrunk)
+            notes << tr("Banyak harga di file ini kehilangan ribuannya, misalnya 15.000 jadi 15. Betulkan juga kolom modal, kemasan, dan stoknya.");
         if (m_sheet.others > 0)
             notes << tr("Yang dibaca lembar %1. %n lembar lain tidak ikut.", nullptr, m_sheet.others).arg(m_sheet.name);
         if (const int more = int(plan.unused.size()) - kMostTitles; !plan.unused.isEmpty())
             notes << tr("Kolom yang tidak dipakai: %1.").arg(plan.unused.first(qMin(plan.unused.size(), kMostTitles)).join(u", "_s) + (more > 0 ? tr(", dan %n lagi", nullptr, more) : QString()));
         m_notice->setText(notes.join(u' '));
         m_notice->setVisible(!notes.isEmpty());
-        m_table->setFixedHeight(notes.isEmpty() ? 230 : 184);
+        const int least = notes.isEmpty() ? 230 : 184;
+        m_table->setFixedHeight(qBound(least, parentWidget()->window()->height() - 640 + least, 460));
 
         const int ready = plan.count(Status::New), existing = plan.count(Status::Existing), wrong = plan.count(Status::Problem);
         m_result->setVisible(!plan.rows.isEmpty());
@@ -152,22 +155,25 @@ private:
         return row.status == Status::New ? price < row.unitCost : row.status == Status::Existing && updating() && price < row.currentCost;
     }
 
+    // permen Rp500 wajar, tapi bisa juga 340.000 yang kehilangan ribuannya
+    static bool isCheap(const ImportRow &row)
+    {
+        const auto &base = row.draft.units.value(0);
+        return row.status == Status::New && base.price < 1000 && base.name != u"gram"_s && base.name != u"ml"_s;
+    }
+
+    bool isChanging(const ImportRow &row) const { return row.status == Status::Existing && updating() && !row.changes().isEmpty(); }
+
     QString describe(const ImportRow &row) const
     {
         const auto money = [](Rupiah amount) { return formatRupiah(amount, true); };
-        const auto change = [&](Rupiah now, Rupiah wanted) { return tr("%1 jadi %2").arg(money(now), money(wanted)); };
         const auto &units = row.draft.units;
         QStringList parts;
         if (row.status == Status::Existing) {
             if (!updating())
                 return tr("Sudah ada");
-            for (const auto &unit : row.current) {
-                for (const auto &wanted : units) {
-                    if (unit.isBase != wanted.isBase || unit.price == wanted.price || (!unit.isBase && nameKey(unit.name) != nameKey(wanted.name)))
-                        continue;
-                    parts << (unit.isBase ? QString() : unit.name + u' ') + change(unit.price, wanted.price);
-                }
-            }
+            for (const auto &[unit, price] : row.changes())
+                parts << (unit.isBase ? QString() : unit.name + u' ') + tr("%1 jadi %2").arg(money(unit.price), money(price));
             if (parts.isEmpty())
                 parts << tr("harganya tetap");
             if (atLoss(row))
@@ -175,6 +181,8 @@ private:
             return tr("Sudah ada: %1").arg(parts.join(u", "_s));
         }
         parts << tr("%1 per %2").arg(money(units[0].price), units[0].name);
+        if (row.draft.kind != SellKind::Count)
+            parts << (row.draft.kind == SellKind::Weight ? tr("ditimbang") : tr("ditakar"));
         if (row.unitCost > 0)
             parts << (atLoss(row) ? tr("di bawah modal %1") : tr("modal %1")).arg(money(row.unitCost));
         if (row.stock > 0)
@@ -188,33 +196,37 @@ private:
     {
         const int ready = m_plan.count(Status::New), existing = m_plan.count(Status::Existing), wrong = m_plan.count(Status::Problem);
         const auto losses = std::count_if(m_plan.rows.begin(), m_plan.rows.end(), [this](const ImportRow &row) { return atLoss(row); });
+        const auto cheap = std::count_if(m_plan.rows.begin(), m_plan.rows.end(), isCheap);
+        m_changing = int(std::count_if(m_plan.rows.begin(), m_plan.rows.end(), [this](const ImportRow &row) { return isChanging(row); }));
         QStringList parts;
         if (ready > 0)
             parts << tr("%n siap", nullptr, ready);
         if (existing > 0)
             parts << tr("%n sudah ada", nullptr, existing);
+        if (existing > 0 && updating())
+            parts << (m_changing > 0 ? tr("%n harga berubah", nullptr, m_changing) : tr("harganya sama semua"));
         if (wrong > 0)
             parts << tr("%n bermasalah", nullptr, wrong);
         if (losses > 0)
             parts << tr("%n di bawah modal", nullptr, int(losses));
+        if (cheap > 0)
+            parts << tr("%n di bawah Rp1.000", nullptr, int(cheap));
         m_summary->setText(parts.join(u", "_s));
 
+        // yang perlu dilihat duluan, yang tidak berubah belakangan
+        const auto rank = [this](const ImportRow &row) {
+            return row.status == Status::Problem ? 0 : atLoss(row) ? 1 : isCheap(row) ? 2 : isChanging(row) ? 3 : row.status == Status::New ? 4 : 5;
+        };
         QList<TableRow> rows;
-        const auto add = [&](Status status, bool loss) {
+        for (int turn = 0; turn < 6; ++turn) {
             for (const auto &row : m_plan.rows) {
-                if (row.status != status || atLoss(row) != loss)
+                if (rank(row) != turn)
                     continue;
-                const bool wrongRow = status == Status::Problem;
                 rows << TableRow{row.line,
                                  {{QString::number(row.line), TableCell::Look::Soft},
                                   {row.draft.name, TableCell::Look::Strong},
-                                  {wrongRow ? rowProblemText(*row.problem, row.args) : describe(row), wrongRow || loss ? TableCell::Look::Plain : TableCell::Look::Soft}}};
+                                  {turn == 0 ? rowProblemText(*row.problem, row.args) : describe(row), turn < 4 ? TableCell::Look::Plain : TableCell::Look::Soft}}};
             }
-        };
-        add(Status::Problem, false);
-        for (const bool loss : {true, false}) {
-            add(Status::Existing, loss);
-            add(Status::New, loss);
         }
         m_table->setRows(rows);
         sync();
@@ -222,7 +234,7 @@ private:
 
     void sync()
     {
-        const int added = m_plan.count(Status::New), updated = m_existing->current() == 1 ? m_plan.count(Status::Existing) : 0;
+        const int added = m_plan.count(Status::New), updated = m_changing;
         const auto items = tr("Simpan %n barang", nullptr, added);
         m_save->setLabel(added == 0 && updated == 0 ? tr("Simpan")
                          : updated == 0             ? items
@@ -234,6 +246,7 @@ private:
     AppContext &m_context;
     const ImportHooks m_hooks;
     ImportPlan m_plan;
+    int m_changing = 0;
     SheetInfo m_sheet;
     Button *m_choose;
     QLabel *m_file;

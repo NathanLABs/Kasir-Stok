@@ -696,6 +696,10 @@
             <source>Menyimpan…</source>
             <translation>Saving…</translation>
         </message>
+        <message>
+            <source>Banyak harga di file ini kehilangan ribuannya, misalnya 15.000 jadi 15. Betulkan juga kolom modal, kemasan, dan stoknya.</source>
+            <translation>Many prices in this file lost their thousands, for example 15.000 became 15. Fix the cost, pack, and stock columns too.</translation>
+        </message>
         <message numerus="yes">
             <source>Yang dibaca lembar %1. %n lembar lain tidak ikut.</source>
             <translation>
@@ -735,6 +739,14 @@
             <translation>%1 per %2</translation>
         </message>
         <message>
+            <source>ditimbang</source>
+            <translation>by weight</translation>
+        </message>
+        <message>
+            <source>ditakar</source>
+            <translation>by volume</translation>
+        </message>
+        <message>
             <source>modal %1</source>
             <translation>cost %1</translation>
         </message>
@@ -761,6 +773,17 @@
             </translation>
         </message>
         <message numerus="yes">
+            <source>%n harga berubah</source>
+            <translation>
+                <numerusform>%n new price</numerusform>
+                <numerusform>%n new prices</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>harganya sama semua</source>
+            <translation>all prices unchanged</translation>
+        </message>
+        <message numerus="yes">
             <source>%n bermasalah</source>
             <translation>
                 <numerusform>%n with a problem</numerusform>
@@ -780,6 +803,13 @@
             <translation>
                 <numerusform>%n below cost</numerusform>
                 <numerusform>%n below cost</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n di bawah Rp1.000</source>
+            <translation>
+                <numerusform>%n below Rp1.000</numerusform>
+                <numerusform>%n below Rp1.000</numerusform>
             </translation>
         </message>
         <message numerus="yes">

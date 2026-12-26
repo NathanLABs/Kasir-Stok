@@ -534,6 +534,8 @@ void importing()
         find<Button>(d, u"import.file"_s)->click();
         find<Segmented>(d, u"import.existing"_s)->button(1)->click();
     });
+    window.findChild<ItemsScreen *>()->setImportHooks({[] { return QStringLiteral(KS_SOURCE_DIR) + u"/Preparation/contoh-barang.xlsx"_s; }, {}});
+    shootDialog(window, u"impor-siap"_s, open, [](Dialog *d) { find<Button>(d, u"import.file"_s)->click(); });
 }
 
 // gambar README: satu minggu jualan karangan

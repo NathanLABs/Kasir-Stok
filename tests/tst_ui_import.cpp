@@ -2,6 +2,7 @@
 #include "app/images.h"
 #include "app/screens/items.h"
 #include "app/ui/table.h"
+#include "app/ui/theme.h"
 #include "core/exportfile.h"
 #include "core/importfile.h"
 #include "core/reporttables.h"
@@ -111,10 +112,10 @@ private slots:
             QCOMPARE(table->textAt(0, 2), u"Harga jualnya belum diisi."_s);
             QVERIFY(table->textAt(1, 2).contains(u"3,5"_s));
             QVERIFY(table->textAt(2, 2).contains(u"8,99E+12"_s));
-            QCOMPARE(table->textAt(3, 1), u"Mi goreng instan"_s);
-            QCOMPARE(table->textAt(3, 2), u"Sudah ada"_s);
-            QCOMPARE(table->textAt(5, 1), u"Barang 1"_s);
-            QCOMPARE(table->textAt(5, 2), u"Siap: Rp1.000 per pcs, modal Rp900, stok 5"_s);
+            QCOMPARE(table->textAt(3, 1), u"Barang 1"_s);
+            QCOMPARE(table->textAt(3, 2), u"Siap: Rp1.000 per pcs, modal Rp900, stok 5"_s);
+            QCOMPARE(table->textAt(13, 1), u"Mi goreng instan"_s);
+            QCOMPARE(table->textAt(13, 2), u"Sudah ada"_s);
             QVERIFY(!find<QLabel>(dialog, u"import.notice"_s)->isVisible());
             QCOMPARE(find<Button>(dialog, u"import.save"_s)->label(), u"Simpan 10 barang"_s);
             dialog->reject();
@@ -150,6 +151,7 @@ private slots:
             auto *table = find<DataTable>(dialog, u"import.table"_s);
             QCOMPARE(table->textAt(3, 2), u"Sudah ada: Rp3.500 jadi Rp3.600"_s);
             QCOMPARE(table->textAt(4, 2), u"Sudah ada: Rp4.000 jadi Rp4.500"_s);
+            QCOMPARE(summary(dialog), u"10 siap, 2 sudah ada, 2 harga berubah, 3 bermasalah"_s);
             QCOMPARE(find<Button>(dialog, u"import.save"_s)->label(), u"Simpan 10 barang, perbarui 2 harga"_s);
             clickOn(find<Button>(dialog, u"import.save"_s));
         });
@@ -157,6 +159,83 @@ private slots:
         QCOMPARE(office.catalog().item(office.shop.id("mi"))->base().price, 3600);
         QCOMPARE(office.catalog().item(office.shop.id("teh"))->base().price, 4500);
         QCOMPARE(office.catalog().item(office.shop.id("teh"))->name, u"Teh botol 350 ml"_s);
+    }
+
+    // 3 harga diganti di antara 24 barang
+    void hargaBerubah_palingAtas()
+    {
+        Office office;
+        auto table = itemTable(office.catalog());
+        const auto price = table.headers.indexOf(u"Harga jual"_s);
+        for (const int row : {7, 15, 23})
+            table.rows[row][price] = Cell::money(table.rows[row][price].number + 500);
+        office.write(toCsv(table, CsvStyle{}));
+        office.import([&](Dialog *dialog) {
+            clickOn(find<Segmented>(dialog, u"import.existing"_s)->button(1));
+            auto *list = find<DataTable>(dialog, u"import.table"_s);
+            QCOMPARE(summary(dialog), u"24 sudah ada, 3 harga berubah"_s);
+            for (int row = 0; row < 24; ++row)
+                QCOMPARE(list->textAt(row, 2) == u"Sudah ada: harganya tetap"_s, row >= 3);
+            QCOMPARE(find<Button>(dialog, u"import.save"_s)->label(), u"Perbarui 3 harga"_s);
+            clickOn(find<Button>(dialog, u"import.save"_s));
+        });
+        QCOMPARE(toastText(&office.window), u"3 harga diperbarui."_s);
+    }
+
+    void hargaSamaSemua_tidakAdaYangDisimpan()
+    {
+        Office office;
+        office.write("Nama;Harga jual\nMi goreng instan;3500\n");
+        office.import([&](Dialog *dialog) {
+            clickOn(find<Segmented>(dialog, u"import.existing"_s)->button(1));
+            QCOMPARE(summary(dialog), u"1 sudah ada, harganya sama semua"_s);
+            QVERIFY(!find<Button>(dialog, u"import.save"_s)->isEnabled());
+            dialog->reject();
+        });
+    }
+
+    void hargaKecil_diAtas()
+    {
+        Office office;
+        office.write("Nama;Harga jual;Satuan\nBeras 1 kg;15000;\nBeras 25 kg;340;\nVanili;25;gram\n");
+        office.import([&](Dialog *dialog) {
+            auto *table = find<DataTable>(dialog, u"import.table"_s);
+            QCOMPARE(summary(dialog), u"3 siap, 1 di bawah Rp1.000"_s);
+            QCOMPARE(table->textAt(0, 1), u"Beras 25 kg"_s);
+            dialog->reject();
+        });
+    }
+
+    void ribuanHilang_diberitahu()
+    {
+        Office office;
+        office.write("Nama;Harga jual;Harga modal\nBeras 1 kg;15;13\nMinyak;22;20\nGula;18000;17\n");
+        office.import([&](Dialog *dialog) {
+            QCOMPARE(find<QLabel>(dialog, u"import.notice"_s)->text(), u"Banyak harga di file ini kehilangan ribuannya, misalnya 15.000 jadi 15. Betulkan juga kolom modal, kemasan, dan stoknya."_s);
+            QCOMPARE(summary(dialog), u"3 bermasalah"_s);
+            dialog->reject();
+        });
+    }
+
+    // harga dus ada di ujung kalimatnya
+    void keteranganPanjang_tidakTerpotong()
+    {
+        Office office;
+        QFile example(QStringLiteral(KS_SOURCE_DIR) + u"/Preparation/contoh-barang.xlsx"_s);
+        QVERIFY(example.open(QIODevice::ReadOnly));
+        office.write(example.readAll(), u"contoh.xlsx"_s);
+        office.import([&](Dialog *dialog) {
+            auto *table = find<DataTable>(dialog, u"import.table"_s);
+            int tall = 0;
+            for (int row = 0; row < table->rowCount(); ++row) {
+                const int room = table->columnWidth(2) - 20;
+                const bool wide = QFontMetrics(theme::font(15, 400)).horizontalAdvance(table->textAt(row, 2)) > room;
+                QCOMPARE(table->rowHeight(row) > 46, wide);
+                tall += wide;
+            }
+            QCOMPARE(tall, 2);
+            dialog->reject();
+        });
     }
 
     void yangAkanDisimpan_kelihatan()
@@ -178,9 +257,9 @@ private slots:
             QCOMPARE(summary(dialog), u"3 siap, 2 sudah ada, 1 di bawah modal"_s);
             QCOMPARE(note(u"Kecap"_s), u"Siap: Rp11.000 per botol, modal Rp9.000, stok 24, dus 12 botol Rp125.000"_s);
             QCOMPARE(note(u"Minyak"_s), u"Siap: Rp19.800 per pcs, di bawah modal Rp22.000, stok 10"_s);
-            QCOMPARE(note(u"Gula"_s), u"Siap: Rp18.000 per kg"_s);
+            QCOMPARE(note(u"Gula"_s), u"Siap: Rp18.000 per kg, ditimbang"_s);
             clickOn(find<Segmented>(dialog, u"import.existing"_s)->button(1));
-            QCOMPARE(summary(dialog), u"3 siap, 2 sudah ada, 2 di bawah modal"_s);
+            QCOMPARE(summary(dialog), u"3 siap, 2 sudah ada, 1 harga berubah, 2 di bawah modal"_s);
             QCOMPARE(note(u"Mi goreng instan"_s), u"Sudah ada: Rp3.500 jadi Rp2.500, di bawah modal Rp2.950"_s);
             QCOMPARE(note(u"Teh botol 350 ml"_s), u"Sudah ada: harganya tetap"_s);
             dialog->reject();
@@ -247,10 +326,10 @@ private slots:
             office.write("Nama;Harga jual\nA;100\nB;200\n", u"kedua.csv"_s);
             clickOn(find<Button>(dialog, u"import.file"_s));
             QCOMPARE(dialog->error(), QString());
-            QCOMPARE(summary(dialog), u"2 siap"_s);
+            QCOMPARE(summary(dialog), u"2 siap, 2 di bawah Rp1.000"_s);
             office.file.clear();
             clickOn(find<Button>(dialog, u"import.file"_s));
-            QCOMPARE(summary(dialog), u"2 siap"_s);
+            QCOMPARE(summary(dialog), u"2 siap, 2 di bawah Rp1.000"_s);
             office.file = office.dir.filePath(u"tidak-ada.xlsx"_s);
             clickOn(find<Button>(dialog, u"import.file"_s));
             QVERIFY(!dialog->error().isEmpty());

@@ -18,7 +18,8 @@ Yang wajib diisi cuma Nama dan Harga jual.
 
 Barang yang punya dua kemasan ditulis dua baris dengan nama yang sama.
 Kolom lain tidak dipakai, dan judulnya disebut sebelum disimpan. Kalau filenya
-punya beberapa lembar, yang dibaca lembar yang terbuka waktu disimpan.
+punya beberapa lembar, yang dibaca lembar yang terbuka waktu disimpan, dan
+namanya disebut di atas daftar.
 
 Supaya angkanya tidak salah:
 - Harga ditulis tanpa titik dan koma: 3500.
@@ -48,7 +49,8 @@ Remind at, Pack, Pack size, Pack price, Pack barcode.
   when the unit is kg, ons, gram, liter, or ml.
 - An item with two packs takes two rows with the same name.
 - Other columns aren't used, and you see their titles before saving. If the file
-  has several sheets, the one that was open when you saved it is read.
+  has several sheets, the one that was open when you saved it is read, and its
+  name is shown above the list.
 
 Items whose name or barcode already exists can be skipped, or get the new price.
 Their stock doesn't change.

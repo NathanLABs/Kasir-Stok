@@ -3,6 +3,7 @@
 #include "app/ui/dialog.h"
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
 
 using namespace Qt::StringLiterals;
 
@@ -10,14 +11,19 @@ namespace ks {
 
 namespace {
 
+constexpr int kReadNamesMs = 600;
+constexpr int kMostNames = 3;
+
 class CustomerDialog : public Dialog
 {
     Q_DECLARE_TR_FUNCTIONS(CustomerDialog)
 public:
-    CustomerDialog(QWidget *parent, AppContext &context, const Customer &draft)
-        : Dialog(parent, draft.id ? tr("Ubah pelanggan") : tr("Pelanggan baru")), m_context(context), m_id(draft.id), m_name(new QLineEdit),
+    CustomerDialog(QWidget *parent, AppContext &context, const Customer &draft, const QStringList &similar)
+        : Dialog(parent, draft.id ? tr("Ubah pelanggan") : tr("Pelanggan baru")), m_context(context), m_id(draft.id), m_hasSimilar(!similar.isEmpty()), m_name(new QLineEdit),
           m_phone(new QLineEdit)
     {
+        if (m_hasSimilar)
+            addText(tr("Sudah ada %1. Kalau orangnya sama, pilih Kembali.").arg(similar.first(qMin<qsizetype>(similar.size(), kMostNames)).join(u", "_s)));
         m_name->setObjectName(u"customer.name"_s);
         m_name->setMaxLength(longest::kCustomer);
         m_name->setText(draft.name);
@@ -33,8 +39,16 @@ public:
     std::optional<Customer> saved;
 
 protected:
+    void showEvent(QShowEvent *event) override
+    {
+        Dialog::showEvent(event);
+        m_shown.start();
+    }
     void submit() override
     {
+        // Enter kedua dari daftar pelanggan jangan langsung menyimpan
+        if (m_hasSimilar && m_shown.elapsed() < kReadNamesMs)
+            return;
         const auto done = m_context.customers().save({m_id, m_name->text(), m_phone->text()}, m_context.actor());
         if (!done.ok()) {
             setError(errorText(done.error()));
@@ -49,15 +63,17 @@ protected:
 private:
     AppContext &m_context;
     const qint64 m_id;
+    const bool m_hasSimilar;
+    QElapsedTimer m_shown;
     QLineEdit *m_name;
     QLineEdit *m_phone;
 };
 
 } // namespace
 
-std::optional<Customer> editCustomer(QWidget *parent, AppContext &context, const Customer &draft)
+std::optional<Customer> editCustomer(QWidget *parent, AppContext &context, const Customer &draft, const QStringList &similar)
 {
-    CustomerDialog dialog(parent, context, draft);
+    CustomerDialog dialog(parent, context, draft, similar);
     if (dialog.exec() != QDialog::Accepted)
         return {};
     return dialog.saved;

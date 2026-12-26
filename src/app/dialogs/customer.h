@@ -6,6 +6,7 @@ class QWidget;
 
 namespace ks {
 
-std::optional<Customer> editCustomer(QWidget *parent, AppContext &context, const Customer &draft = {});
+// similar: pelanggan yang namanya mirip, biar tidak didaftarkan dua kali
+std::optional<Customer> editCustomer(QWidget *parent, AppContext &context, const Customer &draft = {}, const QStringList &similar = {});
 
 } // namespace ks

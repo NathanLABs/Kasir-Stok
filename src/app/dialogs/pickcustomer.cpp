@@ -99,7 +99,12 @@ private:
 
     void create()
     {
-        chosen = editCustomer(this, m_context, {0, m_list->table()->selected() ? QString() : m_search->edit()->text().simplified()});
+        const auto *table = m_list->table();
+        const auto name = table->selected() ? QString() : m_search->edit()->text().simplified();
+        QStringList similar;
+        for (int row = 0; !name.isEmpty() && row < table->rowCount(); ++row)
+            similar << table->textAt(row, 0);
+        chosen = editCustomer(this, m_context, {0, name}, similar);
         if (chosen)
             accept();
     }

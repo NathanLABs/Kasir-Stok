@@ -220,6 +220,10 @@
             <translation>New customer</translation>
         </message>
         <message>
+            <source>Sudah ada %1. Kalau orangnya sama, pilih Kembali.</source>
+            <translation>There is already %1. If it's the same person, choose Back.</translation>
+        </message>
+        <message>
             <source>Nama</source>
             <translation>Name</translation>
         </message>

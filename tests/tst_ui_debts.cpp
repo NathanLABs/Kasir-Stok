@@ -174,8 +174,13 @@ private slots:
             QCOMPARE(find<Button>(dialog, u"customer.pick"_s)->label(), u"Pilih"_s);
             typeInto(search, u"Ati"_s);
             whenDialog([](Dialog *form) {
-                QCOMPARE(find<QLineEdit>(form, u"customer.name"_s)->text(), u"Ati"_s);
-                QTest::keyClick(find<QLineEdit>(form, u"customer.name"_s), Qt::Key_Return);
+                auto *name = find<QLineEdit>(form, u"customer.name"_s);
+                QCOMPARE(name->text(), u"Ati"_s);
+                QVERIFY(says(form, u"Sudah ada Wati. Kalau orangnya sama, pilih Kembali."_s));
+                QTest::keyClick(name, Qt::Key_Return); // Enter kedua yang kecepetan
+                QVERIFY(form->isVisible());
+                QTest::qWait(650);
+                QTest::keyClick(name, Qt::Key_Return);
             });
             QTest::keyClick(search, Qt::Key_Return);
         });

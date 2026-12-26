@@ -139,7 +139,7 @@ void CashierScreen::addShortcuts()
 
 bool CashierScreen::eventFilter(QObject *object, QEvent *event)
 {
-    // kolom cari kosong, jadi Del buat baris keranjang
+    // kolom cari kosong, jadi Del menghapus baris keranjang
     if (object == m_search->edit() && event->type() == QEvent::ShortcutOverride
         && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Delete && m_search->edit()->text().isEmpty()) {
         event->ignore();
@@ -406,7 +406,7 @@ void CashierScreen::apply(const Cart &cart, int highlight)
 {
     m_cart = cart;
     m_priced = m_context.sales().price(m_cart);
-    // izinnya cuma buat belanja sebesar tadi
+    // izinnya hanya untuk belanja sebesar tadi
     if (m_cart.discountApprovedBy && m_context.isOwner())
         m_cart.discountApprovedFor = qMin(m_cart.discountApprovedFor, m_priced.subtotal);
     const bool expired = m_cart.discountApprovedBy && m_priced.subtotal < m_cart.discountApprovedFor;

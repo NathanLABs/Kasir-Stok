@@ -26,7 +26,7 @@ QCalendarWidget *makeCalendar(const QString &name, const QDate &current, const Q
     calendar->setMaximumDate(latest);
     calendar->setSelectedDate(current);
     calendar->setMinimumHeight(310);
-    QTextCharFormat plain; // merah cuma buat yang batal
+    QTextCharFormat plain; // merah hanya untuk yang batal
     plain.setForeground(theme::color(theme::Token::Ink));
     calendar->setWeekdayTextFormat(Qt::Saturday, plain);
     calendar->setWeekdayTextFormat(Qt::Sunday, plain);

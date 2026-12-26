@@ -12,7 +12,7 @@ namespace ks {
 QByteArray normalizedPng(const QString &file, int maxSide)
 {
     QImageReader reader(file);
-    reader.setAutoTransform(true); // foto HP suka miring
+    reader.setAutoTransform(true); // foto dari HP sering miring
     reader.setDecideFormatFromContent(true);
     QImage image = reader.read();
     if (image.isNull())

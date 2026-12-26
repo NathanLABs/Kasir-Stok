@@ -39,7 +39,7 @@ ScanDetector::Verdict ScanDetector::end(qint64 ms)
 {
     const bool soon = within(ms, kPatienceMs);
     if (m_justScanned && soon)
-        return Verdict::Swallow; // ada scanner yang kirim CR + LF
+        return Verdict::Swallow; // sebagian scanner mengirim CR + LF
     m_justScanned = false;
     const auto series = std::exchange(m_series, {});
     const auto burst = std::exchange(m_burst, {});
@@ -92,7 +92,7 @@ bool ScannerFilter::eventFilter(QObject *object, QEvent *event)
 bool ScannerFilter::handle(QKeyEvent *event)
 {
     switch (event->key()) {
-    case Qt::Key_Shift: // shift buat huruf besar
+    case Qt::Key_Shift: // shift untuk huruf besar
     case Qt::Key_Control:
     case Qt::Key_Alt:
     case Qt::Key_AltGr:
@@ -165,7 +165,7 @@ void ScannerFilter::giveBack(const QString &typed)
 
 void ScannerFilter::waitedLongEnough()
 {
-    // sisa scannya bisa masih antre, tunggu dulu
+    // sisa scan bisa masih antre, tunggu dulu
     if (HIWORD(GetQueueStatus(QS_KEY)) & QS_KEY) {
         m_patience.start(5);
         return;

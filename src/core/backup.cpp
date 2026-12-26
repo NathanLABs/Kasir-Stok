@@ -26,7 +26,7 @@ QString dailyName(const QString &day)
     return u"KasirStok_"_s + day + u".db"_s;
 }
 
-// antivirus suka nahan file baru sebentar, jadi dicoba ulang
+// antivirus kadang menahan file baru sebentar, jadi dicoba ulang
 bool replaceFile(const QString &from, const QString &to)
 {
     const auto source = QDir::toNativeSeparators(from), target = QDir::toNativeSeparators(to);
@@ -41,7 +41,7 @@ bool replaceFile(const QString &from, const QString &to)
     }
 }
 
-// -wal yang ketinggalan bisa ngerusak database lain, hapus dulu
+// -wal yang tertinggal bisa merusak database lain, hapus dulu
 bool removeCompanions(const QString &path)
 {
     bool gone = true;
@@ -57,7 +57,7 @@ bool removeCompanions(const QString &path)
     return gone;
 }
 
-// tunggu sampai beneran ketulis, flashdisk suka langsung dicabut
+// tunggu sampai benar-benar tertulis, flashdisk sering langsung dicabut
 bool copyToDisk(const QString &from, const QString &to)
 {
     if (!QFile::copy(from, to))
@@ -98,7 +98,7 @@ void prune(const QString &folder, const QString &today, Allowed allowed)
     }
 }
 
-// tanda kalau .lama tinggal sisa
+// tanda bahwa .lama tinggal sisa
 QString leftoverMark(const QString &old)
 {
     return old + u".usang"_s;
@@ -471,7 +471,7 @@ bool BackupService::recoverInterrupted() const
     if (!usable || now.value().madeAt) {
         if (locked(before))
             return false;
-        // balikin data semula
+        // kembalikan data semula
         if (usable ? before.ok() && before.value().hasOwner : now.ok() || before.ok()) {
             if (!now.ok() && (!QDir().mkpath(folder()) || !replaceFile(current, freshPath(u"rusak"_s))))
                 return false;

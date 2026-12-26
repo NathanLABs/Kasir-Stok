@@ -10,7 +10,7 @@ class QVBoxLayout;
 
 namespace ks {
 
-// tombol tutupnya "Kembali", soalnya "Batal" ketuker sama Batalkan transaksi
+// tombol tutupnya "Kembali", karena "Batal" mirip dengan Batalkan transaksi
 class Dialog : public QDialog
 {
     Q_OBJECT

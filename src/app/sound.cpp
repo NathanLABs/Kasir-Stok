@@ -14,7 +14,7 @@ namespace ks {
 namespace {
 
 constexpr int kRate = 22050;
-constexpr int kFade = kRate * 6 / 1000; // fade sedikit biar gak meletup
+constexpr int kFade = kRate * 6 / 1000; // fade sedikit supaya bunyinya tidak meletup
 constexpr double kVolume = 0.45;
 
 struct Tone

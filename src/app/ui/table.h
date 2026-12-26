@@ -55,7 +55,7 @@ public:
     QString textAt(int row, int column) const;
     int hoveredRow() const { return m_hover; }
 
-    // angka pertama dari scanner jangan melompat ke baris lain
+    // angka pertama dari scanner tidak boleh memindahkan baris
     void keyboardSearch(const QString &) override {}
 
 signals:
@@ -86,7 +86,7 @@ private:
 
 void steerWithArrows(QLineEdit *edit, DataTable *table);
 
-// kolom cari bisa kemasukan angka pertama dari scanner sebentar. begitu tulisannya kembali, pilihannya juga
+// angka pertama dari scanner sempat masuk ke kolom cari. begitu teksnya kembali, pilihannya ikut kembali
 class Choice
 {
 public:

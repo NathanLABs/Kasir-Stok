@@ -79,7 +79,7 @@ QList<DebtItem> debtItems(const Database &db, qint64 customerId)
         }
         settle(amount, &DebtItem::forgiven);
     };
-    // koreksi naik: yang pernah diikhlaskan ditagih lagi, terakhir duluan. sisanya kasbon lama
+    // koreksi naik: yang pernah diikhlaskan ditagih lagi mulai dari yang terakhir, sisanya jadi kasbon lama
     const auto writeUp = [&items](Rupiah amount) {
         for (auto item = items.rbegin(); item != items.rend(); ++item) {
             const Rupiah part = item->saleId ? std::min(item->forgiven, amount) : 0;
@@ -158,7 +158,7 @@ DebtSplit splitDebt(const Database &db, qint64 customerId, qint64 saleId, Rupiah
 Result<void> applyDebtSplit(Database &db, const Clock &clock, const DebtSplit &split, qint64 customerId, qint64 saleId,
                             std::optional<qint64> returnId, DebtKind kind, const Actor &actor)
 {
-    // yang nambah ditulis dulu, biar sisanya gak sempat minus
+    // yang menambah ditulis dulu supaya sisanya tidak sempat minus
     for (const auto &[part, amount] : {std::pair{DebtKind::Correction, split.forgiven}, std::pair{DebtKind::Refund, split.installments},
                                        std::pair{kind, -(split.debt + split.forgiven + split.installments)}}) {
         if (auto saved = applyDebt(db, clock, {customerId, part, amount, saleId, returnId}, actor); !saved.ok())

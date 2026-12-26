@@ -156,7 +156,7 @@ private:
         layout->setSpacing(12);
         m_reason = new ComboBox;
         m_reason->setObjectName(u"return.reason"_s);
-        m_reason->setPlaceholderText(tr("Pilih alasannya")); // sengaja kosong, biar dipilih dulu
+        m_reason->setPlaceholderText(tr("Pilih alasannya")); // sengaja kosong, harus dipilih dulu
         for (const auto reason : {ReturnReason::Damaged, ReturnReason::WrongItem, ReturnReason::ChangedMind, ReturnReason::Other})
             m_reason->addItem(returnReasonText(reason), int(reason));
         m_reason->setCurrentIndex(-1);

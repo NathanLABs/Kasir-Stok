@@ -4,7 +4,7 @@
 
 namespace ks {
 
-// dikenali dari nomor serinya, huruf drive suka ganti
+// dikenali dari nomor serinya, huruf drive bisa berganti
 class Volumes
 {
 public:

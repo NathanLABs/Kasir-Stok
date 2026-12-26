@@ -28,7 +28,7 @@ struct Titles
     QStringList exact, similar;
 };
 
-// dua bahasa sekaligus, gak ikut bahasa aplikasi
+// dua bahasa sekaligus, tidak ikut bahasa aplikasi
 const Titles kTitles[ColumnCount] = {{{u"nama"_s, u"name"_s}, {u"nama barang"_s, u"nama produk"_s, u"produk"_s, u"barang"_s, u"item"_s, u"item name"_s}},
                                      {{u"kategori"_s, u"category"_s}, {}},
                                      {{u"cara jual"_s, u"sold by"_s}, {}},
@@ -120,7 +120,7 @@ bool lostThousands(const SheetText &cell)
     return amount ? *amount > 0 && *amount < 100 : short_.match(cell.text.trimmed()).hasMatch();
 }
 
-// jauh di bawah pasangannya, misalnya modal 13 buat harga 15.000
+// jauh di bawah pasangannya, misalnya modal 13 untuk harga 15.000
 bool tooFar(Rupiah small, Rupiah big)
 {
     return small > 0 && small <= big / 50;
@@ -134,7 +134,7 @@ bool checkDigitOk(const QString &code)
     return sum % 10 == 0;
 }
 
-// #N/A, #REF!, #DIV/0! dan teman-temannya
+// #N/A, #REF!, #DIV/0! dan sejenisnya
 bool isFormulaError(const QString &text)
 {
     static const QRegularExpression rx(u"^#(N/A|REF!|VALUE!|DIV/0!|NAME\\?|NUM!|NULL!|SPILL!|CALC!|ERROR!)$"_s);
@@ -163,7 +163,7 @@ std::optional<QString> barcodeOf(const SheetText &cell)
         if (!number || *number < 0)
             return {};
         code = QString::number(*number);
-        if (code.size() > 15) // Excel cuma ingat 15 angka
+        if (code.size() > 15) // Excel hanya menyimpan 15 angka
             return {};
         // nol di depannya hilang waktu dibaca sebagai angka
         if (code.size() == 11 && checkDigitOk(code))
@@ -250,7 +250,7 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         return titles.value(at + 1).isEmpty() && std::any_of(rows.begin() + 1, rows.end(), [at](const SheetRow &row) { return !row.cells.value(at + 1).text.trimmed().isEmpty(); });
     };
     QSet<int> used;
-    // "Harga" sendirian baru dipakai kalau tidak ada judul harga lain
+    // "Harga" hanya dipakai kalau tidak ada judul harga lain
     const auto unclear = [&](int at) {
         for (int i = 0; i < titles.size(); ++i) {
             if (i != at && !used.contains(i) && isAboutPrice(titles[i]))
@@ -318,7 +318,7 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         }
     }
     plan.shrunk = lost > sound;
-    QList<ImportRow> newOnly; // masalah yang cuma penting buat barang baru
+    QList<ImportRow> newOnly; // masalah yang hanya penting untuk barang baru
     QStringList unitWritten;
     QHash<QString, qsizetype> seenNames;
     QHash<QString, int> seenBarcodes;
@@ -422,7 +422,7 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         base.barcode = barcode(Barcode);
         row.draft.units << base;
         const auto price = again ? plan.rows[*earlier].draft.units.first().price : base.price;
-        // harga yang kehilangan ribuan ketahuan dari pasangannya
+        // harga yang kehilangan ribuan terlihat dari pasangannya
         const auto compare = [&](Rupiah perUnit, Column column, Rupiah written) {
             if (tooFar(perUnit, price))
                 fail(stockPart, RowProblem::PriceTooLow, {columnTitle(column), formatRupiah(written)});

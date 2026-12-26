@@ -283,7 +283,7 @@ private slots:
         QCOMPARE(words.count(u"Daftar barang"_s), 1);
     }
 
-    // nama panjang dan struk dari hari lain bikin kolomnya sempit
+    // nama panjang dan struk dari hari lain membuat kolomnya sempit
     void pdf_angkaTidakPatah()
     {
         UiShop shop;

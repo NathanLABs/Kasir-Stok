@@ -44,7 +44,7 @@ Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &re
         putStock(after, request.qty, moved);
     }
 
-    // cek nilai lama, biar yang tabrakan gagal bukan nimpa
+    // cek nilai lama, supaya yang bentrok gagal dan tidak menimpa
     const Query updated(db, u"UPDATE items SET stock_qty = ?, stock_value = ?, last_unit_cost = ?, has_cost = ?"
                             " WHERE id = ? AND stock_qty = ? AND stock_value = ?"_s,
                         {after.qty, after.value, after.lastUnitCost, after.hasCost, request.itemId, before.qty, before.value});

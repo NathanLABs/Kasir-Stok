@@ -152,7 +152,7 @@ void TablePages::setWidths(Grid &grid) const
             column.width = column.least + int(qint64(column.natural - column.least) * (room - least) / (needed - least));
         else if (solid >= room)
             column.width = int(qint64(column.least) * room / least);
-        else // terlalu sempit: yang mengalah kolom tulisannya, bukan angkanya
+        else // kalau sempit, yang dikecilkan kolom teks, bukan angka
             column.width = column.solid ? column.least : int(qint64(column.least) * (room - solid) / (least - solid));
         column.left = left + kPadding;
         left += column.width + 2 * kPadding;

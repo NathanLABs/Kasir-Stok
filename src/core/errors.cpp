@@ -148,7 +148,7 @@ QString pattern(ErrorCode code)
 
 QString errorText(const Error &error)
 {
-    // sekali jalan, siapa tahu nama barangnya ada %2
+    // sekaligus, karena nama barang bisa berisi %2
     const QString text = pattern(error.code);
     QString result;
     for (qsizetype i = 0; i < text.size(); ++i) {

@@ -8,7 +8,7 @@ class QPainter;
 
 namespace ks {
 
-// dipakai bareng pratinjau, printer, dan PDF
+// dipakai pratinjau, printer, dan PDF
 class PaperPainter
 {
 public:

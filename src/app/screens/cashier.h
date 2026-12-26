@@ -26,7 +26,7 @@ public:
     void scan(const QString &code) override;
     QLineEdit *typingTarget() const override;
 
-    // false = keranjangnya gak berubah
+    // false = keranjangnya tidak berubah
     bool addUnit(qint64 itemId, qint64 unitId);
     void setCart(const Cart &cart);
     void forgetCart();

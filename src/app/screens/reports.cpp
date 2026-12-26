@@ -268,7 +268,7 @@ void ReportsScreen::choose(Preset preset)
 
 void ReportsScreen::pickRange()
 {
-    choose(m_preset); // tombolnya jangan nyala dua
+    choose(m_preset); // hanya satu tombol yang boleh menyala
     const auto latest = qMax(m_context.clock().now().date(), m_context.reports().lastDay());
     const auto picked = askRange(this, m_range, latest);
     if (picked)

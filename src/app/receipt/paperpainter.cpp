@@ -50,7 +50,7 @@ QImage trimmed(const QImage &logo)
     return ink.isEmpty() ? QImage() : page.copy(ink);
 }
 
-// yang paling gelap dibuat hitam penuh, biar logonya gak bintik-bintik
+// warna paling gelap dibuat hitam penuh supaya logonya tidak berbintik
 QImage blackAndWhite(const QImage &logo, const QSize &size)
 {
     auto gray = logo.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_Grayscale8);

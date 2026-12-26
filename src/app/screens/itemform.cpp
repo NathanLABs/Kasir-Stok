@@ -148,7 +148,7 @@ QWidget *ItemForm::buildForm()
         m_typedUnit = false;
     });
     connect(m_addPack, &QPushButton::clicked, this, [this] { editPack(-1); });
-    // Enter cuma pindah isian, soalnya scanner juga kirim Enter
+    // Enter hanya pindah isian, karena scanner juga mengirim Enter
     connect(m_name, &QLineEdit::returnPressed, m_price, qOverload<>(&QWidget::setFocus));
     connect(m_price, &QLineEdit::returnPressed, this, &ItemForm::afterPrice);
     connect(m_barcode, &QLineEdit::returnPressed, m_low, qOverload<>(&QWidget::setFocus));

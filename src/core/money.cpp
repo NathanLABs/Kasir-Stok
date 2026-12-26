@@ -75,7 +75,7 @@ std::optional<Rupiah> parseRupiah(QStringView s)
     if (s.isEmpty())
         return {};
 
-    // 3.500 boleh, 35.00 gak
+    // 3.500 boleh, 35.00 tidak
     QChar separator;
     qsizetype run = 0;
     Rupiah value = 0;

@@ -109,7 +109,7 @@ Result<void> AppContext::restore(const QString &file)
     m_scheduler->waitIdle();
     closeServices();
     auto restored = m_backup->restore(file);
-    // kalau gagal, data semula harus balik dulu. jangan sampai kebuka toko kosong
+    // kalau gagal, data semula dikembalikan dulu, jangan sampai yang terbuka toko kosong
     const bool present = (restored.ok() || m_backup->recoverInterrupted()) && QFile::exists(m_backup->databasePath());
     if (const auto opened = present ? openServices() : Result<void>(ErrorCode::DatabaseUnavailable); !opened.ok()) {
         user.reset();

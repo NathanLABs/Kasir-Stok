@@ -1,4 +1,4 @@
-# pasang, coba, pasang ulang, hapus. data toko asli gak disentuh
+# pasang, coba, pasang ulang, hapus. data toko asli tidak disentuh
 #   powershell -ExecutionPolicy Bypass -File installer/check-install.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -46,7 +46,7 @@ function Close-App($process) {
 $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=""', "/DIR=`"$app`"", "/PREPDIR=`"$prep`""
 
 try {
-    # file program lain di folder itu jangan sampai ikut kehapus
+    # file program lain di folder itu tidak boleh ikut terhapus
     $strangers = (Join-Path $app 'program-lain.dll'), (Join-Path $app 'plugins\program-lain.txt')
     foreach ($file in $strangers) { New-Item -ItemType File -Force -Value 'milik program lain' $file | Out-Null }
     Write-Host "Memasang $($setup.Name)"
@@ -56,7 +56,7 @@ try {
     Check (((Get-ChildItem $prep -Recurse -File).Name | Sort-Object) -join ',' -eq 'BACA-DULU.txt,CARA-IMPOR.txt,contoh-barang.csv,contoh-barang.xlsx') 'folder Preparation hanya berisi petunjuk dan contoh'
     foreach ($license in 'MIT.txt', 'LGPL-3.0.txt', 'GPL-3.0.txt', 'OFL.txt', 'miniz.txt') { Check (Test-Path (Join-Path $app "licenses\$license")) "lisensi $license ikut" }
 
-    # pura-pura komputernya belum ada Qt
+    # seolah komputernya belum punya Qt
     $path = $env:PATH
     $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
     Get-ChildItem env: | Where-Object { $_.Name -like 'QT*' -or $_.Name -eq 'KASIRSTOK_QT' } | ForEach-Object { Remove-Item "env:$($_.Name)" }

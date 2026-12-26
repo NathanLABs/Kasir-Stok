@@ -177,7 +177,7 @@ private slots:
                 auto *name = find<QLineEdit>(form, u"customer.name"_s);
                 QCOMPARE(name->text(), u"Ati"_s);
                 QVERIFY(says(form, u"Sudah ada Wati. Kalau orangnya sama, pilih Kembali."_s));
-                QTest::keyClick(name, Qt::Key_Return); // Enter kedua yang kecepetan
+                QTest::keyClick(name, Qt::Key_Return); // Enter kedua yang terlalu cepat
                 QVERIFY(form->isVisible());
                 QTest::qWait(650);
                 QTest::keyClick(name, Qt::Key_Return);

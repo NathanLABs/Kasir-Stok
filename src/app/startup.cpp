@@ -43,7 +43,7 @@ QString askBackup(BackupService &backup, QWidget *parent, const QString &problem
 
 enum class Missing { Restore, StartNew, Close };
 
-// data kosong tapi cadangan ada = filenya kehapus
+// data kosong tapi cadangan ada berarti filenya terhapus
 Missing askMissing(const BackupInfo &healthy, QWidget *parent, const QString &problem)
 {
     Dialog dialog(parent, Startup::tr("Data toko tidak ditemukan"));
@@ -115,7 +115,7 @@ std::unique_ptr<AppContext> openWithRecovery(const QString &dataDir, QWidget *pa
 
 void backupWhenQuitting(AppContext &context, SingleInstance &instance, QWidget &window)
 {
-    // jangan taruh setelah exec(), gak kejalan pas Windows dimatikan
+    // jangan ditaruh setelah exec(), tidak sempat dijalankan waktu Windows dimatikan
     QObject::connect(qApp, &QCoreApplication::aboutToQuit, &window, [&] {
         instance.release();
         const auto handle = reinterpret_cast<HWND>(window.internalWinId());

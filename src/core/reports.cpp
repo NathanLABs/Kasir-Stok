@@ -186,7 +186,7 @@ QList<LedgerRow> ReportService::ledger(const DateRange &range) const
                           back.text(4), back.text(7), -back.i64(3), -back.i64(3), -back.i64(8)};
         times << back.i64(0);
     }
-    // bandingin QDateTime satu-satu lambat banget
+    // membandingkan QDateTime satu per satu terlalu lambat
     QList<qsizetype> order(rows.size());
     std::iota(order.begin(), order.end(), 0);
     std::stable_sort(order.begin(), order.end(), [&](qsizetype a, qsizetype b) { return times[a] < times[b]; });

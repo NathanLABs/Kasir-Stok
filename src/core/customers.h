@@ -36,7 +36,7 @@ struct DebtRequest
     QString note = {};
 };
 
-// kasbon cuma boleh berubah lewat sini, di dalam Transaction
+// kasbon hanya boleh berubah lewat sini, di dalam Transaction
 Result<void> applyDebt(Database &db, const Clock &clock, const DebtRequest &request, const Actor &actor);
 
 Rupiah debtOf(const Database &db, qint64 customerId);

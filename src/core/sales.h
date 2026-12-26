@@ -22,11 +22,11 @@ struct CartLine
 
 struct Cart
 {
-    QString token; // cuma bisa dibayar sekali
+    QString token; // hanya bisa dibayar sekali
     QList<CartLine> lines;
     Rupiah discount = 0;
     std::optional<qint64> discountApprovedBy;
-    Rupiah discountApprovedFor = 0; // izinnya hangus kalau belanjanya jadi lebih kecil
+    Rupiah discountApprovedFor = 0; // izinnya batal kalau belanjanya jadi lebih kecil
     QString label;
 
     static Cart fresh();

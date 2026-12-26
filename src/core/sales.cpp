@@ -97,7 +97,7 @@ QString receiptNumber(int number, const QDate &soldOn, const QDate &seenOn)
 
 bool clockIsBehind(const Database &db, const Clock &clock)
 {
-    // dibandingkan sama yang terakhir dicatat, bukan yang jamnya paling besar
+    // dibandingkan dengan yang terakhir dicatat, bukan yang jamnya paling besar
     Query q(db, u"SELECT created_at FROM sales ORDER BY id DESC LIMIT 1"_s);
     return q.next() && toStored(clock.now()) < q.i64(0) - kClockTolerance;
 }
@@ -196,7 +196,7 @@ Result<SaleResult> SaleService::finalize(const Cart &cart, const PaymentInput &p
             return {ErrorCode::SaveFailed, {}, line.error()};
     }
 
-    // kasbon pakai uang muka jadi dua baris
+    // kasbon dengan uang muka jadi dua baris
     const Rupiah inCash = payment.method == PayMethod::Cash ? priced.total : onCredit ? tendered : 0;
     const auto pay = [&](PayMethod method, Rupiah amount, Rupiah given, Rupiah change) {
         return Query(m_db, u"INSERT INTO payments(sale_id, method, amount, tendered, change) VALUES (?, ?, ?, ?, ?)"_s,

@@ -17,7 +17,7 @@ struct Division
     std::int64_t remainder;
 };
 
-// lewat 128-bit biar gak overflow
+// lewat 128-bit supaya tidak overflow
 Division mulDiv(std::int64_t a, std::int64_t b, std::int64_t c);
 
 std::int64_t mulDivRound(std::int64_t a, std::int64_t b, std::int64_t c);

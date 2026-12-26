@@ -8,7 +8,7 @@ namespace ks {
 
 Rupiah lineTotal(Rupiah unitPrice, Milli qty, Rupiah step);
 
-// jumlahnya pas sama diskonnya
+// jumlahnya sama persis dengan diskonnya
 std::vector<Rupiah> allocateDiscount(Rupiah discount, const std::vector<Rupiah> &lines);
 
 // kembalian sejuta lebih biasanya salah ketik

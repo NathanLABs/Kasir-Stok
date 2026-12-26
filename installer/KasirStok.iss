@@ -53,7 +53,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#AppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; petunjuknya saja, jangan sampai QRIS asli ikut
+; hanya petunjuknya, QRIS asli tidak boleh ikut
 Source: "..\Preparation\BACA-DULU.txt"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "..\Preparation\CARA-IMPOR.txt"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "..\Preparation\contoh-barang.xlsx"; DestDir: "{code:PreparationDir}"; Flags: onlyifdoesntexist uninsneveruninstall

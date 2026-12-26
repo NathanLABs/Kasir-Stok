@@ -87,7 +87,7 @@ void Button::setLabel(const QString &label)
 {
     m_label = label;
     QString escaped = label;
-    setText(escaped.replace(u'&', u"&&"_s)); // biar & gak jadi pintasan Alt
+    setText(escaped.replace(u'&', u"&&"_s)); // supaya & tidak jadi pintasan Alt
     setAccessibleName(label);
     updateGeometry();
     update();
@@ -269,7 +269,7 @@ void MoneyEdit::setValue(Rupiah value)
 
 void MoneyEdit::reformat()
 {
-    // biar kursornya gak loncat pas titiknya nambah
+    // supaya kursornya tidak melompat waktu titiknya bertambah
     const auto isDigit = [](QChar c) { return c >= u'0' && c <= u'9'; };
     const QString before = text();
     int digitsLeft = 0;
@@ -645,7 +645,7 @@ void reveal(QWidget *widget)
         QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
         if (!widget || !widget->isVisible())
             return;
-        // ensureWidgetVisible cuma ngejar kursornya
+        // ensureWidgetVisible hanya mengikuti kursornya
         const QRect box(widget->mapTo(area->widget(), QPoint()), widget->size());
         area->ensureVisible(box.center().x(), box.center().y(), 0, box.height() / 2 + 12);
     });

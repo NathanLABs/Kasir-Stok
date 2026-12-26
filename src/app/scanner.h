@@ -12,7 +12,7 @@ class QLineEdit;
 
 namespace ks {
 
-// scanner ketahuan dari kecepatan ketiknya
+// scanner dikenali dari kecepatan ketiknya
 class ScanDetector
 {
 public:

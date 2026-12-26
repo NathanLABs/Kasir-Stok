@@ -80,7 +80,7 @@ protected:
         setError({});
         m_save->setLabel(tr("Menyimpan…"));
         m_save->setEnabled(false);
-        m_save->repaint(); // tulisannya kelihatan dulu, baru kerja
+        m_save->repaint(); // tulisannya tampil dulu, baru bekerja
         const auto existing = m_existing->current() == 1 ? ExistingItems::UpdatePrice : ExistingItems::Skip;
         const auto copy = m_context.backup().backupBeforeImport();
         const auto done = copy.ok() ? m_context.importer().save(m_plan, existing, m_context.actor()) : copy.error();
@@ -148,7 +148,7 @@ private:
 
     bool updating() const { return m_existing->current() == 1; }
 
-    // sel rumus atau koma yang salah baca paling gampang ketahuan dari sini
+    // sel rumus atau koma yang salah baca paling mudah terlihat dari sini
     bool atLoss(const ImportRow &row) const
     {
         const auto price = row.draft.units.value(0).price;
@@ -213,7 +213,7 @@ private:
             parts << tr("%n di bawah Rp1.000", nullptr, int(cheap));
         m_summary->setText(parts.join(u", "_s));
 
-        // yang perlu dilihat duluan, yang tidak berubah belakangan
+        // yang perlu dilihat di atas, yang tidak berubah di bawah
         const auto rank = [this](const ImportRow &row) {
             return row.status == Status::Problem ? 0 : atLoss(row) ? 1 : isCheap(row) ? 2 : isChanging(row) ? 3 : row.status == Status::New ? 4 : 5;
         };

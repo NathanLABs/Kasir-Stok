@@ -12,7 +12,7 @@ namespace ks {
 
 namespace {
 
-// dipecah per pernyataan, BEGIN...END jangan kepotong
+// dipecah per pernyataan, BEGIN...END tidak boleh terpotong
 QStringList statements(const QString &sql)
 {
     QStringList list;
@@ -190,11 +190,11 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
             return {ErrorCode::DatabaseCorrupt, {}, health.toString()};
     }
 
-    // kalau lagi dipegang program lain, SQLite diam-diam buka read-only
+    // kalau sedang dipakai program lain, SQLite diam-diam membukanya read-only
     for (int waited = 0;; waited += 100) {
         QSqlError refused;
         {
-            // BEGIN IMMEDIATE saja gak ketahuan, jadi coba nulis
+            // BEGIN IMMEDIATE saja tidak cukup, jadi dicoba menulis
             QSqlQuery q(connection);
             const bool writable = q.exec(u"BEGIN"_s) && q.exec(u"PRAGMA user_version = "_s + QString::number(version.toInt()));
             refused = q.lastError();
@@ -210,7 +210,7 @@ Result<std::unique_ptr<Database>> Database::open(const QString &path, const Befo
             return {ErrorCode::DatabaseUnavailable, {}, connection.lastError().text()};
     }
 
-    // FULL biar tahan mati listrik
+    // FULL supaya tahan mati listrik
     if (!db->run(u"PRAGMA journal_mode = WAL"_s) || !db->run(u"PRAGMA synchronous = FULL"_s)
         || !db->run(u"PRAGMA foreign_keys = ON"_s))
         return {ErrorCode::DatabaseUnavailable, {}, db->lastError()};

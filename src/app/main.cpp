@@ -30,7 +30,7 @@ qint64 millisecondsSinceLaunch()
 
 int main(int argc, char *argv[])
 {
-    // dicek installer, biar tahu aplikasinya masih jalan
+    // dicek installer untuk tahu aplikasinya masih berjalan
     CreateMutexW(nullptr, FALSE, L"KasirStok.Berjalan");
     QApplication app(argc, argv);
     QApplication::setApplicationName(u"Kasir Stok"_s);

@@ -15,7 +15,7 @@ namespace ks {
 struct Migration
 {
     int version;
-    QString sql; // satu baris cuma boleh satu pernyataan
+    QString sql; // satu baris hanya boleh satu pernyataan
 };
 
 QList<Migration> builtinMigrations();

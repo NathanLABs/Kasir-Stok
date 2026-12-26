@@ -73,7 +73,7 @@ private:
             m_list->setRows(rows, tr("Belum ada pelanggan"), tr("Tambahkan pelanggan yang boleh kasbon."));
         else
             m_list->setRows(rows, tr("Pelanggan tidak ditemukan"), tr("Tekan Enter untuk menambah %1.").arg(text));
-        // Enter jangan sampai kena orang yang namanya cuma mirip
+        // Enter tidak boleh memilih orang yang namanya hanya mirip
         const bool sure = !text.isEmpty() && !found.isEmpty() && isCloseMatch(found.first(), text);
         if (!m_choice.restore(m_list->table(), text))
             m_list->table()->select(sure ? std::optional(found.first().id) : std::nullopt);

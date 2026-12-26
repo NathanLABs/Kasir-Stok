@@ -21,7 +21,7 @@ namespace ks {
 using theme::Token;
 
 namespace {
-constexpr int kReadChangeMs = 600; // biar kembaliannya gak langsung ketutup
+constexpr int kReadChangeMs = 600; // supaya kembaliannya tidak langsung tertutup
 constexpr int kScannerPauseMs = 300; // secepat ini pasti dari scanner
 }
 
@@ -535,7 +535,7 @@ void PaymentPanel::finish()
     focusInput();
 }
 
-// kasir suka lupa layar bayarnya masih kebuka
+// kasir sering lupa layar bayarnya masih terbuka
 bool PaymentPanel::eventFilter(QObject *object, QEvent *event)
 {
     const bool pressed = event->type() == QEvent::KeyPress;

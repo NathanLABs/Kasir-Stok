@@ -42,7 +42,7 @@ struct UiShop
 
 ks::Receipt sampleReceipt();
 
-// jalan begitu dialog berikutnya kebuka
+// dijalankan begitu dialog berikutnya terbuka
 void whenDialog(const std::function<void(ks::Dialog *)> &action);
 
 template <class T>

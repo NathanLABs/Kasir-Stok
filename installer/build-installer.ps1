@@ -16,7 +16,7 @@ if (Test-Path $app) { Remove-Item -Recurse -Force $app }
 New-Item -ItemType Directory -Force $app | Out-Null
 Copy-Item (Join-Path $root 'build\release\bin\KasirStok.exe') $app
 
-# plugin yang kepakai saja
+# hanya plugin yang dipakai
 & "$qt/bin/windeployqt.exe" --release --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw `
     --no-compiler-runtime --skip-plugin-types styles,generic,networkinformation,tls,printsupport `
     --exclude-plugins qsqlibase,qsqlmimer,qsqloci,qsqlodbc,qsqlpsql,qgif --dir $app (Join-Path $app 'KasirStok.exe') | Out-Null

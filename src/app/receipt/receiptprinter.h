@@ -12,7 +12,7 @@ namespace ks {
 
 class PaperPainter;
 
-// antre di belakang, jualan gak nunggu printer
+// antre di belakang layar, jualan tidak menunggu printer
 class ReceiptPrinter : public QObject
 {
     Q_OBJECT

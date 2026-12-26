@@ -151,7 +151,7 @@ QString refundText(const Refund &refund, const QString &customer)
 
 QString forgivenText(const Refund &refund)
 {
-    // diikhlaskan atau salah catat, cuma Pemilik yang tahu
+    // diikhlaskan atau salah catat, hanya Pemilik yang tahu
     return MoneyText::tr("%1 tidak ikut dikembalikan karena kasbonnya pernah dikoreksi. Kalau sebenarnya sudah dibayar, serahkan uangnya dan catat sebagai Uang keluar di Tutup kasir.")
         .arg(formatRupiah(refund.forgiven, true));
 }

@@ -25,7 +25,7 @@ struct BackupOutcome
     std::optional<Error> extraWarning;
 };
 
-// KasirStok_<tanggal>.db disimpan 30 terakhir, sisanya pengaman yang gak pernah dihapus
+// KasirStok_<tanggal>.db disimpan 30 terakhir, sisanya pengaman yang tidak pernah dihapus
 class BackupService
 {
 public:

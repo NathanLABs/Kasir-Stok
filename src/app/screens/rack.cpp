@@ -55,7 +55,7 @@ RackView::RackView(QWidget *parent) : QAbstractScrollArea(parent)
 
 int RackView::columns() const
 {
-    // pakai lebar penuh. kalau viewport, scrollbar-nya muncul hilang terus
+    // pakai lebar penuh, karena dengan lebar viewport scrollbar-nya muncul dan hilang terus
     return qMax(3, (width() - kRight + kGap) / (kNarrowest + kGap));
 }
 

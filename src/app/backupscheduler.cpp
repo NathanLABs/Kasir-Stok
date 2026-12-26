@@ -46,7 +46,7 @@ void BackupScheduler::checkDay()
     if (isRunning() || !m_context.isOpen() || !m_context.auth().hasOwner())
         return;
     const auto now = m_context.clock().now();
-    // jam bisa mundur, jangan nunggu kelamaan
+    // jam bisa mundur, jangan menunggu terlalu lama
     const bool waiting = m_retryAt.isValid() && now < m_retryAt && now.secsTo(m_retryAt) <= kRetrySeconds;
     if (m_lastDay == dayKey(now) || waiting)
         return;

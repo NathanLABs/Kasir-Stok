@@ -121,7 +121,7 @@ bool suits(const Canvas &canvas, const QSizeF &wanted)
     return qAbs(paper.width() - wanted.width()) <= 12 && paper.height() >= wanted.height() - 1 && paper.height() <= wanted.height() + 10;
 }
 
-// dikirim sebagai gambar hitam putih, biar hurufnya gak diubah driver
+// dikirim sebagai gambar hitam putih supaya hurufnya tidak diganti driver
 QImage render(const PaperPainter &paper, const Canvas &canvas)
 {
     const qreal dotsX = canvas.cap(LOGPIXELSX) / 25.4, dotsY = canvas.cap(LOGPIXELSY) / 25.4;
@@ -150,7 +150,7 @@ int lastInkedRow(const QImage &image)
 
 bool sendPage(HDC dc, const QImage &page)
 {
-    const auto bottomUp = page.flipped(Qt::Vertical); // ada driver yang cuma bisa gambar bottom-up
+    const auto bottomUp = page.flipped(Qt::Vertical); // sebagian driver hanya menerima gambar bottom-up
     BITMAPINFO info{};
     info.bmiHeader.biSize = sizeof info.bmiHeader;
     info.bmiHeader.biWidth = bottomUp.width();
@@ -199,7 +199,7 @@ std::optional<Error> watch(HANDLE printer, DWORD job)
         case JobState::Trouble:
             if (++troubled < 2)
                 break;
-            // hapus dari antrean, biar gak keluar dua kali pas printernya nyala
+            // hapus dari antrean supaya tidak tercetak dua kali waktu printernya menyala
             SetJobW(printer, job, 0, nullptr, JOB_CONTROL_DELETE);
             return Error{ErrorCode::PrintFailed, {},
                          QStringLiteral("status %1/%2/%3").arg(info->Status, 0, 16).arg(device ? device->Status : 0, 0, 16).arg(device ? device->Attributes : 0, 0, 16)};

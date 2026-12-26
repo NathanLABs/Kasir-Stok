@@ -105,7 +105,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             toast(this, errorText(*error) + u' ' + tr("Slipnya bisa dicetak lagi lewat Tutup kasir, bagian Sebelumnya."));
     });
     connect(&m_context.scheduler(), &BackupScheduler::notice, this, &MainWindow::tellBackupProblem);
-    // Windows lagi dimatikan, jangan nanya apa-apa
+    // Windows sedang dimatikan, jangan menampilkan pertanyaan
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_quitting = true; });
     m_idle.setSingleShot(true);
     m_idle.setInterval(kIdleOwnerMs);
@@ -242,7 +242,7 @@ void MainWindow::open(Page page)
     auto *target = screen(page);
     target->refresh();
     m_stack->setCurrentWidget(target);
-    m_scanner->setActive(true); // semua layar, biar Enter dari scanner gak nekan tombol
+    m_scanner->setActive(true); // berlaku di semua layar, supaya Enter dari scanner tidak menekan tombol
     m_rail->setCurrent(page);
     updateBadge();
     if (page == Page::Cashier)
@@ -317,7 +317,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     QWidget::closeEvent(event);
 }
 
-// begitu jendelanya hilang, flashdisknya suka langsung dicabut
+// flashdisk sering langsung dicabut begitu jendelanya hilang
 void MainWindow::backupBeforeClosing()
 {
     auto &scheduler = m_context.scheduler();

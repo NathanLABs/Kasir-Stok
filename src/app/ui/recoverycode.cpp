@@ -64,7 +64,7 @@ public:
         connect(view, &RecoveryCode::notedChanged, done, &QWidget::setEnabled);
     }
 
-    void reject() override {} // Esc jangan bisa nutup
+    void reject() override {} // Esc tidak boleh menutup
 };
 
 } // namespace

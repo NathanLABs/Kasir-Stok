@@ -167,7 +167,7 @@ std::optional<BarcodeHit> CatalogService::findBarcode(const QString &code) const
 QList<Item> CatalogService::select(ItemFilter filter, std::optional<qint64> categoryId, const QString &text, int limit) const
 {
     const auto words = nameKey(text).split(u' ', Qt::SkipEmptyParts);
-    // instr() biar % dan _ gak jadi wildcard
+    // instr() supaya % dan _ tidak jadi wildcard
     const auto longest = std::max_element(words.begin(), words.end(),
                                           [](const QString &a, const QString &b) { return a.size() < b.size(); });
     const QString word = longest == words.end() ? u""_s : *longest;
@@ -314,7 +314,7 @@ Result<qint64> CatalogService::saveItem(const ItemDraft &draft, const Actor &act
     if (!existing)
         id = saved.lastId();
 
-    // modal per kg gak berlaku buat gram
+    // modal per kg tidak berlaku untuk gram
     if (converted && !Query(m_db, u"UPDATE items SET last_unit_cost = 0, has_cost = 0 WHERE id = ?"_s, {id}).ok())
         return ErrorCode::SaveFailed;
 

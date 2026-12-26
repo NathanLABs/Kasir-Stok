@@ -27,7 +27,7 @@ public:
     Page current() const { return m_page; }
     Screen *screen(Page page) const;
 
-    // cuma Pemilik yang dikunci otomatis
+    // hanya Pemilik yang dikunci otomatis
     int idleLimit() const { return m_idle.interval(); }
     void setIdleLimit(int ms);
 

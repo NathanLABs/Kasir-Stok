@@ -52,10 +52,10 @@ struct MoveRequest
     QString note = {};
 };
 
-// stok cuma boleh berubah lewat sini, di dalam Transaction
+// stok hanya boleh berubah lewat sini, di dalam Transaction
 Result<Rupiah> applyMove(Database &db, const Clock &clock, const MoveRequest &request, const Actor &actor);
 
-// retur rusak: masuk lalu keluar lagi, stok dan modalnya gak berubah
+// retur rusak: masuk lalu keluar lagi, stok dan modalnya tidak berubah
 Result<void> applyDamaged(Database &db, const Clock &clock, const MoveRequest &request, const Actor &actor);
 // barang baru yang stoknya masih kosong
 Result<void> rememberCost(Database &db, qint64 itemId, Rupiah unitCost);

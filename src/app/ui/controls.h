@@ -79,7 +79,7 @@ private:
     bool m_zeroAllowed = false;
 };
 
-// scroll mouse gak ganti pilihan
+// scroll mouse tidak mengganti pilihan
 class ComboBox : public QComboBox
 {
     Q_OBJECT

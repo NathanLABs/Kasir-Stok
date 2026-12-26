@@ -83,7 +83,7 @@ Result<ReturnService::Plan> ReturnService::plan(const ReturnInput &input) const
         const Milli sold = q.i64(4), before = q.i64(7), after = before + line.baseQty;
         if (after > sold)
             return {ErrorCode::ReturnTooMuch, {q.text(1), formatQty(sold - before) + u' ' + q.text(3)}};
-        // retur terakhir ambil sisa pembulatannya
+        // retur terakhir mengambil sisa pembulatannya
         const Rupiah amount = mulDivRound(q.i64(5), after, sold) - q.i64(8);
         const Rupiah cost = mulDivRound(q.i64(6), after, sold) - q.i64(9);
         plan.lines << Plan::Line{line.saleLineId, q.i64(0), line.baseQty, amount, cost};

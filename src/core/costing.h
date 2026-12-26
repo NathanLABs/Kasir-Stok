@@ -4,7 +4,7 @@
 
 namespace ks {
 
-// modal rata-rata dihitung dari sini, gak disimpan
+// modal rata-rata dihitung dari sini, tidak disimpan
 struct StockState
 {
     Milli qty = 0;

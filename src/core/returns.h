@@ -5,7 +5,7 @@
 
 namespace ks {
 
-// dalam satuan dasar, biar isi dus bisa balik sebagian
+// dalam satuan dasar, supaya isi dus bisa dikembalikan sebagian
 struct ReturnableLine
 {
     qint64 saleLineId = 0;

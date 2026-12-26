@@ -9,7 +9,7 @@ namespace ks {
 class ShiftSlip : public PaperPainter
 {
 public:
-    // totals cuma buat Pemilik
+    // totals hanya untuk Pemilik
     ShiftSlip(const ShopInfo &shop, const Shift &shift, const QList<CashMove> &moves, const std::optional<ShiftTotals> &totals, int paperMm);
 };
 

@@ -39,8 +39,8 @@ protected:
     }
 };
 
-// kursor bantu dari Qt jadi titik hitam di jendela yang tembus pandang.
-// di layar sentuh dibiarkan, papan ketiknya muncul lewat situ
+// kursor bantu dari Qt tampak sebagai titik hitam di jendela transparan.
+// di layar sentuh dibiarkan, karena papan ketiknya bergantung pada kursor itu
 void hideHelperCaret(WId window)
 {
     static const bool touch = GetSystemMetrics(SM_MAXIMUMTOUCHES) > 0;
@@ -214,14 +214,14 @@ void Dialog::hideEvent(QHideEvent *event)
 
 void Dialog::trySubmit()
 {
-    if (isVisible()) // Enter kedua bisa telat datang, jangan simpan dua kali
+    if (isVisible()) // Enter kedua bisa datang terlambat, jangan menyimpan dua kali
         submit();
 }
 
 void Dialog::keyPressEvent(QKeyEvent *event)
 {
     if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && m_action) {
-        // yang berbahaya gak jalan cuma karena Enter
+        // tindakan berbahaya tidak dijalankan hanya karena Enter
         const bool meant = !m_risky || qobject_cast<QLineEdit *>(focusWidget());
         if (meant && m_action->isEnabled() && !event->isAutoRepeat())
             trySubmit();

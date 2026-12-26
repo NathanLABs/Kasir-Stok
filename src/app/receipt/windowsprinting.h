@@ -23,7 +23,7 @@ enum class JobState { Waiting, Done, Trouble };
 
 JobState judgeJob(quint32 job, quint32 printer, quint32 attributes);
 
-// tunggu maksimal 8 detik, kosong = gak ada laporan gagal
+// menunggu paling lama 8 detik, kosong = tidak ada laporan gagal
 std::optional<Error> printOnWindows(const PaperPainter &paper, const QString &printerName, const QString &outputFile = {});
 
 } // namespace ks

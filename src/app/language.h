@@ -23,7 +23,7 @@ public:
     static QString initial(const QString &saved, const QLocale &system);
 
 private:
-    // menu klik kanan bawaan Qt gak ada bahasa Indonesianya
+    // menu klik kanan bawaan Qt tidak punya bahasa Indonesia
     class QtTexts : public QTranslator
     {
     public:

@@ -82,7 +82,7 @@ Result<QList<SheetRow>> readCsv(const QByteArray &content)
     QString cell;
     bool quoted = false;
     const auto endCell = [&] {
-        if (cell.size() > 1 && cell[0] == u'\'' && u"=+-@\t"_s.contains(cell[1])) // kutip pengaman dari ekspor CSV
+        if (cell.size() > 1 && cell[0] == u'\'' && u"=+-@\t"_s.contains(cell[1])) // tanda kutip pengaman dari ekspor CSV
             cell.remove(0, 1);
         row.cells << SheetText{cell};
         cell.clear();

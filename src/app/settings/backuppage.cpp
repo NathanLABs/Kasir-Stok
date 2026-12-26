@@ -140,7 +140,7 @@ void BackupPage::copyTo()
     const auto folder = m_chooseFolder();
     if (folder.isEmpty())
         return;
-    m_context.scheduler().copyTo(folder); // di thread lain, flashdisk suka lambat
+    m_context.scheduler().copyTo(folder); // di thread lain, karena flashdisk bisa lambat
     refresh();
 }
 

@@ -46,7 +46,7 @@ protected:
     }
     void submit() override
     {
-        // Enter kedua dari daftar pelanggan jangan langsung menyimpan
+        // Enter kedua dari daftar pelanggan tidak langsung menyimpan
         if (m_hasSimilar && m_shown.elapsed() < kReadNamesMs)
             return;
         const auto done = m_context.customers().save({m_id, m_name->text(), m_phone->text()}, m_context.actor());

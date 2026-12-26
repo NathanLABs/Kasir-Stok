@@ -11,7 +11,7 @@ namespace ks {
 
 namespace {
 
-// dicegat di jendela, sebelum sampai ke tombolnya
+// ditangkap di jendela, sebelum sampai ke tombolnya
 class SecondClick : public QObject
 {
 public:

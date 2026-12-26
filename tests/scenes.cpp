@@ -333,7 +333,7 @@ void payment()
     save(window, u"bayar-transfer"_s);
     press("pay.back");
 
-    QImage picture(700, 990, QImage::Format_RGB32); // cuma contoh, bukan QRIS asli
+    QImage picture(700, 990, QImage::Format_RGB32); // hanya contoh, bukan QRIS asli
     picture.fill(Qt::white);
     QPainter p(&picture);
     p.fillRect(0, 0, 700, 130, QColor(u"#1e6148"_s));

@@ -14,7 +14,7 @@ add_library(kstest_ui STATIC
 target_link_libraries(kstest_ui PUBLIC kstest ksapp)
 target_precompile_headers(kstest_ui PRIVATE <QtWidgets/QtWidgets> <QtTest/QtTest>)
 
-# PARTS: tesnya dibagi biar jalan barengan
+# PARTS: tesnya dibagi supaya bisa berjalan bersamaan
 # ks_add_test(<nama> [APP] [SLOW] [SOURCES ...])
 function(ks_add_test name)
   cmake_parse_arguments(KS "APP;SLOW" "" "SOURCES;PARTS" ${ARGN})

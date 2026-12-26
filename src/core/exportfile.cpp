@@ -198,7 +198,7 @@ QByteArray toCsv(const SheetTable &table, const CsvStyle &style)
         const bool special = text.contains(style.separator) || text.contains(u'"') || text.contains(u'\n') || text.contains(u'\r');
         return special ? u'"' + text.replace(u'"', "\"\""_L1) + u'"' : text;
     };
-    // biar gak dijalankan Excel sebagai rumus
+    // supaya tidak dijalankan Excel sebagai rumus
     const auto safe = [](const QString &text) { return !text.isEmpty() && u"=+-@\t\r"_s.contains(text.front()) ? u'\'' + text : text; };
     QStringList line;
     for (const auto &header : table.headers)

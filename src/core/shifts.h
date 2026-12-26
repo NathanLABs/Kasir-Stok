@@ -19,7 +19,7 @@ struct CashRequest
     QString note = {};
 };
 
-// uang tunai cuma boleh lewat sini, di dalam Transaction
+// uang tunai hanya boleh lewat sini, di dalam Transaction
 Result<void> applyCash(Database &db, const Clock &clock, const CashRequest &request, const Actor &actor);
 
 struct CashMove

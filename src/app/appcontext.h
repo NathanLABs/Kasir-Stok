@@ -47,7 +47,7 @@ public:
 
     Result<void> restore(const QString &file);
 
-    // false = datanya gak bisa dibuka lagi, aplikasinya harus ditutup
+    // false = datanya tidak bisa dibuka lagi, aplikasinya harus ditutup
     bool isOpen() const { return m_db != nullptr; }
 
     const QString &dataDir() const { return m_dataDir; }

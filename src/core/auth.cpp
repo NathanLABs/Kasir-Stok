@@ -17,7 +17,7 @@ namespace {
 constexpr int kFreeAttempts = 5;
 constexpr int kFirstLock = 30;
 constexpr int kLongestLock = 900;
-constexpr auto kCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"_L1; // tanpa I, O, 0, 1 biar gak ketuker
+constexpr auto kCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"_L1; // tanpa I, O, 0, 1 supaya tidak tertukar
 
 QByteArray normalizedCode(const QString &code)
 {
@@ -127,7 +127,7 @@ int AuthService::remaining(const Secret &secret) const
     return int(std::min<qint64>((left + 999) / 1000, kLongestLock));
 }
 
-// jam mundur bikin kuncinya kepanjangan, potong ke 15 menit
+// kalau jam mundur kuncinya jadi terlalu lama, batasi 15 menit
 bool AuthService::capLock(Secret &secret) const
 {
     const qint64 until = toStored(m_clock.now()) + qint64(remaining(secret)) * 1000;

@@ -247,7 +247,7 @@ void DataTable::keyPressEvent(QKeyEvent *event)
 
 void DataTable::focusInEvent(QFocusEvent *event)
 {
-    // Qt nandain baris pertama pas di-Tab, itu bukan pilihan orang
+    // Qt menandai baris pertama waktu di-Tab, padahal belum dipilih
     const bool none = !currentIndex().isValid();
     m_quiet = true;
     QTableView::focusInEvent(event);
@@ -397,7 +397,7 @@ void Choice::remember(const QString &text, std::optional<qint64> id)
 
 bool Choice::restore(DataTable *table, const QString &text)
 {
-    if (!text.startsWith(m_text)) // diketik ulang, bukan kemasukan angka
+    if (!text.startsWith(m_text)) // diketik ulang, bukan angka dari scanner
         m_id.reset();
     if (!m_id || m_text != text)
         return false;

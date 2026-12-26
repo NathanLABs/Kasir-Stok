@@ -206,7 +206,7 @@ void HistoryScreen::setDay(Day day)
 
 void HistoryScreen::pickDate()
 {
-    // jam komputernya bisa pernah kemajuan
+    // jam komputer mungkin pernah terlalu maju
     const auto latest = std::max(m_context.clock().now().date(), m_context.sales().lastDay());
     if (const auto chosen = askDate(this, date(), latest)) {
         m_other = *chosen;

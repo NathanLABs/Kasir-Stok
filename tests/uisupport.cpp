@@ -181,7 +181,7 @@ void typeInto(QWidget *edit, const QString &text)
         qFatal("%s tidak bisa diisi", qPrintable(edit->objectName()));
     edit->setFocus();
     QTest::keyClick(edit, Qt::Key_A, Qt::ControlModifier);
-    QTest::keyClick(edit, Qt::Key_Backspace); // jangan Del, di kolom cari kosong itu hapus baris keranjang
+    QTest::keyClick(edit, Qt::Key_Backspace); // jangan pakai Del, di kolom cari yang kosong itu menghapus baris keranjang
     QTest::keyClicks(edit, text);
 }
 

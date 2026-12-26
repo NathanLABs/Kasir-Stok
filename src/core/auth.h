@@ -22,7 +22,7 @@ QString waitText(int seconds);
 
 bool isValidPin(const QString &pin);
 
-// salah 5x dikunci 30 detik, terus dobel sampai 15 menit
+// salah 5 kali dikunci 30 detik, lalu dua kali lipat sampai 15 menit
 class AuthService
 {
 public:

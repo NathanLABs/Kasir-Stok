@@ -63,7 +63,7 @@ private slots:
         }
     }
 
-    // SQL gak boleh dirangkai dari teks
+    // SQL tidak boleh dirangkai dari teks
     void sql_tidakDirangkai()
     {
         static const QRegularExpression statement(u"\\bQuery\\b[^;]*;"_s);
@@ -123,7 +123,7 @@ private slots:
         }
     }
 
-    // jangan sampai QRIS asli ikut keunggah
+    // QRIS asli tidak boleh ikut terunggah
     void installer_tidakMembawaFilePribadi()
     {
         const auto read = [](const QString &name) {

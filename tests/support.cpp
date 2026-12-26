@@ -279,7 +279,7 @@ QHash<QString, StockState> Shop::allStates() const
 
 QString Shop::verifyAll() const
 {
-    // tiap query ngitung baris yang salah
+    // tiap query menghitung baris yang salah
     const QList<std::pair<QString, QString>> checks{
         {QStringLiteral("stok berbeda dari jumlah riwayatnya"),
          QStringLiteral("SELECT count(*) FROM items i WHERE i.stock_qty <> (SELECT coalesce(sum(qty), 0) FROM stock_moves m"

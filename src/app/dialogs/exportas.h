@@ -9,7 +9,7 @@ namespace ks {
 struct ExportChoice
 {
     FileFormat format = FileFormat::Pdf;
-    int table = 0; // cuma buat CSV
+    int table = 0; // hanya untuk CSV
 };
 
 std::optional<ExportChoice> askExport(QWidget *parent, const QString &title, const QStringList &tableNames);

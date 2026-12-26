@@ -282,7 +282,7 @@ private slots:
         QCOMPARE(shop.one(kPrice, {{u"Beras ramos"_s}, {u"1500"_s}}).status, Status::Existing);
     }
 
-    // modal 13 dan dus Rp125 ketahuan dari harga jualnya sendiri
+    // modal 13 dan dus Rp125 terlihat salah dari harga jualnya sendiri
     void modalDanKemasan_ribuanHilang()
     {
         Importer shop;
@@ -307,7 +307,7 @@ private slots:
         QVERIFY(!shop.plan(kPrice, {{{u"A"_s}, number(u"15"_s)}, {{u"B"_s}, number(u"3500"_s)}}).shrunk);
     }
 
-    // plastik Rp50 yang sudah ada jangan ditolak dari ekspornya sendiri
+    // plastik Rp50 yang sudah ada tidak boleh ditolak dari ekspor aplikasi sendiri
     void hargaKecil_barangLama()
     {
         Importer shop;
@@ -479,7 +479,7 @@ private slots:
         QCOMPARE(code.rows[0].problem, RowProblem::BarcodeDiffers);
     }
 
-    // baris lanjutan ikut cara jual barangnya, jadi yang salah cuma barang itu
+    // baris lanjutan ikut cara jual barangnya, jadi yang ditolak hanya barang itu
     void caraJualBeda_barangLainTetapTersimpan()
     {
         Importer shop;
@@ -521,7 +521,7 @@ private slots:
         QCOMPARE(shop.catalog->item(shop.id("beras"))->base().price, 16'000);
     }
 
-    // 18 barcode rusak karena CSV-nya disimpan lewat Excel, padahal yang diganti cuma harga
+    // 18 barcode rusak karena CSV-nya disimpan lewat Excel, padahal yang diganti hanya harga
     void barcodeRusak_barangLama()
     {
         Importer shop;
@@ -606,7 +606,7 @@ private slots:
         QCOMPARE(shop.catalog->item(shop.id("beras"))->base().price, 16'000);
     }
 
-    // barang lama cuma ganti harga, jadi kolom stoknya gak usah dinilai
+    // barang lama hanya ganti harga, jadi kolom stoknya tidak dinilai
     void stokBarangLama_diabaikan()
     {
         Importer shop;

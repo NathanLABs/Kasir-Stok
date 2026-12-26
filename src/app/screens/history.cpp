@@ -67,7 +67,10 @@ HistoryScreen::HistoryScreen(AppContext &context, QWidget *parent)
     connect(m_today, &QPushButton::clicked, this, [this] { setDay(Day::Today); });
     connect(m_yesterday, &QPushButton::clicked, this, [this] { setDay(Day::Yesterday); });
     connect(m_pick, &QPushButton::clicked, this, &HistoryScreen::pickDate);
-    connect(m_search->edit(), &QLineEdit::textChanged, this, &HistoryScreen::fill);
+    connect(m_search->edit(), &QLineEdit::textChanged, this, [this] {
+        m_list->table()->select({});
+        fill();
+    });
     connect(m_list->table(), &DataTable::picked, this, [this](qint64 id) {
         m_choice.remember(m_search->edit()->text().simplified(), id);
         showSale(id);

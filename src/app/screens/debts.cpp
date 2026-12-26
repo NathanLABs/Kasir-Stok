@@ -50,7 +50,10 @@ DebtsScreen::DebtsScreen(AppContext &context, QWidget *parent)
     layout->addWidget(buildSheet());
 
     connect(m_new, &QPushButton::clicked, this, &DebtsScreen::addCustomer);
-    connect(m_search->edit(), &QLineEdit::textChanged, this, &DebtsScreen::fill);
+    connect(m_search->edit(), &QLineEdit::textChanged, this, [this] {
+        m_list->table()->select({});
+        fill();
+    });
     connect(m_list->table(), &DataTable::picked, this, [this](qint64 id) {
         m_choice.remember(m_search->edit()->text().simplified(), id);
         show(id);

@@ -528,6 +528,32 @@ private slots:
         QCOMPARE(table->rowCount(), 3);
     }
 
+    void pencarianBaru_memilihYangTeratas()
+    {
+        DebtTill till;
+        const auto ati = till.add(u"Bu Ati"_s), wati = till.add(u"Bu Wati"_s);
+        for (const auto id : {ati, wati})
+            QVERIFY(till.shop.context->customers().correctDebt(id, 100'000, u"x"_s, {till.shop.owner().id}).ok());
+        till.window.go(Page::Debts);
+        const auto receive = [&](const QString &name) {
+            typeInto(till.get<QLineEdit>("debts.search"), name);
+            whenDialog([](Dialog *dialog) {
+                typeInto(find<MoneyEdit>(dialog, u"installment.amount"_s), u"25000"_s);
+                clickOn(find<Button>(dialog, u"installment.save"_s));
+            });
+            clickOn(till.get<Button>("debts.pay"));
+        };
+        receive(u"wati"_s);
+        receive(u"Bu Ati"_s);
+        QCOMPARE(debtOf(till.shop.context->db(), ati), 75'000);
+        QCOMPARE(debtOf(till.shop.context->db(), wati), 75'000);
+        auto *table = till.get<DataTable>("debts.table");
+        QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, table->visualRect(table->model()->index(1, 0)).center());
+        QCOMPARE(table->selected(), std::optional(wati));
+        receive(u"bu ati"_s);
+        QCOMPARE(debtOf(till.shop.context->db(), ati), 50'000);
+    }
+
     void scan_tidakMenggantiOrangnya()
     {
         DebtTill till;

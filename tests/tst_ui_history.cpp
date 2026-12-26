@@ -84,6 +84,43 @@ private slots:
         QVERIFY(!desk.get<Button>("history.reprint")->isVisible());
     }
 
+    void pencarianBaru_memilihYangTeratas()
+    {
+        Desk desk;
+        for (const auto *key : {"mi", "telur", "mi", "telur"})
+            desk.sell(key, 1000);
+        desk.open();
+        QTest::mouseClick(desk.table->viewport(), Qt::LeftButton, {}, desk.table->visualRect(desk.table->model()->index(3, 1)).center());
+        QVERIFY(visibleTexts(desk.history).contains(u"Struk 0001"_s));
+        typeInto(desk.get<QLineEdit>("history.search"), u"mi"_s);
+        QCOMPARE(desk.numbers(), (QStringList{u"0003"_s, u"0001"_s}));
+        QVERIFY(visibleTexts(desk.history).contains(u"Struk 0003"_s));
+    }
+
+    void returHariLain_disebutStruknya()
+    {
+        Desk desk(true);
+        const auto first = desk.sell("mi", 5000), second = desk.sell("teh", 2000), third = desk.sell("kopi", 1000);
+        const auto give = [&](qint64 sale) {
+            auto &returns = desk.shop.context->returns();
+            QVERIFY(returns.save({sale, {{returns.lines(sale).first().saleLineId, 1000}}}, {desk.shop.owner().id}).ok());
+        };
+        const auto summary = [&] {
+            desk.open();
+            const auto all = visibleTexts(desk.history).filter(u"omzet"_s);
+            return all.isEmpty() ? QString() : all.first();
+        };
+        desk.shop.clock->t = QDateTime({2026, 12, 24}, {8, 0});
+        const auto today = desk.sell("beras", 2000);
+        give(today);
+        QCOMPARE(summary(), u"1 transaksi, omzet Rp15.000, retur Rp15.000"_s);
+        give(first);
+        QCOMPARE(summary(), u"1 transaksi, omzet Rp11.500, retur Rp18.500, termasuk struk 0001 (23/12/2026)"_s);
+        give(second);
+        give(third);
+        QCOMPARE(summary(), u"1 transaksi, omzet \u2212Rp8.500, retur Rp38.500, termasuk 3 struk dari hari lain"_s);
+    }
+
     void scan_tidakMenggantiPilihannya()
     {
         Desk desk;
@@ -417,7 +454,7 @@ private slots:
         desk.open();
         desk.table->select(second);
         desk.sell("minyak", 1000);
-        typeInto(desk.get<QLineEdit>("history.search"), u"000"_s);
+        clickOn(desk.get<Button>("history.today"));
         QCOMPARE(desk.numbers().size(), 3);
         QCOMPARE(desk.table->selected(), second);
         QVERIFY(visibleTexts(desk.history).contains(u"Struk 0002"_s));

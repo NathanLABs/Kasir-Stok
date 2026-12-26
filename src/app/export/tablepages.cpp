@@ -74,12 +74,22 @@ bool isNumber(Cell::Kind kind)
 TablePages::TablePages(const QString &title, const QList<SheetTable> &tables, const QString &language)
     : m_title(title), m_tables(tables), m_language(language), m_size(kPaper)
 {
+    bool wide = false;
     for (const auto &table : tables) {
-        if (table.headers.size() > 11)
-            m_size = kPaper.transposed();
-    }
-    for (const auto &table : tables)
         m_grids << measure(table);
+        const auto &columns = m_grids.last().columns;
+        const int least = std::accumulate(columns.begin(), columns.end(), 0, [](int sum, const Column &column) { return sum + column.least; });
+        wide = wide || columns.size() > 11 || least > roomFor(m_grids.last());
+    }
+    if (wide)
+        m_size = kPaper.transposed();
+    for (qsizetype i = 0; i < tables.size(); ++i) {
+        auto &grid = m_grids[i];
+        setWidths(grid);
+        grid.headHeight = rowHeight(grid, tables[i].headers, 700);
+        for (const auto &row : tables[i].rows)
+            grid.heights << rowHeight(grid, textsOf(row), 400);
+    }
     arrange();
 }
 
@@ -96,42 +106,57 @@ TablePages::Grid TablePages::measure(const SheetTable &table) const
     Grid grid;
     grid.font = table.headers.size() > 7 ? 78 : 95;
     const QFontMetrics plain(fontOf(grid.font, 400)), bold(fontOf(grid.font, 700));
-    QList<int> least, natural;
     for (const auto &header : table.headers) {
-        int word = 0;
+        Column column;
         for (const auto &part : header.split(u' '))
-            word = qMax(word, bold.horizontalAdvance(part) + 4);
-        least << word;
-        natural << bold.horizontalAdvance(header) + 4;
-        grid.columns << Column{};
+            column.least = qMax(column.least, bold.horizontalAdvance(part) + 4);
+        column.natural = bold.horizontalAdvance(header) + 4;
+        grid.columns << column;
     }
     for (const auto &row : table.rows) {
-        for (qsizetype i = 0; i < qMin(row.size(), natural.size()); ++i) {
+        for (qsizetype i = 0; i < qMin(row.size(), grid.columns.size()); ++i) {
+            auto &column = grid.columns[i];
             const auto text = cellText(row[i], m_language);
             const int width = plain.horizontalAdvance(text) + 4;
-            natural[i] = qMax(natural[i], qMin(width, kWidest));
-            if (width <= least[i])
+            column.natural = qMax(column.natural, qMin(width, kWidest));
+            column.solid = column.solid || (row[i].kind != Cell::Kind::Text && row[i].kind != Cell::Kind::Empty);
+            if (width <= column.least)
                 continue;
             for (const auto &word : QStringView(text).split(u' ')) // kata, angka, dan barcode jangan patah
-                least[i] = qMax(least[i], qMin(plain.horizontalAdvance(word.toString()) + 4, kLongestWord));
-            grid.columns[i].right = grid.columns[i].right || isNumber(row[i].kind);
+                column.least = qMax(column.least, qMin(plain.horizontalAdvance(word.toString()) + 4, kLongestWord));
+            column.right = column.right || isNumber(row[i].kind);
         }
     }
-    const int room = m_size.width() - 2 * kMargin - 2 * kPadding * int(table.headers.size());
-    const int needed = std::accumulate(natural.begin(), natural.end(), 0), minimum = std::accumulate(least.begin(), least.end(), 0);
-    int left = kMargin;
-    for (qsizetype i = 0; i < natural.size(); ++i) {
-        const int width = needed <= room ? natural[i] + (room - needed) / int(natural.size())
-                        : minimum >= room ? int(qint64(least[i]) * room / minimum)
-                                          : least[i] + int(qint64(natural[i] - least[i]) * (room - minimum) / (needed - minimum));
-        grid.columns[i].left = left + kPadding;
-        grid.columns[i].width = width;
-        left += width + 2 * kPadding;
-    }
-    grid.headHeight = rowHeight(grid, table.headers, 700);
-    for (const auto &row : table.rows)
-        grid.heights << rowHeight(grid, textsOf(row), 400);
     return grid;
+}
+
+int TablePages::roomFor(const Grid &grid) const
+{
+    return m_size.width() - 2 * kMargin - 2 * kPadding * int(grid.columns.size());
+}
+
+void TablePages::setWidths(Grid &grid) const
+{
+    const int room = roomFor(grid);
+    int needed = 0, least = 0, solid = 0;
+    for (const auto &column : grid.columns) {
+        needed += column.natural;
+        least += column.least;
+        solid += column.solid ? column.least : 0;
+    }
+    int left = kMargin;
+    for (auto &column : grid.columns) {
+        if (needed <= room)
+            column.width = column.natural + (room - needed) / int(grid.columns.size());
+        else if (least < room)
+            column.width = column.least + int(qint64(column.natural - column.least) * (room - least) / (needed - least));
+        else if (solid >= room)
+            column.width = int(qint64(column.least) * room / least);
+        else // terlalu sempit: yang mengalah kolom tulisannya, bukan angkanya
+            column.width = column.solid ? column.least : int(qint64(column.least) * (room - solid) / (least - solid));
+        column.left = left + kPadding;
+        left += column.width + 2 * kPadding;
+    }
 }
 
 int TablePages::rowHeight(const Grid &grid, const QStringList &texts, int weight) const

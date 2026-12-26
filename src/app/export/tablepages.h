@@ -23,7 +23,10 @@ private:
     {
         int left = 0;
         int width = 0;
+        int least = 0;
+        int natural = 0;
         bool right = false;
+        bool solid = false; // angka, tanggal, atau jam
     };
     struct Grid
     {
@@ -42,6 +45,8 @@ private:
     };
 
     Grid measure(const SheetTable &table) const;
+    int roomFor(const Grid &grid) const;
+    void setWidths(Grid &grid) const;
     void arrange();
     int rowHeight(const Grid &grid, const QStringList &texts, int weight) const;
     QStringList textsOf(const QList<Cell> &row) const;

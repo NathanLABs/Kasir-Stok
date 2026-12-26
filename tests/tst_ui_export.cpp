@@ -283,6 +283,39 @@ private slots:
         QCOMPARE(words.count(u"Daftar barang"_s), 1);
     }
 
+    // nama panjang dan struk dari hari lain bikin kolomnya sempit
+    void pdf_angkaTidakPatah()
+    {
+        UiShop shop;
+        shop.sampleDay();
+        auto table = reportTables(shop.context->reports(), {{2026, 12, 23}, {2026, 12, 23}}, {})[4];
+        QCOMPARE(table.headers.size(), 11);
+        for (auto &row : table.rows) {
+            row[2] = Cell::of(u"0001 (23/12/2026)"_s);
+            row[4] = Cell::of(u"Pembersih lantai Superpell 800 ml"_s);
+            row[6] = Cell::of(u"Bu Nurhasanah"_s);
+            row[7] = Cell::of(u"Rahmawati"_s);
+            for (const int column : {8, 9, 10})
+                row[column] = Cell::money(-1'350'000);
+        }
+        const auto broken = [](const SheetTable &sheet) {
+            const TablePages pages(u"Laporan"_s, {sheet}, u"id"_s);
+            QStringList words, missing;
+            for (int page = 0; page < pages.count(); ++page)
+                words << drawn(pages, page).words();
+            for (const auto &row : sheet.rows) {
+                for (const auto &cell : row) {
+                    if (const auto text = cellText(cell, u"id"_s); cell.kind != Cell::Kind::Text && !text.isEmpty() && !words.contains(text))
+                        missing << text;
+                }
+            }
+            return missing;
+        };
+        QCOMPARE(broken(table), QStringList());
+        table.rows[0][4] = table.rows[1][6] = table.rows[2][7] = Cell::of(u"Superpanjangsekalitanpaspasi"_s.repeated(3));
+        QCOMPARE(broken(table), QStringList());
+    }
+
     void pdf_banyakKolom_kertasTidur()
     {
         UiShop shop;

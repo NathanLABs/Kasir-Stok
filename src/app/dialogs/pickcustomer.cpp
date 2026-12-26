@@ -39,6 +39,7 @@ public:
 
         connect(edit, &QLineEdit::textChanged, this, [this] { fill(); });
         connect(table, &DataTable::picked, this, [this](qint64 id) { choose(id); });
+        connect(table->selectionModel(), &QItemSelectionModel::currentRowChanged, this, [this] { sync(); });
         connect(m_new, &QPushButton::clicked, this, [this] { create(); });
         fill();
         edit->setFocus();
@@ -59,16 +60,27 @@ private:
     void fill()
     {
         const auto text = m_search->edit()->text().simplified();
+        const auto found = m_context.customers().list(text);
         QList<TableRow> rows;
-        for (const auto &c : m_context.customers().list(text))
+        for (const auto &c : found)
             rows << TableRow{c.id, {{c.name, TableCell::Look::Strong}, {c.debt > 0 ? formatRupiah(c.debt) : tr("Lunas", "kasbon"), c.debt > 0 ? TableCell::Look::Plain : TableCell::Look::Soft}}};
         if (text.isEmpty())
             m_list->setRows(rows, tr("Belum ada pelanggan"), tr("Tambahkan pelanggan yang boleh kasbon."));
         else
             m_list->setRows(rows, tr("Pelanggan tidak ditemukan"), tr("Tekan Enter untuk menambah %1.").arg(text));
-        m_list->table()->select(rows.isEmpty() ? std::nullopt : std::optional(rows.first().id));
-        m_pick->setLabel(rows.isEmpty() ? tr("Pelanggan baru") : tr("Pilih"));
-        m_new->setVisible(!rows.isEmpty());
+        // Enter jangan sampai kena orang yang namanya cuma mirip
+        const bool sure = !text.isEmpty() && !found.isEmpty() && isCloseMatch(found.first(), text);
+        m_list->table()->select(sure ? std::optional(found.first().id) : std::nullopt);
+        sync();
+    }
+
+    void sync()
+    {
+        const bool picked = m_list->table()->selected().has_value();
+        const bool fresh = !picked && (m_list->table()->rowCount() == 0 || !m_search->edit()->text().simplified().isEmpty());
+        m_pick->setLabel(fresh ? tr("Pelanggan baru") : tr("Pilih"));
+        m_pick->setEnabled(picked || fresh);
+        m_new->setVisible(!fresh);
     }
 
     void choose(qint64 id)
@@ -80,8 +92,7 @@ private:
 
     void create()
     {
-        const auto known = m_context.customers().list(m_search->edit()->text());
-        chosen = editCustomer(this, m_context, {0, known.isEmpty() ? m_search->edit()->text().simplified() : QString()});
+        chosen = editCustomer(this, m_context, {0, m_list->table()->selected() ? QString() : m_search->edit()->text().simplified()});
         if (chosen)
             accept();
     }

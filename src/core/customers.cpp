@@ -11,6 +11,26 @@ using namespace Qt::StringLiterals;
 
 namespace ks {
 
+namespace {
+
+bool startsWord(const QString &key, const QString &word)
+{
+    for (auto i = key.indexOf(word); i >= 0; i = key.indexOf(word, i + 1)) {
+        if (i == 0 || !key[i - 1].isLetterOrNumber())
+            return true;
+    }
+    return false;
+}
+
+} // namespace
+
+bool isCloseMatch(const Customer &customer, const QString &text)
+{
+    const auto words = nameKey(text).split(u' ', Qt::SkipEmptyParts);
+    const auto key = nameKey(customer.name), phone = nameKey(customer.phone);
+    return std::all_of(words.begin(), words.end(), [&](const QString &word) { return startsWord(key, word) || (word.size() >= 4 && phone.contains(word)); });
+}
+
 Rupiah debtOf(const Database &db, qint64 customerId)
 {
     Query q(db, u"SELECT coalesce(sum(amount), 0) FROM debt_entries WHERE customer_id = ?"_s, {customerId});
@@ -159,6 +179,11 @@ QList<Customer> CustomerService::list(const QString &text) const
         const auto phone = nameKey(c.phone);
         if (std::all_of(words.begin(), words.end(), [&](const QString &word) { return key.contains(word) || phone.contains(word); }))
             list << c;
+    }
+    if (!words.isEmpty()) {
+        const auto wanted = words.join(u' ');
+        const auto distance = [&](const Customer &c) { return nameKey(c.name) == wanted ? 0 : isCloseMatch(c, text) ? 1 : 2; };
+        std::stable_sort(list.begin(), list.end(), [&](const Customer &a, const Customer &b) { return distance(a) < distance(b); });
     }
     return list;
 }

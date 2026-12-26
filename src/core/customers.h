@@ -19,6 +19,9 @@ struct Customer
     std::optional<QDateTime> lastAt;
 };
 
+// false = tulisannya cuma ada di tengah kata, misalnya "ati" di "Wati"
+bool isCloseMatch(const Customer &customer, const QString &text);
+
 // Belanja, Cicilan, Batal, Retur, Dikembalikan, Koreksi
 enum class DebtKind { Sale = 0, Installment = 1, Void = 2, Return = 3, Refund = 4, Correction = 5 };
 

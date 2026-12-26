@@ -247,8 +247,8 @@ void DebtsScreen::showEntries()
 void DebtsScreen::addCustomer()
 {
     const auto text = m_search->edit()->text().simplified();
-    const bool unknown = !text.isEmpty() && m_context.customers().list(text).isEmpty();
-    const auto added = editCustomer(this, m_context, {0, unknown ? text : QString()});
+    const auto similar = m_context.customers().list(text);
+    const auto added = editCustomer(this, m_context, {0, similar.isEmpty() || !isCloseMatch(similar.first(), text) ? text : QString()});
     if (!added)
         return;
     {

@@ -179,6 +179,29 @@ private slots:
         QVERIFY(!shop.customers->list(u"ani"_s).first().lastAt);
     }
 
+    void pencarian_yangPalingMiripDulu()
+    {
+        Book shop;
+        shop.add(u"Wati"_s, u"0813-5555"_s, 50'000);
+        shop.add(u"Bu Hartati"_s);
+        shop.add(u"Bu Ati Warung"_s, {}, 20'000);
+        shop.add(u"Ati"_s);
+        const auto names = [&](const QString &text) {
+            QStringList list;
+            for (const auto &c : shop.customers->list(text))
+                list << c.name;
+            return list;
+        };
+        QCOMPARE(names(u" ati "_s), (QStringList{u"Ati"_s, u"Bu Ati Warung"_s, u"Wati"_s, u"Bu Hartati"_s}));
+        QCOMPARE(names(u"ati bu"_s), (QStringList{u"Bu Ati Warung"_s, u"Bu Hartati"_s}));
+        const auto close = [&](const QString &text) { return isCloseMatch(shop.customers->list(text).first(), text); };
+        QVERIFY(close(u"Ati"_s));
+        QVERIFY(close(u"war"_s));
+        QVERIFY(close(u"5555"_s));
+        QVERIFY(!close(u"rtati"_s));
+        QVERIFY(!close(u"13"_s));
+    }
+
     void riwayat_lengkap()
     {
         Book shop;

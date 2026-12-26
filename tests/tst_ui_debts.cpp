@@ -133,12 +133,57 @@ private slots:
         whenDialog([](Dialog *dialog) {
             auto *search = find<QLineEdit>(dialog, u"customer.search"_s);
             QCOMPARE(dialog->focusWidget(), search);
-            QTest::keyClick(search, Qt::Key_Down);
-            QTest::keyClick(search, Qt::Key_Down);
+            QVERIFY(!find<Button>(dialog, u"customer.pick"_s)->isEnabled());
+            QTest::keyClick(search, Qt::Key_Return);
+            QVERIFY(dialog->isVisible());
+            for (int i = 0; i < 3; ++i)
+                QTest::keyClick(search, Qt::Key_Down);
+            QVERIFY(find<Button>(dialog, u"customer.pick"_s)->isEnabled());
             QTest::keyClick(search, Qt::Key_Return);
         });
         till.shortcut(Qt::Key_4, Qt::ControlModifier);
         QVERIFY(says(&till.window, u"Pak Budi"_s));
+    }
+
+    void namaMirip_tidakSalahOrang()
+    {
+        DebtTill till;
+        const auto wati = till.add(u"Wati"_s), ati = till.add(u"Ati"_s);
+        QVERIFY(till.shop.context->customers().correctDebt(wati, 50'000, u"x"_s, {till.shop.owner().id}).ok());
+        till.fillCart();
+        till.payOnCredit(u"ati"_s);
+        till.shortcut(Qt::Key_Return);
+        QCOMPARE(till.sales(), 1);
+        QCOMPARE(debtOf(till.shop.context->db(), ati), 97'000);
+        QCOMPARE(debtOf(till.shop.context->db(), wati), 50'000);
+    }
+
+    void namaBaru_bagianDariNamaLain()
+    {
+        DebtTill till;
+        const auto wati = till.add(u"Wati"_s);
+        till.fillCart();
+        till.shortcut(Qt::Key_F12);
+        whenDialog([](Dialog *dialog) {
+            auto *search = find<QLineEdit>(dialog, u"customer.search"_s);
+            typeInto(search, u"Ati"_s);
+            QCOMPARE(find<DataTable>(dialog, u"customer.table"_s)->rowCount(), 1);
+            QCOMPARE(find<Button>(dialog, u"customer.pick"_s)->label(), u"Pelanggan baru"_s);
+            QVERIFY(!find<Button>(dialog, u"customer.new"_s)->isVisible());
+            QTest::keyClick(search, Qt::Key_Down);
+            QCOMPARE(find<Button>(dialog, u"customer.pick"_s)->label(), u"Pilih"_s);
+            typeInto(search, u"Ati"_s);
+            whenDialog([](Dialog *form) {
+                QCOMPARE(find<QLineEdit>(form, u"customer.name"_s)->text(), u"Ati"_s);
+                QTest::keyClick(find<QLineEdit>(form, u"customer.name"_s), Qt::Key_Return);
+            });
+            QTest::keyClick(search, Qt::Key_Return);
+        });
+        till.shortcut(Qt::Key_4, Qt::ControlModifier);
+        QTest::qWait(650);
+        till.shortcut(Qt::Key_Return);
+        QCOMPARE(debtOf(till.shop.context->db(), wati), 0);
+        QCOMPARE(till.shop.context->customers().list(u"ati"_s).first().debt, 97'000);
     }
 
     void tanpaPelanggan()

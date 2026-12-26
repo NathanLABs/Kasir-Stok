@@ -592,6 +592,27 @@ private slots:
         QVERIFY(says(&till.window, u"Pak Joko"_s));
     }
 
+    void scan_setelahLunas_orangnyaTetap()
+    {
+        DebtTill till;
+        const auto andini = till.add(u"Bu Andini"_s);
+        const Actor owner{till.shop.owner().id};
+        QVERIFY(till.shop.context->customers().correctDebt(andini, 60'000, u"x"_s, owner).ok());
+        QVERIFY(till.shop.context->customers().correctDebt(till.ani, 35'000, u"x"_s, owner).ok());
+        till.window.go(Page::Debts);
+        typeInto(till.get<QLineEdit>("debts.search"), u"an"_s);
+        auto *table = till.get<DataTable>("debts.table");
+        QCOMPARE(table->selected(), std::optional(andini));
+        whenDialog([](Dialog *dialog) {
+            clickOn(find<Button>(dialog, u"installment.all"_s));
+            clickOn(find<Button>(dialog, u"installment.save"_s));
+        });
+        clickOn(till.get<Button>("debts.pay"));
+        QCOMPARE(table->selected(), std::optional(andini));
+        till.scan(till.barcode("mi"));
+        QCOMPARE(table->selected(), std::optional(andini));
+    }
+
     void ubahNama_selagiDisaring()
     {
         DebtTill till;

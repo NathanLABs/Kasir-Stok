@@ -285,7 +285,7 @@ void DebtsScreen::receive()
     const auto paid = receiveInstallment(this, m_context, *m_customer);
     if (!paid)
         return;
-    fill();
+    open(m_customer->id);
     const auto saved = tr("Cicilan %1 dari %2 tersimpan.").arg(formatRupiah(paid->amount, true), name);
     toast(this, saved + u' ' + (paid->left > 0 ? tr("Sisanya %1.").arg(formatRupiah(paid->left, true)) : tr("Kasbonnya lunas.")));
 }
@@ -293,7 +293,7 @@ void DebtsScreen::receive()
 void DebtsScreen::correct()
 {
     if (m_customer && correctDebtDialog(this, m_context, *m_customer))
-        fill();
+        open(m_customer->id);
 }
 
 } // namespace ks

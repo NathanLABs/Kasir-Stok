@@ -212,8 +212,10 @@ QString rowProblemText(RowProblem problem, const QStringList &args)
     case RowProblem::BarcodeOfPack: return ImportText::tr("Ini barcode %1 dari %2. Pakai kolom Harga kemasan.").arg(first, second);
     case RowProblem::ItemTwice: return ImportText::tr("Barangnya %1, sudah ada di baris %2.").arg(first, second);
     case RowProblem::TwoBarcodes: return ImportText::tr("Ada dua barcode di satu sel. Sisakan satu.");
-    case RowProblem::PriceDiffers: return ImportText::tr("Harga jualnya beda dengan baris %1. Samakan dulu.").arg(first);
-    case RowProblem::BarcodeDiffers: return ImportText::tr("Barcodenya beda dengan baris %1. Samakan dulu.").arg(first);
+    case RowProblem::ValueDiffers: return ImportText::tr("%1 beda dengan baris %2. Samakan dulu.").arg(first, second);
+    case RowProblem::PricesApart: return ImportText::tr("%1 %2 terlalu jauh dari %3 %4. Cek keduanya.").arg(first, second, args.value(2), args.value(3));
+    case RowProblem::StockOnce: return ImportText::tr("Stok awal cukup ditulis di baris %1, dalam %2.").arg(first, second);
+    case RowProblem::CostOnce: return ImportText::tr("Harga modal cukup ditulis di baris %1, per %2.").arg(first, second);
     case RowProblem::FormulaFailed: return ImportText::tr("%1 berisi %2. Betulkan rumusnya di Excel.").arg(first, second);
     }
     return {};
@@ -415,21 +417,34 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             row.unitCost = money(Cost, stockPart);
         if (filled(Stock))
             row.stock = quantity(Stock);
-        if (row.stock > 0 && !filled(Cost))
-            fail(stockPart, RowProblem::CostMissing);
         if (filled(Low))
             row.draft.lowQty = quantity(Low);
+        if (again) {
+            // stok dan modalnya milik barangnya, bukan milik kemasan di baris ini
+            const auto &item = plan.rows[*earlier];
+            const QStringList where{QString::number(item.line), item.draft.units.first().name};
+            if (filled(Stock) && row.stock != item.stock)
+                fail(stockPart, RowProblem::StockOnce, where);
+            if (filled(Cost) && row.unitCost != item.unitCost)
+                fail(stockPart, RowProblem::CostOnce, where);
+            if (filled(Low) && row.draft.lowQty != item.draft.lowQty)
+                fail(stockPart, RowProblem::ValueDiffers, {columnTitle(Low), where.first()});
+        } else if (row.stock > 0 && !filled(Cost)) {
+            fail(stockPart, RowProblem::CostMissing);
+        }
         base.barcode = barcode(Barcode);
         row.draft.units << base;
         const auto price = again ? plan.rows[*earlier].draft.units.first().price : base.price;
         // harga yang kehilangan ribuan terlihat dari pasangannya
         const auto compare = [&](Rupiah perUnit, Column column, Rupiah written) {
+            const QStringList other{columnTitle(column), formatRupiah(written)}, selling{columnTitle(Price), formatRupiah(price)};
             if (tooFar(perUnit, price))
-                fail(stockPart, RowProblem::PriceTooLow, {columnTitle(column), formatRupiah(written)});
+                fail(stockPart, written < 1000 ? RowProblem::PriceTooLow : RowProblem::PricesApart, other + selling);
             else if (tooFar(price, perUnit))
-                fail(stockPart, RowProblem::PriceTooLow, {columnTitle(Price), formatRupiah(price)});
+                fail(stockPart, RowProblem::PricesApart, selling + other);
         };
-        compare(row.unitCost, Cost, row.unitCost);
+        if (!again)
+            compare(row.unitCost, Cost, row.unitCost);
 
         std::optional<ItemUnit> more;
         if (pack) {
@@ -458,9 +473,9 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
                 continue;
             }
             if (base.price != 0 && base.price != first.price)
-                fail(target, RowProblem::PriceDiffers, {earlierLine});
+                fail(target, RowProblem::ValueDiffers, {columnTitle(Price), earlierLine});
             if (!base.barcode.isEmpty() && base.barcode != first.barcode)
-                fail(target, RowProblem::BarcodeDiffers, {earlierLine});
+                fail(target, RowProblem::ValueDiffers, {columnTitle(Barcode), earlierLine});
             if (row.problem)
                 fail(target, *row.problem, row.args);
             if (stockPart.problem)

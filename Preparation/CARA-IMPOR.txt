@@ -16,7 +16,10 @@ Yang wajib diisi cuma Nama dan Harga jual.
   Ingatkan sisa  peringatan kalau stoknya tinggal segini
   Kemasan        misalnya dus, dengan isi dan harganya sendiri
 
-Barang yang punya dua kemasan ditulis dua baris dengan nama yang sama.
+Barang yang punya dua kemasan ditulis dua baris dengan nama yang sama. Stok awal
+dan harga modalnya cukup di baris pertama: semuanya dihitung per satuan, bukan
+per dus.
+
 Kolom lain tidak dipakai, dan judulnya disebut sebelum disimpan. Kalau filenya
 punya beberapa lembar, yang dibaca lembar yang terbuka waktu disimpan, dan
 namanya disebut di atas daftar.
@@ -47,7 +50,8 @@ Remind at, Pack, Pack size, Pack price, Pack barcode.
   barcode is damaged and has to be typed again.
 - For Sold by, use By count, By weight, or By volume. You can leave it empty
   when the unit is kg, ons, gram, liter, or ml.
-- An item with two packs takes two rows with the same name.
+- An item with two packs takes two rows with the same name. Its opening stock and
+  cost go on the first row only, counted per unit and not per pack.
 - Other columns aren't used, and you see their titles before saving. If the file
   has several sheets, the one that was open when you saved it is read, and its
   name is shown above the list.

@@ -295,7 +295,7 @@ private slots:
         QVERIFY(low({{u"Beras 1 kg"_s}, {u"15000"_s}, {u"13"_s}}, u"Harga modal"_s));
         QVERIFY(low({{u"Kecap"_s}, {u"11000"_s}, {u"9000"_s}, {u"dus"_s}, {u"12"_s}, {u"125"_s}}, u"Harga kemasan"_s));
         QVERIFY(low({{u"Teh celup"_s}, {u"6500"_s}, {u"5200"_s}, {u"dus"_s}, {u"48"_s}, {u"295"_s}}, u"Harga kemasan"_s));
-        QVERIFY(low({{u"Beras 25 kg"_s}, {u"340"_s}, {u"290000"_s}}, u"Harga jual"_s));
+        QCOMPARE(shop.one(headers, {{u"Beras 25 kg"_s}, {u"340"_s}, {u"290000"_s}}).problem, RowProblem::PricesApart);
         const auto second = shop.plan(headers, {{{u"Kecap"_s}, {u"11000"_s}, {u"9000"_s}}, {{u"Kecap"_s}, {}, {}, {u"dus"_s}, {u"12"_s}, {u"125"_s}}}).rows;
         QCOMPARE(second.size(), 1);
         QCOMPARE(second[0].problem, RowProblem::PriceTooLow);
@@ -305,6 +305,44 @@ private slots:
         QCOMPARE(shop.one(headers, {{u"Mi goreng instan"_s}, {u"3600"_s}, {u"3"_s}}).status, Status::Existing);
         QVERIFY(shop.plan(kPrice, {{{u"A"_s}, number(u"15"_s)}, {{u"B"_s}, number(u"3.5"_s)}}).shrunk);
         QVERIFY(!shop.plan(kPrice, {{{u"A"_s}, number(u"15"_s)}, {{u"B"_s}, number(u"3500"_s)}}).shrunk);
+    }
+
+    // modal ditulis per dus: yang perlu dicek dua-duanya, bukan cuma harga jualnya
+    void modalPerDus()
+    {
+        Importer shop;
+        const QStringList headers{u"Nama"_s, u"Satuan"_s, u"Harga modal"_s, u"Harga jual"_s, u"Stok awal"_s, u"Kemasan"_s, u"Isi kemasan"_s, u"Harga kemasan"_s};
+        const auto rows = shop.plan(headers, {{{u"Kopi sachet"_s}, {u"sachet"_s}, {u"1200"_s}, {u"1500"_s}, {u"240"_s}, {u"renceng"_s}, {u"10"_s}, {u"14000"_s}},
+                                              {{u"Kopi sachet"_s}, {}, {u"144000"_s}, {}, {}, {u"dus"_s}, {u"120"_s}, {u"165000"_s}}}).rows;
+        QCOMPARE(rows.size(), 1);
+        QCOMPARE(rows[0].problem, RowProblem::CostOnce);
+        QCOMPARE(rows[0].args, (QStringList{u"2"_s, u"sachet"_s}));
+        const auto soap = shop.one(headers, {{u"Sabun batang"_s}, {u"pcs"_s}, {u"266400"_s}, {u"4500"_s}, {u"72"_s}, {}, {}, {}});
+        QCOMPARE(soap.problem, RowProblem::PricesApart);
+        QCOMPARE(rowProblemText(*soap.problem, soap.args), u"Harga jual 4.500 terlalu jauh dari Harga modal 266.400. Cek keduanya."_s);
+        QCOMPARE(shop.one(headers, {{u"Cabai rawit"_s}, {u"gram"_s}, {u"45000"_s}, {u"60"_s}, {u"3000"_s}, {}, {}, {}}).problem, RowProblem::PricesApart);
+    }
+
+    // 15 pcs di baris pertama dan 10 dus di baris berikutnya
+    void stokDiBarisKemasan_tidakHilang()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Harga modal"_s, u"Stok awal"_s, u"Kemasan"_s, u"Isi kemasan"_s, u"Harga kemasan"_s};
+        const auto read = [&](const QString &name, const QString &first, const QString &second) {
+            const auto rows = shop.plan(headers, {{{name}, {u"3500"_s}, {u"2950"_s}, {first}, {u"renteng"_s}, {u"5"_s}, {u"17000"_s}}, {{name}, {}, {}, {second}, {u"dus"_s}, {u"40"_s}, {u"128000"_s}}}).rows;
+            return rows.size() == 1 ? rows[0] : ImportRow();
+        };
+        for (const auto &first : {u"15"_s, QString()}) {
+            const auto row = read(u"Mi rebus"_s, first, u"10"_s);
+            QCOMPARE(row.problem, RowProblem::StockOnce);
+            QCOMPARE(row.args, (QStringList{u"2"_s, u"pcs"_s}));
+            QCOMPARE(row.line, 3);
+        }
+        QCOMPARE(read(u"Mi rebus"_s, u"96"_s, {}).stock, 96'000);
+        const auto same = read(u"Mi rebus"_s, u"96"_s, u"96"_s);
+        QCOMPARE(same.status, Status::New);
+        QCOMPARE(same.stock, 96'000);
     }
 
     // plastik Rp50 yang sudah ada tidak boleh ditolak dari ekspor aplikasi sendiri
@@ -470,13 +508,14 @@ private slots:
         shop.seedMockItems();
         const auto plan = shop.plan(kPack, {{{u"Mi goreng instan"_s}, {u"3700"_s}, {u"dus"_s}, {u"40"_s}, {u"135000"_s}, {}}, {{u"Mi goreng instan"_s}, {u"3500"_s}, {u"renteng"_s}, {u"5"_s}, {u"18000"_s}, {}}});
         QCOMPARE(plan.rows.size(), 1);
-        QCOMPARE(plan.rows[0].problem, RowProblem::PriceDiffers);
-        QCOMPARE(plan.rows[0].args, QStringList{u"2"_s});
+        QCOMPARE(plan.rows[0].problem, RowProblem::ValueDiffers);
+        QCOMPARE(plan.rows[0].args, (QStringList{u"Harga jual"_s, u"2"_s}));
         QCOMPARE(plan.rows[0].line, 3);
         const QStringList headers = kPack + QStringList{u"Barcode"_s};
         const auto code = shop.plan(headers, {{{u"Kecap"_s}, {u"9000"_s}, {}, {}, {}, {}, {u"111"_s}}, {{u"Kecap"_s}, {u"9000"_s}, {u"dus"_s}, {u"12"_s}, {u"100000"_s}, {}, {u"222"_s}}});
         QCOMPARE(code.rows.size(), 1);
-        QCOMPARE(code.rows[0].problem, RowProblem::BarcodeDiffers);
+        QCOMPARE(code.rows[0].problem, RowProblem::ValueDiffers);
+        QCOMPARE(code.rows[0].args.first(), u"Barcode"_s);
     }
 
     // baris lanjutan ikut cara jual barangnya, jadi yang ditolak hanya barang itu

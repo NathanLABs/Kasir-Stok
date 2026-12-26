@@ -965,6 +965,22 @@
             <translation>This is the barcode of the %1 of %2. Use the Pack price column.</translation>
         </message>
         <message>
+            <source>%1 beda dengan baris %2. Samakan dulu.</source>
+            <translation>%1 differs from row %2. Make them the same.</translation>
+        </message>
+        <message>
+            <source>%1 %2 terlalu jauh dari %3 %4. Cek keduanya.</source>
+            <translation>%1 %2 is too far from %3 %4. Check both.</translation>
+        </message>
+        <message>
+            <source>Stok awal cukup ditulis di baris %1, dalam %2.</source>
+            <translation>Write the opening stock on row %1 only, in %2.</translation>
+        </message>
+        <message>
+            <source>Harga modal cukup ditulis di baris %1, per %2.</source>
+            <translation>Write the cost on row %1 only, per %2.</translation>
+        </message>
+        <message>
             <source>%1 paling besar 999.999.999.</source>
             <translation>%1 can be 999.999.999 at most.</translation>
         </message>
@@ -1015,14 +1031,6 @@
         <message>
             <source>Ada dua barcode di satu sel. Sisakan satu.</source>
             <translation>This cell holds two barcodes. Keep one.</translation>
-        </message>
-        <message>
-            <source>Harga jualnya beda dengan baris %1. Samakan dulu.</source>
-            <translation>Its price differs from row %1. Make them the same.</translation>
-        </message>
-        <message>
-            <source>Barcodenya beda dengan baris %1. Samakan dulu.</source>
-            <translation>Its barcode differs from row %1. Make them the same.</translation>
         </message>
         <message>
             <source>%1 berisi %2. Betulkan rumusnya di Excel.</source>

@@ -31,8 +31,10 @@ enum class RowProblem {
     BarcodeOfPack,
     ItemTwice,
     TwoBarcodes,
-    PriceDiffers,
-    BarcodeDiffers
+    ValueDiffers,
+    PricesApart,
+    StockOnce,
+    CostOnce
 };
 
 QString rowProblemText(RowProblem problem, const QStringList &args);

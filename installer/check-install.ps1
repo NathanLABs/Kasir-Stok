@@ -24,17 +24,21 @@ private delegate bool Each(IntPtr window, IntPtr data);
 [DllImport("user32.dll")] private static extern bool EnumWindows(Each each, IntPtr data);
 [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
 [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] private static extern int GetWindowTextLengthW(IntPtr window);
 [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
-public static void Close(int process) {
+public static int Close(int process) {
+    int closed = 0;
     EnumWindows((window, data) => {
         int owner; GetWindowThreadProcessId(window, out owner);
-        if (owner == process && IsWindowVisible(window)) PostMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero);
+        if (owner == process && IsWindowVisible(window) && GetWindowTextLengthW(window) > 0) { PostMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero); ++closed; }
         return true;
     }, IntPtr.Zero);
+    return closed;
 }
 '@
 function Close-App($process) {
-    [KasirStok.Windows]::Close($process.Id)
+    # jendelanya bisa belum muncul
+    foreach ($i in 1..50) { if ([KasirStok.Windows]::Close($process.Id)) { break }; Start-Sleep -Milliseconds 100 }
     if ($process.WaitForExit(10000)) { return }
     $process.Kill(); $process.WaitForExit()
     Check $false 'aplikasinya bisa ditutup'

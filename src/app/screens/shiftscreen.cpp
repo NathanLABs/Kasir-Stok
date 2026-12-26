@@ -232,7 +232,10 @@ QWidget *ShiftScreen::buildCount()
             showNow();
         }
     });
-    connect(m_amount, &QLineEdit::returnPressed, this, &ShiftScreen::check);
+    connect(m_amount, &QLineEdit::returnPressed, this, [this] {
+        if (!m_amount->isBlank())
+            check();
+    });
     connect(m_check, &QPushButton::clicked, this, &ShiftScreen::check);
     connect(m_close, &QPushButton::clicked, this, &ShiftScreen::closeRegister);
     return page;
@@ -282,6 +285,7 @@ void ShiftScreen::refresh()
         forgetCount();
     m_view->setCurrent(Now);
     showNow();
+    (m_counted ? m_note : m_amount)->setFocus();
 }
 
 void ShiftScreen::retranslate()
@@ -394,6 +398,7 @@ void ShiftScreen::addCash()
         return;
     m_counted.reset();
     showNow();
+    m_amount->setFocus();
 }
 
 void ShiftScreen::check()
@@ -438,6 +443,7 @@ void ShiftScreen::closeRegister()
         print(shift.id);
     m_view->setCurrent(Past);
     showPast(shift.id);
+    m_past->table()->setFocus(); // Enter kedua jangan mencetak slip lagi
     ignoreSecondClick();
     const auto missing = shift.difference();
     const auto result = missing == 0 ? tr("Uangnya pas.") : (missing < 0 ? tr("Kurang %1.") : tr("Lebih %1.")).arg(formatRupiah(qAbs(missing), true));

@@ -245,6 +245,32 @@ private slots:
         QCOMPARE(c.get<QLabel>("shift.difference")->text(), u"200.000"_s);
     }
 
+    void langsungDiketik()
+    {
+        Counter counter;
+        counter.enter();
+        clickOn(find<QAbstractButton>(&counter.window, u"rail.%1"_s.arg(int(Page::Shift))));
+        auto *counted = counter.get<MoneyEdit>("shift.counted");
+        QCOMPARE(QApplication::focusWidget(), counted);
+        QTest::keyClick(counted, Qt::Key_Return);
+        QVERIFY(!counter.says(u"Jumlah uangnya belum diisi."_s));
+        whenDialog([](Dialog *dialog) {
+            typeInto(find<MoneyEdit>(dialog, u"cash.amount"_s), u"20000"_s);
+            typeInto(find<QLineEdit>(dialog, u"cash.note"_s), u"es"_s);
+            QTest::keyClick(find<QLineEdit>(dialog, u"cash.note"_s), Qt::Key_Return);
+        });
+        counter.click("shift.addCash");
+        QCOMPARE(QApplication::focusWidget(), counted);
+        QTest::keyClicks(counted, u"180000"_s);
+        QTest::keyClick(counted, Qt::Key_Return);
+        counter.get<Button>("shift.close")->setFocus();
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QVERIFY(!counter.shifts().current());
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QTest::qWait(50);
+        QCOMPARE(counter.shop.slips.size(), 1);
+    }
+
     void hitungUlang()
     {
         Counter c;

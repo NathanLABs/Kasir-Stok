@@ -80,16 +80,23 @@ QString columnTitle(Column column)
     return {};
 }
 
-const QHash<QString, QString> kWeights{{u"kg"_s, u"kg"_s}, {u"kilo"_s, u"kg"_s}, {u"kilogram"_s, u"kg"_s}, {u"ons"_s, u"ons"_s},
-                                        {u"gram"_s, u"gram"_s}, {u"gr"_s, u"gram"_s}, {u"g"_s, u"gram"_s}};
-const QHash<QString, QString> kVolumes{{u"liter"_s, u"liter"_s}, {u"litre"_s, u"liter"_s}, {u"ltr"_s, u"liter"_s}, {u"l"_s, u"liter"_s},
+const QHash<QString, QString> kWeights{{u"kg"_s, u"kg"_s}, {u"kgs"_s, u"kg"_s}, {u"kilo"_s, u"kg"_s}, {u"kilogram"_s, u"kg"_s}, {u"ons"_s, u"ons"_s},
+                                        {u"gram"_s, u"gram"_s}, {u"gr"_s, u"gram"_s}, {u"grm"_s, u"gram"_s}, {u"g"_s, u"gram"_s}};
+const QHash<QString, QString> kVolumes{{u"liter"_s, u"liter"_s}, {u"litre"_s, u"liter"_s}, {u"ltr"_s, u"liter"_s}, {u"lt"_s, u"liter"_s}, {u"l"_s, u"liter"_s},
                                         {u"ml"_s, u"ml"_s}, {u"mililiter"_s, u"ml"_s}};
+
+// "Kg.", "/kg", dan "per kg" sama saja
+QString plainUnit(const QString &written)
+{
+    static const QRegularExpression extra(u"^(/|per )\\s*|\\.+$"_s, QRegularExpression::CaseInsensitiveOption);
+    return written.simplified().remove(extra).trimmed();
+}
 
 QString unitFor(SellKind kind, const QString &written)
 {
-    const auto key = nameKey(written);
+    const auto key = nameKey(plainUnit(written));
     if (kind == SellKind::Count)
-        return key.isEmpty() ? u"pcs"_s : written.simplified();
+        return key.isEmpty() ? u"pcs"_s : plainUnit(written);
     if (key.isEmpty())
         return kind == SellKind::Weight ? u"kg"_s : u"liter"_s;
     return (kind == SellKind::Weight ? kWeights : kVolumes).value(key);
@@ -97,7 +104,7 @@ QString unitFor(SellKind kind, const QString &written)
 
 SellKind kindOf(const QString &unit)
 {
-    const auto key = nameKey(unit);
+    const auto key = nameKey(plainUnit(unit));
     return kWeights.contains(key) ? SellKind::Weight : kVolumes.contains(key) ? SellKind::Volume : SellKind::Count;
 }
 
@@ -111,6 +118,12 @@ bool lostThousands(const SheetText &cell)
     }
     const auto amount = parseRupiah(cell.text);
     return amount ? *amount > 0 && *amount < 100 : short_.match(cell.text.trimmed()).hasMatch();
+}
+
+// jauh di bawah pasangannya, misalnya modal 13 buat harga 15.000
+bool tooFar(Rupiah small, Rupiah big)
+{
+    return small > 0 && small <= big / 50;
 }
 
 bool checkDigitOk(const QString &code)
@@ -283,9 +296,9 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             sound += (cell.number ? wholeFromNumber(cell.text) : parseRupiah(cell.text)).value_or(0) >= 1000;
         }
     }
-    const bool shrunk = lost > sound;
+    plan.shrunk = lost > sound;
     QList<ImportRow> newOnly; // masalah yang cuma penting buat barang baru
-    QList<bool> unitWritten;
+    QStringList unitWritten;
     QHash<QString, qsizetype> seenNames;
     QHash<QString, int> seenBarcodes;
     for (qsizetype r = 1; r < rows.size(); ++r) {
@@ -321,8 +334,8 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             }
             if (*amount > kMaxPrice)
                 fail(target, RowProblem::PriceTooHigh, {columnTitle(column)});
-            if (*amount > 0 && !tiny && *amount < (shrunk ? 1000 : column == Cost ? 1 : 100))
-                fail(target, RowProblem::PriceTooLow, {columnTitle(column), formatRupiah(*amount)});
+            if (*amount > 0 && !tiny && *amount < (plan.shrunk ? 1000 : column == Cost ? 1 : 100))
+                fail(stockPart, RowProblem::PriceTooLow, {columnTitle(column), formatRupiah(*amount)});
             return *amount;
         };
         const auto quantity = [&](Column column) -> Milli {
@@ -383,6 +396,15 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             row.draft.lowQty = quantity(Low);
         base.barcode = barcode(Barcode);
         row.draft.units << base;
+        const auto price = again ? plan.rows[*earlier].draft.units.first().price : base.price;
+        // harga yang kehilangan ribuan ketahuan dari pasangannya
+        const auto compare = [&](Rupiah perUnit, Column column, Rupiah written) {
+            if (tooFar(perUnit, price))
+                fail(stockPart, RowProblem::PriceTooLow, {columnTitle(column), formatRupiah(written)});
+            else if (tooFar(price, perUnit))
+                fail(stockPart, RowProblem::PriceTooLow, {columnTitle(Price), formatRupiah(price)});
+        };
+        compare(row.unitCost, Cost, row.unitCost);
 
         std::optional<ItemUnit> more;
         if (pack) {
@@ -393,6 +415,8 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
                 fail(row, RowProblem::PackIncomplete);
             else if (more->factor <= 0 || more->factor == 1000 || more->factor > kMaxQty || (row.draft.kind == SellKind::Count && more->factor % 1000 != 0))
                 fail(row, RowProblem::PackSizeWrong, {size.text.trimmed()});
+            else
+                compare(mulDivRound(more->price, 1000, more->factor), PackPrice, more->price);
         }
 
         // nama yang sama di baris berikutnya = kemasan lain dari barang itu
@@ -405,7 +429,7 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
                 fail(row, RowProblem::NameTwice, {QString::number(target.line)});
                 plan.rows << row;
                 newOnly << ImportRow();
-                unitWritten << false;
+                unitWritten << QString();
                 continue;
             }
             if (row.problem)
@@ -442,7 +466,7 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             seenNames.insert(key, plan.rows.size());
         plan.rows << row;
         newOnly << stockPart;
-        unitWritten << filled(Unit);
+        unitWritten << nameKey(cell(Unit).text);
     }
 
     QHash<qint64, int> claimed;
@@ -488,7 +512,8 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             refuse(RowProblem::ItemTwice, {known->name, QString::number(at)});
             continue;
         }
-        if (unitWritten[r] && nameKey(known->base().name) != nameKey(row.draft.units.first().name)) {
+        const auto unitNow = nameKey(known->base().name);
+        if (!unitWritten[r].isEmpty() && unitNow != unitWritten[r] && unitNow != nameKey(row.draft.units.first().name)) {
             refuse(RowProblem::UnitDiffers, {known->base().name});
             continue;
         }

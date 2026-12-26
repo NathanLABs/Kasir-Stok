@@ -273,6 +273,61 @@ private slots:
         QCOMPARE(shop.one(kPrice, {{u"Beras ramos"_s}, {u"1500"_s}}).status, Status::Existing);
     }
 
+    // modal 13 dan dus Rp125 ketahuan dari harga jualnya sendiri
+    void modalDanKemasan_ribuanHilang()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Harga modal"_s, u"Kemasan"_s, u"Isi kemasan"_s, u"Harga kemasan"_s};
+        const auto low = [&](const QList<SheetText> &cells, const QString &column) {
+            const auto row = shop.one(headers, cells);
+            return row.problem == RowProblem::PriceTooLow && row.args.value(0) == column;
+        };
+        QVERIFY(low({{u"Beras 1 kg"_s}, {u"15000"_s}, {u"13"_s}}, u"Harga modal"_s));
+        QVERIFY(low({{u"Kecap"_s}, {u"11000"_s}, {u"9000"_s}, {u"dus"_s}, {u"12"_s}, {u"125"_s}}, u"Harga kemasan"_s));
+        QVERIFY(low({{u"Teh celup"_s}, {u"6500"_s}, {u"5200"_s}, {u"dus"_s}, {u"48"_s}, {u"295"_s}}, u"Harga kemasan"_s));
+        QVERIFY(low({{u"Beras 25 kg"_s}, {u"340"_s}, {u"290000"_s}}, u"Harga jual"_s));
+        const auto second = shop.plan(headers, {{{u"Kecap"_s}, {u"11000"_s}, {u"9000"_s}}, {{u"Kecap"_s}, {}, {}, {u"dus"_s}, {u"12"_s}, {u"125"_s}}}).rows;
+        QCOMPARE(second.size(), 1);
+        QCOMPARE(second[0].problem, RowProblem::PriceTooLow);
+        QCOMPARE(second[0].line, 3);
+        QCOMPARE(shop.one(headers, {{u"Es kristal"_s}, {u"1000"_s}, {u"100"_s}, {u"termos"_s}, {u"20"_s}, {u"15000"_s}}).status, Status::New);
+        QCOMPARE(shop.one(headers, {{u"Galon isi ulang air"_s}, {u"6000"_s}, {u"500"_s}}).status, Status::New);
+        QCOMPARE(shop.one(headers, {{u"Mi goreng instan"_s}, {u"3600"_s}, {u"3"_s}}).status, Status::Existing);
+        QVERIFY(shop.plan(kPrice, {{{u"A"_s}, number(u"15"_s)}, {{u"B"_s}, number(u"3.5"_s)}}).shrunk);
+        QVERIFY(!shop.plan(kPrice, {{{u"A"_s}, number(u"15"_s)}, {{u"B"_s}, number(u"3500"_s)}}).shrunk);
+    }
+
+    // plastik Rp50 yang sudah ada jangan ditolak dari ekspornya sendiri
+    void hargaKecil_barangLama()
+    {
+        Importer shop;
+        const auto id = shop.catalog->saveItem({{}, u"Plastik kecil"_s, shop.category(u"Sembako"_s), SellKind::Count, 0, {{0, u"pcs"_s, 1000, true, 50, {}}}}, shop.owner());
+        QVERIFY(id.ok());
+        QCOMPARE(shop.one(kPrice, {{u"Plastik kecil"_s}, {u"50"_s}}).status, Status::Existing);
+        QCOMPARE(shop.one(kPrice, {{u"Plastik kecil"_s}, {u"75"_s}}).status, Status::Existing);
+        QCOMPARE(shop.one(kPrice, {{u"Plastik besar"_s}, {u"50"_s}}).problem, RowProblem::PriceTooLow);
+    }
+
+    void tulisanSatuan()
+    {
+        Importer shop;
+        const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Satuan"_s, u"Cara jual"_s};
+        const auto read = [&](const QString &unit) { return shop.one(headers, {{u"X"_s}, {u"15000"_s}, {unit}, {}}).draft; };
+        for (const auto &unit : {u"Kg."_s, u"kgs"_s, u"/kg"_s, u"per kg"_s, u"KG"_s}) {
+            QCOMPARE(read(unit).kind, SellKind::Weight);
+            QCOMPARE(read(unit).units.first().name, u"kg"_s);
+        }
+        for (const auto &unit : {u"lt"_s, u"Lt."_s, u"per liter"_s}) {
+            QCOMPARE(read(unit).kind, SellKind::Volume);
+            QCOMPARE(read(unit).units.first().name, u"liter"_s);
+        }
+        QCOMPARE(read(u"Pcs."_s).units.first().name, u"Pcs"_s);
+        QVERIFY(shop.service.save(shop.plan(headers, {{{u"Minyak"_s}, {u"15000"_s}, {u"ltr"_s}, {u"Hitungan"_s}}}), ExistingItems::Skip, shop.owner()).ok());
+        QCOMPARE(shop.one(headers, {{u"Minyak"_s}, {u"16000"_s}, {u"ltr"_s}, {}}).status, Status::Existing);
+        QCOMPARE(shop.one(headers, {{u"Minyak"_s}, {u"16000"_s}, {u"botol"_s}, {}}).problem, RowProblem::UnitDiffers);
+    }
+
     void satuanMenentukanCaraJual()
     {
         Importer shop;

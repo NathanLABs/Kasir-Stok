@@ -55,6 +55,7 @@ struct ImportPlan
 {
     QList<ImportRow> rows;
     QStringList unused; // judul kolom yang tidak dikenal
+    bool shrunk = false; // kebanyakan harganya kehilangan ribuan
     int count(ImportRow::Status status) const;
 };
 

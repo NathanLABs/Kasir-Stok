@@ -51,7 +51,10 @@ DebtsScreen::DebtsScreen(AppContext &context, QWidget *parent)
 
     connect(m_new, &QPushButton::clicked, this, &DebtsScreen::addCustomer);
     connect(m_search->edit(), &QLineEdit::textChanged, this, &DebtsScreen::fill);
-    connect(m_list->table(), &DataTable::picked, this, [this](qint64 id) { show(id); });
+    connect(m_list->table(), &DataTable::picked, this, [this](qint64 id) {
+        m_choice.remember(m_search->edit()->text().simplified(), id);
+        show(id);
+    });
     connect(m_list->empty(), &EmptyState::actionClicked, this, &DebtsScreen::addCustomer);
     DebtsScreen::retranslate();
 }
@@ -131,6 +134,7 @@ void DebtsScreen::refresh()
         m_search->edit()->clear();
     }
     m_list->table()->select({});
+    m_choice = {};
     m_correct->setLocked(!m_context.isOwner());
     fill();
     m_search->edit()->setFocus();
@@ -180,9 +184,20 @@ void DebtsScreen::fill()
                                  : tr("Tidak ada kasbon yang belum dibayar."));
 
     auto *table = m_list->table();
-    if (!table->selected() && !rows.isEmpty())
+    if (!m_choice.restore(table, text) && !table->selected() && !rows.isEmpty())
         table->select(rows.first().id);
     show(table->selected());
+}
+
+void DebtsScreen::open(qint64 id)
+{
+    const auto found = m_context.customers().list(m_search->edit()->text());
+    if (std::none_of(found.begin(), found.end(), [id](const Customer &c) { return c.id == id; })) {
+        const QSignalBlocker quiet(m_search->edit());
+        m_search->edit()->clear();
+    }
+    m_choice.remember(m_search->edit()->text().simplified(), id);
+    fill();
 }
 
 void DebtsScreen::show(std::optional<qint64> id)
@@ -249,21 +264,14 @@ void DebtsScreen::addCustomer()
     const auto text = m_search->edit()->text().simplified();
     const auto similar = m_context.customers().list(text);
     const auto added = editCustomer(this, m_context, {0, similar.isEmpty() || !isCloseMatch(similar.first(), text) ? text : QString()});
-    if (!added)
-        return;
-    {
-        const QSignalBlocker quiet(m_search->edit());
-        m_search->edit()->clear();
-    }
-    fill();
-    m_list->table()->select(added->id);
-    show(added->id);
+    if (added)
+        open(added->id);
 }
 
 void DebtsScreen::editChosen()
 {
     if (m_customer && editCustomer(this, m_context, *m_customer))
-        fill();
+        open(m_customer->id);
 }
 
 void DebtsScreen::receive()

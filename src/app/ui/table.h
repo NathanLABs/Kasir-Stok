@@ -54,6 +54,9 @@ public:
     QString textAt(int row, int column) const;
     int hoveredRow() const { return m_hover; }
 
+    // angka pertama dari scanner jangan melompat ke baris lain
+    void keyboardSearch(const QString &) override {}
+
 signals:
     void picked(qint64 id);
 
@@ -79,6 +82,18 @@ private:
 };
 
 void steerWithArrows(QLineEdit *edit, DataTable *table);
+
+// kolom cari bisa kemasukan angka pertama dari scanner sebentar. begitu tulisannya kembali, pilihannya juga
+class Choice
+{
+public:
+    void remember(const QString &text, std::optional<qint64> id);
+    bool restore(DataTable *table, const QString &text);
+
+private:
+    QString m_text;
+    std::optional<qint64> m_id;
+};
 
 class TablePanel : public QFrame
 {

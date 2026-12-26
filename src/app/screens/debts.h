@@ -2,6 +2,7 @@
 
 #include "app/appcontext.h"
 #include "app/ui/screen.h"
+#include "app/ui/table.h"
 
 class QLabel;
 class QScrollArea;
@@ -12,7 +13,6 @@ namespace ks {
 class Button;
 class EmptyState;
 class SearchField;
-class TablePanel;
 
 class DebtsScreen : public Screen
 {
@@ -26,6 +26,7 @@ public:
 private:
     QWidget *buildSheet();
     void fill();
+    void open(qint64 id);
     void show(std::optional<qint64> id);
     void showEntries();
     void addCustomer();
@@ -35,6 +36,7 @@ private:
 
     AppContext &m_context;
     std::optional<Customer> m_customer;
+    Choice m_choice;
 
     QLabel *m_title;
     Button *m_new;

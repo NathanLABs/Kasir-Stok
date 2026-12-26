@@ -356,6 +356,22 @@ void steerWithArrows(QLineEdit *edit, DataTable *table)
     new Steering(edit, table);
 }
 
+void Choice::remember(const QString &text, std::optional<qint64> id)
+{
+    m_text = text;
+    m_id = id;
+}
+
+bool Choice::restore(DataTable *table, const QString &text)
+{
+    if (!text.startsWith(m_text)) // diketik ulang, bukan kemasukan angka
+        m_id.reset();
+    if (!m_id || m_text != text)
+        return false;
+    table->select(m_id);
+    return table->selected() == m_id;
+}
+
 TablePanel::TablePanel(QWidget *parent)
     : QFrame(parent), m_stack(new QStackedWidget(this)), m_table(new DataTable), m_empty(new EmptyState)
 {

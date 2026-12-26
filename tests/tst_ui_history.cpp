@@ -84,6 +84,29 @@ private slots:
         QVERIFY(!desk.get<Button>("history.reprint")->isVisible());
     }
 
+    void scan_tidakMenggantiPilihannya()
+    {
+        Desk desk;
+        for (const int hour : {8, 10, 11, 12, 13}) {
+            desk.shop.clock->t = QDateTime({2026, 12, 23}, {hour, 5});
+            desk.sell("mi", 1000);
+        }
+        desk.open();
+        auto *search = desk.get<QLineEdit>("history.search");
+        for (const bool searching : {false, true}) {
+            for (int row = 0; row < 5; ++row) {
+                QTest::mouseClick(desk.table->viewport(), Qt::LeftButton, {}, desk.table->visualRect(desk.table->model()->index(row, 1)).center());
+                if (searching)
+                    search->setFocus();
+                const auto before = desk.table->selected();
+                for (const int unit : {0, 1})
+                    desk.scan(desk.barcode("mi", unit));
+                QCOMPARE(desk.table->selected(), before);
+                QVERIFY(search->text().isEmpty());
+            }
+        }
+    }
+
     void kemarin_danPilihTanggal()
     {
         Desk desk;

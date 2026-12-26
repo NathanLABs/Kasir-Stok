@@ -528,6 +528,53 @@ private slots:
         QCOMPARE(table->rowCount(), 3);
     }
 
+    void scan_tidakMenggantiOrangnya()
+    {
+        DebtTill till;
+        const auto joko = till.add(u"Pak Joko"_s);
+        till.window.go(Page::Debts);
+        auto *search = till.get<QLineEdit>("debts.search");
+        auto *table = till.get<DataTable>("debts.table");
+        for (int i = 0; i < 3; ++i)
+            QTest::keyClick(search, Qt::Key_Down);
+        QCOMPARE(table->selected(), std::optional(joko));
+        till.scan(till.barcode("mi"));
+        QCOMPARE(search->text(), QString());
+        QCOMPARE(table->selected(), std::optional(joko));
+        QVERIFY(says(&till.window, u"Pak Joko"_s));
+
+        till.window.go(Page::Cashier);
+        till.fillCart();
+        till.shortcut(Qt::Key_F12);
+        whenDialog([&](Dialog *dialog) {
+            auto *box = find<QLineEdit>(dialog, u"customer.search"_s);
+            for (int i = 0; i < 4; ++i)
+                QTest::keyClick(box, Qt::Key_Down);
+            till.target = dialog->windowHandle();
+            till.scan(till.barcode("mi"));
+            till.target = nullptr;
+            QCOMPARE(find<DataTable>(dialog, u"customer.table"_s)->selected(), std::optional(joko));
+            QTest::keyClick(box, Qt::Key_Return);
+        });
+        till.shortcut(Qt::Key_4, Qt::ControlModifier);
+        QVERIFY(says(&till.window, u"Pak Joko"_s));
+    }
+
+    void ubahNama_selagiDisaring()
+    {
+        DebtTill till;
+        till.window.go(Page::Debts);
+        typeInto(till.get<QLineEdit>("debts.search"), u"budi"_s);
+        whenDialog([](Dialog *dialog) {
+            typeInto(find<QLineEdit>(dialog, u"customer.name"_s), u"Pak Haji Maman"_s);
+            QTest::keyClick(find<QLineEdit>(dialog, u"customer.name"_s), Qt::Key_Return);
+        });
+        clickOn(till.get<Button>("debts.edit"));
+        auto *table = till.get<DataTable>("debts.table");
+        QCOMPARE(table->rowCount(), 3);
+        QCOMPARE(table->textAt(table->currentIndex().row(), 0), u"Pak Haji Maman"_s);
+    }
+
     void belumAdaPelanggan()
     {
         Till till;

@@ -39,7 +39,11 @@ public:
 
         connect(edit, &QLineEdit::textChanged, this, [this] { fill(); });
         connect(table, &DataTable::picked, this, [this](qint64 id) { choose(id); });
-        connect(table->selectionModel(), &QItemSelectionModel::currentRowChanged, this, [this] { sync(); });
+        connect(table->selectionModel(), &QItemSelectionModel::currentRowChanged, this, [this] {
+            if (!m_filling)
+                m_choice.remember(m_search->edit()->text().simplified(), m_list->table()->selected());
+            sync();
+        });
         connect(m_new, &QPushButton::clicked, this, [this] { create(); });
         fill();
         edit->setFocus();
@@ -59,6 +63,7 @@ protected:
 private:
     void fill()
     {
+        m_filling = true;
         const auto text = m_search->edit()->text().simplified();
         const auto found = m_context.customers().list(text);
         QList<TableRow> rows;
@@ -70,7 +75,9 @@ private:
             m_list->setRows(rows, tr("Pelanggan tidak ditemukan"), tr("Tekan Enter untuk menambah %1.").arg(text));
         // Enter jangan sampai kena orang yang namanya cuma mirip
         const bool sure = !text.isEmpty() && !found.isEmpty() && isCloseMatch(found.first(), text);
-        m_list->table()->select(sure ? std::optional(found.first().id) : std::nullopt);
+        if (!m_choice.restore(m_list->table(), text))
+            m_list->table()->select(sure ? std::optional(found.first().id) : std::nullopt);
+        m_filling = false;
         sync();
     }
 
@@ -100,6 +107,8 @@ private:
     AppContext &m_context;
     SearchField *m_search;
     TablePanel *m_list;
+    Choice m_choice;
+    bool m_filling = false;
     Button *m_pick = nullptr;
     Button *m_new = nullptr;
 };

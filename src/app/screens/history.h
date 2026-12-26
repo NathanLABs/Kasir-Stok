@@ -2,6 +2,7 @@
 
 #include "app/appcontext.h"
 #include "app/ui/screen.h"
+#include "app/ui/table.h"
 
 class QFrame;
 class QLabel;
@@ -13,7 +14,6 @@ class Button;
 class ReceiptView;
 class SearchField;
 class Segmented;
-class TablePanel;
 
 class HistoryScreen : public Screen
 {
@@ -47,6 +47,7 @@ private:
     Day m_day = Day::Today;
     QDate m_other;
     std::optional<Receipt> m_receipt;
+    Choice m_choice;
     std::function<QString(const QString &)> m_choosePath;
 
     Button *m_today;

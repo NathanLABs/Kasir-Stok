@@ -68,7 +68,10 @@ HistoryScreen::HistoryScreen(AppContext &context, QWidget *parent)
     connect(m_yesterday, &QPushButton::clicked, this, [this] { setDay(Day::Yesterday); });
     connect(m_pick, &QPushButton::clicked, this, &HistoryScreen::pickDate);
     connect(m_search->edit(), &QLineEdit::textChanged, this, &HistoryScreen::fill);
-    connect(m_list->table(), &DataTable::picked, this, [this](qint64 id) { showSale(id); });
+    connect(m_list->table(), &DataTable::picked, this, [this](qint64 id) {
+        m_choice.remember(m_search->edit()->text().simplified(), id);
+        showSale(id);
+    });
     connect(m_paper, &Segmented::changed, this, [this] { showSale(m_list->table()->selected()); });
     connect(m_reprint, &QPushButton::clicked, this, &HistoryScreen::reprint);
     connect(m_pdf, &QPushButton::clicked, this, &HistoryScreen::savePdf);
@@ -156,6 +159,7 @@ void HistoryScreen::refresh()
     }
     m_paper->setCurrent(m_context.settings().receipt().paperMm >= 80 ? 1 : 0);
     m_list->table()->select({});
+    m_choice = {};
     fill();
     m_list->table()->setFocus();
 }
@@ -254,7 +258,7 @@ void HistoryScreen::fill()
     }
 
     auto *table = m_list->table();
-    if (!table->selected() && !rows.isEmpty())
+    if (!m_choice.restore(table, text) && !table->selected() && !rows.isEmpty())
         table->select(rows.first().id);
     showSale(table->selected());
 }

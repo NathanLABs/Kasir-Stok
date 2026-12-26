@@ -3,6 +3,8 @@
 #include "core/zipfile.h"
 
 #include <QHash>
+#include <QRegularExpression>
+#include <QSet>
 #include <QStringDecoder>
 #include <QXmlStreamReader>
 
@@ -88,7 +90,9 @@ Result<QList<SheetRow>> readCsv(const QByteArray &content)
     const auto endRow = [&] {
         endCell();
         const int line = row.line;
-        if (!isBlank(row.cells) && row.cells.size() <= kMostColumns)
+        if (row.cells.size() > kMostColumns)
+            row.cells.resize(kMostColumns);
+        if (!isBlank(row.cells))
             rows << row;
         row = {line + 1, {}};
     };
@@ -154,20 +158,34 @@ int columnOf(QStringView place)
     return column - 1;
 }
 
-QString firstSheetPath(const ZipReader &zip)
+// lembar yang terbuka waktu filenya disimpan
+QString sheetPath(const ZipReader &zip, SheetInfo &info)
 {
     const auto book = zip.read(u"xl/workbook.xml"_s), relations = zip.read(u"xl/_rels/workbook.xml.rels"_s);
     if (!book || !relations)
         return {};
     QString id;
-    for (QXmlStreamReader xml(*book); !xml.atEnd() && id.isEmpty();) {
-        if (xml.readNext() != QXmlStreamReader::StartElement || xml.name() != "sheet"_L1 || xml.attributes().value("state"_L1).contains("idden"_L1))
+    int open = 0, index = 0, visible = 0;
+    for (QXmlStreamReader xml(*book); !xml.atEnd();) {
+        if (xml.readNext() != QXmlStreamReader::StartElement)
             continue;
-        for (const auto &attribute : xml.attributes()) {
+        const auto attributes = xml.attributes();
+        if (xml.name() == "workbookView"_L1)
+            open = attributes.value("activeTab"_L1).toInt();
+        if (xml.name() != "sheet"_L1)
+            continue;
+        const bool wanted = index++ == open;
+        if (attributes.value("state"_L1).contains("idden"_L1))
+            continue;
+        if (++visible > 1 && !wanted)
+            continue;
+        info.name = attributes.value("name"_L1).toString();
+        for (const auto &attribute : attributes) {
             if (attribute.name() == "id"_L1)
                 id = attribute.value().toString();
         }
     }
+    info.others = qMax(0, visible - 1);
     for (QXmlStreamReader xml(*relations); !xml.atEnd();) {
         if (xml.readNext() == QXmlStreamReader::StartElement && xml.attributes().value("Id"_L1) == id && !id.isEmpty()) {
             const auto target = xml.attributes().value("Target"_L1).toString();
@@ -177,10 +195,41 @@ QString firstSheetPath(const ZipReader &zip)
     return {};
 }
 
-Result<QList<SheetRow>> readXlsx(const QByteArray &content)
+bool isDateFormat(int id, QString code)
+{
+    if (code.isEmpty())
+        return (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58);
+    static const QRegularExpression literal(u"\"[^\"]*\"|\\\\.|_.|\\*.|\\[[^\\]]*\\]"_s), parts(u"[ymdhs]"_s, QRegularExpression::CaseInsensitiveOption);
+    code = code.remove(literal).section(u';', 0, 0);
+    return code.compare("general"_L1, Qt::CaseInsensitive) != 0 && code.contains(parts);
+}
+
+QSet<int> dateStyles(const QByteArray &styles)
+{
+    QHash<int, QString> codes;
+    QSet<int> dates;
+    bool cells = false;
+    int index = 0;
+    for (QXmlStreamReader xml(styles); !xml.atEnd();) {
+        const auto token = xml.readNext();
+        if (xml.name() == "cellXfs"_L1 && (token == QXmlStreamReader::StartElement || token == QXmlStreamReader::EndElement))
+            cells = token == QXmlStreamReader::StartElement;
+        if (token != QXmlStreamReader::StartElement)
+            continue;
+        const int id = xml.attributes().value("numFmtId"_L1).toInt();
+        if (xml.name() == "numFmt"_L1)
+            codes.insert(id, xml.attributes().value("formatCode"_L1).toString());
+        else if (cells && xml.name() == "xf"_L1 && isDateFormat(id, codes.value(id)))
+            dates.insert(index);
+        index += cells && xml.name() == "xf"_L1;
+    }
+    return dates;
+}
+
+Result<QList<SheetRow>> readXlsx(const QByteArray &content, SheetInfo &info)
 {
     const ZipReader zip(content);
-    const auto path = zip.ok() ? firstSheetPath(zip) : QString();
+    const auto path = zip.ok() ? sheetPath(zip, info) : QString();
     const auto sheet = path.isEmpty() ? std::nullopt : zip.read(path);
     if (!sheet)
         return ErrorCode::ImportUnreadable;
@@ -193,10 +242,13 @@ Result<QList<SheetRow>> readXlsx(const QByteArray &content)
         }
     }
 
+    const auto dates = dateStyles(zip.read(u"xl/styles.xml"_s).value_or(QByteArray()));
+
     QList<SheetRow> rows;
     SheetRow row;
     int column = -1;
     QString type;
+    bool date = false;
     QXmlStreamReader xml(*sheet);
     while (!xml.atEnd()) {
         const auto token = xml.readNext();
@@ -217,6 +269,7 @@ Result<QList<SheetRow>> readXlsx(const QByteArray &content)
             const auto place = xml.attributes().value("r"_L1);
             column = place.isEmpty() ? column + 1 : columnOf(place);
             type = xml.attributes().value("t"_L1).toString();
+            date = type == "d"_L1 || (type.isEmpty() || type == "n"_L1 ? dates.contains(xml.attributes().value("s"_L1).toInt()) : false);
         } else if ((name == "v"_L1 || name == "is"_L1) && column >= 0 && column < kMostColumns) {
             const bool inlined = name == "is"_L1;
             auto text = inlined ? richText(xml) : xml.readElementText();
@@ -225,7 +278,7 @@ Result<QList<SheetRow>> readXlsx(const QByteArray &content)
                 text = shared.value(text.toInt());
             while (row.cells.size() <= column)
                 row.cells << SheetText();
-            row.cells[column] = {text, number};
+            row.cells[column] = {text, number, date};
         }
     }
     if (xml.hasError())
@@ -235,11 +288,14 @@ Result<QList<SheetRow>> readXlsx(const QByteArray &content)
 
 } // namespace
 
-Result<QList<SheetRow>> readSheet(const QByteArray &content, const QString &)
+Result<QList<SheetRow>> readSheet(const QByteArray &content, const QString &, SheetInfo *info)
 {
     if (content.startsWith("\xD0\xCF\x11\xE0"))
         return ErrorCode::ImportOldExcel;
-    auto rows = content.startsWith("PK") ? readXlsx(content) : readCsv(content);
+    SheetInfo found;
+    auto rows = content.startsWith("PK") ? readXlsx(content, found) : readCsv(content);
+    if (info)
+        *info = found;
     if (rows.ok() && rows.value().isEmpty())
         return ErrorCode::ImportEmpty;
     return rows;

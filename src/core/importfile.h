@@ -11,6 +11,7 @@ struct SheetText
 {
     QString text;
     bool number = false;
+    bool date = false;
 };
 
 struct SheetRow
@@ -19,7 +20,13 @@ struct SheetRow
     QList<SheetText> cells;
 };
 
+struct SheetInfo
+{
+    QString name;
+    int others = 0; // lembar lain yang tidak dibaca
+};
+
 // .xlsx atau .csv, baris kosong dilewati
-Result<QList<SheetRow>> readSheet(const QByteArray &content, const QString &fileName);
+Result<QList<SheetRow>> readSheet(const QByteArray &content, const QString &fileName, SheetInfo *info = nullptr);
 
 } // namespace ks

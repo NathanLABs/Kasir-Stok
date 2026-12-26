@@ -983,6 +983,18 @@
             <translation>This is %1, which is already on row %2.</translation>
         </message>
         <message>
+            <source>Ada dua barcode di satu sel. Sisakan satu.</source>
+            <translation>This cell holds two barcodes. Keep one.</translation>
+        </message>
+        <message>
+            <source>Harga jualnya beda dengan baris %1. Samakan dulu.</source>
+            <translation>Its price differs from row %1. Make them the same.</translation>
+        </message>
+        <message>
+            <source>Barcodenya beda dengan baris %1. Samakan dulu.</source>
+            <translation>Its barcode differs from row %1. Make them the same.</translation>
+        </message>
+        <message>
             <source>%1 berisi %2. Betulkan rumusnya di Excel.</source>
             <translation>%1 contains %2. Fix the formula in Excel.</translation>
         </message>

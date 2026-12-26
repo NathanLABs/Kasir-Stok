@@ -136,6 +136,8 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "Tidak ada barang di file ini."));
     case ErrorCode::ImportTooLarge:
         return translated(QT_TRANSLATE_NOOP("Errors", "File ini terlalu besar. Paling banyak 10.000 baris."));
+    case ErrorCode::ImportRowFailed:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Baris %1, %2: %3 Belum ada yang disimpan."));
     case ErrorCode::Count:
         break;
     }

@@ -141,6 +141,12 @@ bool isFormulaError(const QString &text)
     return rx.match(text.trimmed()).hasMatch();
 }
 
+bool hasTwoBarcodes(const QString &text)
+{
+    static const QRegularExpression two(u"\\d{8,}\\D+\\d{8,}"_s);
+    return two.match(text).hasMatch();
+}
+
 // kosong = rusak
 std::optional<QString> barcodeOf(const SheetText &cell)
 {
@@ -205,9 +211,24 @@ QString rowProblemText(RowProblem problem, const QStringList &args)
     case RowProblem::PriceTooLow: return ImportText::tr("%1 cuma %2. Ketik tanpa titik, misalnya 15000.").arg(first, second);
     case RowProblem::BarcodeOfPack: return ImportText::tr("Ini barcode %1 dari %2. Pakai kolom Harga kemasan.").arg(first, second);
     case RowProblem::ItemTwice: return ImportText::tr("Barangnya %1, sudah ada di baris %2.").arg(first, second);
+    case RowProblem::TwoBarcodes: return ImportText::tr("Ada dua barcode di satu sel. Sisakan satu.");
+    case RowProblem::PriceDiffers: return ImportText::tr("Harga jualnya beda dengan baris %1. Samakan dulu.").arg(first);
+    case RowProblem::BarcodeDiffers: return ImportText::tr("Barcodenya beda dengan baris %1. Samakan dulu.").arg(first);
     case RowProblem::FormulaFailed: return ImportText::tr("%1 berisi %2. Betulkan rumusnya di Excel.").arg(first, second);
     }
     return {};
+}
+
+QList<PriceChange> ImportRow::changes() const
+{
+    QList<PriceChange> list;
+    for (const auto &unit : current) {
+        for (const auto &wanted : draft.units) {
+            if (unit.isBase == wanted.isBase && unit.price != wanted.price && (unit.isBase || nameKey(unit.name) == nameKey(wanted.name)))
+                list << PriceChange{unit, wanted.price};
+        }
+    }
+    return list;
 }
 
 int ImportPlan::count(ImportRow::Status status) const
@@ -318,7 +339,7 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         ImportRow stockPart;
         for (int i = 0; i < ColumnCount; ++i) {
             const auto column = Column(i);
-            auto &target = column == Stock || column == Cost || column == Low ? stockPart : row;
+            auto &target = column == Stock || column == Cost || column == Low || column == Barcode || column == PackBarcode ? stockPart : row;
             if (isFormulaError(cell(column).text))
                 fail(target, RowProblem::FormulaFailed, {columnTitle(column), cell(column).text.trimmed()});
             else if (cell(column).date && column != Name && column != CategoryName && column != Kind && column != Unit && column != Pack)
@@ -348,9 +369,13 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             return *qty;
         };
         const auto barcode = [&](Column column) -> QString {
+            if (hasTwoBarcodes(cell(column).text)) {
+                fail(stockPart, RowProblem::TwoBarcodes);
+                return {};
+            }
             const auto code = barcodeOf(cell(column));
             if (!code)
-                fail(row, RowProblem::BarcodeDamaged, {cell(column).text.trimmed()});
+                fail(stockPart, RowProblem::BarcodeDamaged, {cell(column).text.trimmed()});
             return code.value_or(QString());
         };
 
@@ -369,7 +394,7 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         row.category = cell(CategoryName).text.simplified().left(longest::kCategory);
         if (row.category.isEmpty())
             row.category = ImportText::tr("Lainnya", "kategori");
-        if (filled(Kind)) {
+        if (filled(Kind) && !again) {
             const auto written = nameKey(cell(Kind).text);
             const auto known = std::find_if(std::begin(kKinds), std::end(kKinds), [&](const QStringList &words) { return words.contains(written); });
             if (known == std::end(kKinds))
@@ -422,16 +447,20 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         // nama yang sama di baris berikutnya = kemasan lain dari barang itu
         if (again) {
             auto &target = plan.rows[*earlier];
-            const auto &first = target.draft.units.first();
-            const bool sameItem = pack && (base.price == 0 || base.price == first.price) && (base.barcode.isEmpty() || base.barcode == first.barcode);
-            if (!sameItem) {
+            const auto first = target.draft.units.first();
+            const auto earlierLine = QString::number(target.line);
+            if (!pack) {
                 row.problem.reset();
-                fail(row, RowProblem::NameTwice, {QString::number(target.line)});
+                fail(row, RowProblem::NameTwice, {earlierLine});
                 plan.rows << row;
                 newOnly << ImportRow();
                 unitWritten << QString();
                 continue;
             }
+            if (base.price != 0 && base.price != first.price)
+                fail(target, RowProblem::PriceDiffers, {earlierLine});
+            if (!base.barcode.isEmpty() && base.barcode != first.barcode)
+                fail(target, RowProblem::BarcodeDiffers, {earlierLine});
             if (row.problem)
                 fail(target, *row.problem, row.args);
             if (stockPart.problem)
@@ -550,8 +579,9 @@ Result<ImportResult> ImportService::save(const ImportPlan &plan, ExistingItems e
         sort = qMax(sort, category.sort + 1);
     }
     for (const auto &row : plan.rows) {
-        if (row.status == ImportRow::Status::Problem || (row.status == ImportRow::Status::Existing && existing == ExistingItems::Skip))
+        if (row.status == ImportRow::Status::Problem || (row.status == ImportRow::Status::Existing && (existing == ExistingItems::Skip || row.changes().isEmpty())))
             continue;
+        const auto failed = [&row](const Error &error) -> Error { return {ErrorCode::ImportRowFailed, {QString::number(row.line), row.draft.name, errorText(error)}, error.detail}; };
         if (row.status == ImportRow::Status::Existing) {
             const auto item = m_catalog.item(*row.existingId);
             if (!item)
@@ -565,7 +595,7 @@ Result<ImportResult> ImportService::save(const ImportPlan &plan, ExistingItems e
                 }
             }
             if (const auto saved = m_catalog.saveItem(draft, actor); !saved.ok())
-                return saved.error();
+                return failed(saved.error());
             ++result.updated;
             continue;
         }
@@ -574,18 +604,18 @@ Result<ImportResult> ImportService::save(const ImportPlan &plan, ExistingItems e
         if (category == 0) {
             const auto made = m_catalog.saveCategory({0, row.category, sort % 8, sort}, actor);
             if (!made.ok())
-                return made.error();
+                return failed(made.error());
             category = made.value();
             ++sort;
         }
         draft.categoryId = category;
         const auto id = m_catalog.saveItem(draft, actor);
         if (!id.ok())
-            return id.error();
+            return failed(id.error());
         if (row.stock > 0) {
             const auto moved = applyMove(m_db, m_clock, {id.value(), MoveKind::In, row.stock, mulDivRound(row.unitCost, row.stock, 1000), {}, {}, ImportText::tr("Impor")}, actor);
             if (!moved.ok())
-                return moved.error();
+                return failed(moved.error());
         } else if (row.unitCost > 0) {
             if (const auto kept = rememberCost(m_db, id.value(), row.unitCost); !kept.ok())
                 return kept.error();

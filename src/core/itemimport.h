@@ -29,10 +29,19 @@ enum class RowProblem {
     DateInstead,
     PriceTooLow,
     BarcodeOfPack,
-    ItemTwice
+    ItemTwice,
+    TwoBarcodes,
+    PriceDiffers,
+    BarcodeDiffers
 };
 
 QString rowProblemText(RowProblem problem, const QStringList &args);
+
+struct PriceChange
+{
+    ItemUnit unit; // dengan harganya sekarang
+    Rupiah price = 0;
+};
 
 struct ImportRow
 {
@@ -49,6 +58,8 @@ struct ImportRow
     Rupiah currentCost = 0;
     std::optional<RowProblem> problem;
     QStringList args;
+
+    QList<PriceChange> changes() const;
 };
 
 struct ImportPlan

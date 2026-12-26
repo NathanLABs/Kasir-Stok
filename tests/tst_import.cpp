@@ -150,7 +150,6 @@ private slots:
         QTest::newRow("rumus teks") << u"=\"8990000001280\""_s << false << u"8990000001280"_s;
         QTest::newRow("huruf tak kelihatan") << u"8990000001280\u200B"_s << false << u"8990000001280"_s;
         QTest::newRow("ilmiah tanpa koma") << u"9E+12"_s << false << QString();
-        QTest::newRow("dua barcode") << u"8990000001297,8990000001303"_s << false << QString();
         QTest::newRow("kode bertitik") << u"12.5"_s << false << u"12.5"_s;
         QTest::newRow("huruf") << u"ABC-123"_s << false << u"ABC-123"_s;
         QTest::newRow("excel indonesia") << u"8,99E+12"_s << false << QString();
@@ -173,6 +172,16 @@ private slots:
             QCOMPARE(row.problem, RowProblem::BarcodeDamaged);
         else
             QCOMPARE(row.draft.units.first().barcode, code);
+    }
+
+    void duaBarcodeSatuSel()
+    {
+        Importer shop;
+        for (const auto &between : {u","_s, u" "_s, u"\n"_s, u" / "_s, u"/"_s, u"; "_s}) {
+            const auto row = shop.one(kCode, {{u"Sabun"_s}, {u"12000"_s}, {u"8990000001297"_s + between + u"8990000001303"_s}});
+            QCOMPARE(row.problem, RowProblem::TwoBarcodes);
+        }
+        QCOMPARE(shop.one(kCode, {{u"Sabun"_s}, {u"12000"_s}, {u"8990000001297 (baru)"_s}}).status, Status::New);
     }
 
     void barcodeKosong()
@@ -453,6 +462,76 @@ private slots:
         QCOMPARE(plan.rows[3].problem, RowProblem::PackIncomplete);
         QCOMPARE(shop.plan(kPack, {{{u"Mi"_s}, {u"3500"_s}, {u"dus"_s}, {u"40"_s}, {u"128000"_s}, {}}, {{u"Mi"_s}, {}, {u"Dus"_s}, {u"20"_s}, {u"65000"_s}, {}}}).rows[0].problem,
                  RowProblem::PackTwice);
+    }
+
+    void kemasanKedua_hargaPcsBeda()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const auto plan = shop.plan(kPack, {{{u"Mi goreng instan"_s}, {u"3700"_s}, {u"dus"_s}, {u"40"_s}, {u"135000"_s}, {}}, {{u"Mi goreng instan"_s}, {u"3500"_s}, {u"renteng"_s}, {u"5"_s}, {u"18000"_s}, {}}});
+        QCOMPARE(plan.rows.size(), 1);
+        QCOMPARE(plan.rows[0].problem, RowProblem::PriceDiffers);
+        QCOMPARE(plan.rows[0].args, QStringList{u"2"_s});
+        QCOMPARE(plan.rows[0].line, 3);
+        const QStringList headers = kPack + QStringList{u"Barcode"_s};
+        const auto code = shop.plan(headers, {{{u"Kecap"_s}, {u"9000"_s}, {}, {}, {}, {}, {u"111"_s}}, {{u"Kecap"_s}, {u"9000"_s}, {u"dus"_s}, {u"12"_s}, {u"100000"_s}, {}, {u"222"_s}}});
+        QCOMPARE(code.rows.size(), 1);
+        QCOMPARE(code.rows[0].problem, RowProblem::BarcodeDiffers);
+    }
+
+    // baris lanjutan ikut cara jual barangnya, jadi yang salah cuma barang itu
+    void caraJualBeda_barangLainTetapTersimpan()
+    {
+        Importer shop;
+        const QStringList headers{u"Nama"_s, u"Cara jual"_s, u"Satuan"_s, u"Harga jual"_s, u"Kemasan"_s, u"Isi kemasan"_s, u"Harga kemasan"_s};
+        const auto plan = shop.plan(headers, {{{u"Telur bebek"_s}, {u"Hitungan"_s}, {u"butir"_s}, {u"2500"_s}, {u"tray"_s}, {u"30"_s}, {u"70000"_s}},
+                                              {{u"Telur bebek"_s}, {u"Timbangan"_s}, {}, {}, {u"setengah kilo"_s}, {u"0,5"_s}, {u"15000"_s}},
+                                              {{u"Gula"_s}, {}, {u"kg"_s}, {u"18000"_s}, {}, {}, {}}});
+        QCOMPARE(plan.rows.size(), 2);
+        QCOMPARE(plan.rows[0].problem, RowProblem::PackSizeWrong);
+        QCOMPARE(plan.rows[0].line, 3);
+        QCOMPARE(shop.service.save(plan, ExistingItems::Skip, shop.owner()).value().added, 1);
+    }
+
+    void gagalDisimpan_barisnyaDisebut()
+    {
+        Importer shop;
+        const auto plan = shop.plan(kPrice, {{{u"Gula"_s}, {u"18000"_s}}, {{u"Kecap"_s}, {u"9000"_s}}});
+        QVERIFY(shop.catalog->saveItem({{}, u"Kecap"_s, shop.category(u"Sembako"_s), SellKind::Count, 0, {{0, u"pcs"_s, 1000, true, 9000, {}}}}, shop.owner()).ok());
+        const auto failed = shop.service.save(plan, ExistingItems::Skip, shop.owner());
+        QCOMPARE(codeOf(failed), ErrorCode::ImportRowFailed);
+        QCOMPARE(failed.error().args.value(0), u"3"_s);
+        QVERIFY(errorText(failed.error()).contains(u"Kecap"_s));
+        QVERIFY(shop.catalog->search(u"Gula"_s, {}).isEmpty());
+    }
+
+    void hargaTetap_tidakDihitung()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Kemasan"_s, u"Isi kemasan"_s, u"Harga kemasan"_s};
+        const auto plan = shop.plan(headers, {{{u"Mi goreng instan"_s}, {u"3500"_s}, {u"dus"_s}, {u"40"_s}, {u"130000"_s}}, {{u"Teh botol 350 ml"_s}, {u"4000"_s}, {}, {}, {}}, {{u"Beras ramos"_s}, {u"16000"_s}, {}, {}, {}}});
+        QCOMPARE(plan.count(Status::Existing), 3);
+        QCOMPARE(plan.rows[0].changes().size(), 1);
+        QCOMPARE(plan.rows[0].changes()[0].unit.name, u"dus"_s);
+        QCOMPARE(plan.rows[0].changes()[0].price, 130'000);
+        QVERIFY(plan.rows[1].changes().isEmpty());
+        QCOMPARE(shop.service.save(plan, ExistingItems::UpdatePrice, shop.owner()).value().updated, 2);
+        QCOMPARE(shop.catalog->item(shop.id("mi"))->units[1].price, 130'000);
+        QCOMPARE(shop.catalog->item(shop.id("beras"))->base().price, 16'000);
+    }
+
+    // 18 barcode rusak karena CSV-nya disimpan lewat Excel, padahal yang diganti cuma harga
+    void barcodeRusak_barangLama()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const auto plan = shop.plan(kCode, {{{u"Mi goreng instan"_s}, {u"3600"_s}, {u"8,99E+12"_s}}, {{u"Beras ramos"_s}, {u"16000"_s}, {u"#N/A"_s}}, {{u"Kecap"_s}, {u"9000"_s}, {u"8,99E+12"_s}}});
+        QCOMPARE(plan.rows[0].status, Status::Existing);
+        QCOMPARE(plan.rows[1].status, Status::Existing);
+        QCOMPARE(plan.rows[2].problem, RowProblem::BarcodeDamaged);
+        QVERIFY(shop.service.save(plan, ExistingItems::UpdatePrice, shop.owner()).ok());
+        QCOMPARE(shop.catalog->item(shop.id("mi"))->base().barcode, u"8990000001280"_s);
     }
 
     void kembarDiFile()

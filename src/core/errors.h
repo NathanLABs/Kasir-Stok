@@ -69,6 +69,7 @@ enum class ErrorCode {
     ImportTitleTwice,
     ImportEmpty,
     ImportTooLarge,
+    ImportRowFailed,
     Count
 };
 

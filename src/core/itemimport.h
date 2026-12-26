@@ -25,7 +25,11 @@ enum class RowProblem {
     UnitDiffers,
     PackDiffers,
     PackUnknown,
-    FormulaFailed
+    FormulaFailed,
+    DateInstead,
+    PriceTooLow,
+    BarcodeOfPack,
+    ItemTwice
 };
 
 QString rowProblemText(RowProblem problem, const QStringList &args);
@@ -41,6 +45,8 @@ struct ImportRow
     Milli stock = 0;
     Rupiah unitCost = 0;
     std::optional<qint64> existingId;
+    QList<ItemUnit> current; // satuan dan harganya sekarang di aplikasi
+    Rupiah currentCost = 0;
     std::optional<RowProblem> problem;
     QStringList args;
 };
@@ -48,6 +54,7 @@ struct ImportRow
 struct ImportPlan
 {
     QList<ImportRow> rows;
+    QStringList unused; // judul kolom yang tidak dikenal
     int count(ImportRow::Status status) const;
 };
 

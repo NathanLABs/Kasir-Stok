@@ -8,6 +8,7 @@
 
 #include <QCoreApplication>
 #include <QRegularExpression>
+#include <QSet>
 
 using namespace Qt::StringLiterals;
 
@@ -22,20 +23,32 @@ struct ImportText
 
 enum Column { Name, CategoryName, Kind, Unit, Cost, Price, Stock, Barcode, Low, Pack, PackSize, PackPrice, PackBarcode, ColumnCount };
 
+struct Titles
+{
+    QStringList exact, similar;
+};
+
 // dua bahasa sekaligus, gak ikut bahasa aplikasi
-const QStringList kHeaders[ColumnCount] = {{u"nama"_s, u"nama barang"_s, u"name"_s, u"item"_s, u"item name"_s},
-                                           {u"kategori"_s, u"category"_s},
-                                           {u"cara jual"_s, u"sold by"_s},
-                                           {u"satuan"_s, u"unit"_s},
-                                           {u"harga modal"_s, u"modal"_s, u"cost"_s},
-                                           {u"harga jual"_s, u"harga"_s, u"price"_s},
-                                           {u"stok awal"_s, u"stok"_s, u"opening stock"_s, u"stock"_s},
-                                           {u"barcode"_s},
-                                           {u"ingatkan sisa"_s, u"remind at"_s},
-                                           {u"kemasan"_s, u"pack"_s},
-                                           {u"isi kemasan"_s, u"pack size"_s},
-                                           {u"harga kemasan"_s, u"pack price"_s},
-                                           {u"barcode kemasan"_s, u"pack barcode"_s}};
+const Titles kTitles[ColumnCount] = {{{u"nama"_s, u"name"_s}, {u"nama barang"_s, u"nama produk"_s, u"produk"_s, u"barang"_s, u"item"_s, u"item name"_s}},
+                                     {{u"kategori"_s, u"category"_s}, {}},
+                                     {{u"cara jual"_s, u"sold by"_s}, {}},
+                                     {{u"satuan"_s, u"unit"_s}, {}},
+                                     {{u"harga modal"_s, u"cost"_s}, {u"modal"_s, u"harga beli"_s, u"harga pokok"_s, u"hpp"_s}},
+                                     {{u"harga jual"_s, u"price"_s}, {u"harga"_s, u"selling price"_s}},
+                                     {{u"stok awal"_s, u"opening stock"_s}, {u"stok"_s, u"stock"_s, u"jumlah stok"_s, u"sisa stok"_s}},
+                                     {{u"barcode"_s}, {u"kode barcode"_s, u"nomor barcode"_s, u"no barcode"_s}},
+                                     {{u"ingatkan sisa"_s, u"remind at"_s}, {u"stok minimum"_s, u"stok minimal"_s}},
+                                     {{u"kemasan"_s, u"pack"_s}, {}},
+                                     {{u"isi kemasan"_s, u"pack size"_s}, {}},
+                                     {{u"harga kemasan"_s, u"pack price"_s}, {}},
+                                     {{u"barcode kemasan"_s, u"pack barcode"_s}, {}}};
+
+// "Harga Jual (Rp) *" sama dengan "harga jual"
+QString titleKey(QString title)
+{
+    static const QRegularExpression extra(u"\\([^)]*\\)|[*:.]"_s);
+    return nameKey(title.replace(extra, u" "_s));
+}
 
 const QStringList kKinds[] = {{u"hitungan"_s, u"by count"_s, u"count"_s}, {u"timbangan"_s, u"by weight"_s, u"weight"_s}, {u"takaran"_s, u"by volume"_s, u"volume"_s}};
 
@@ -60,16 +73,37 @@ QString columnTitle(Column column)
     return {};
 }
 
+const QHash<QString, QString> kWeights{{u"kg"_s, u"kg"_s}, {u"kilo"_s, u"kg"_s}, {u"kilogram"_s, u"kg"_s}, {u"ons"_s, u"ons"_s},
+                                        {u"gram"_s, u"gram"_s}, {u"gr"_s, u"gram"_s}, {u"g"_s, u"gram"_s}};
+const QHash<QString, QString> kVolumes{{u"liter"_s, u"liter"_s}, {u"litre"_s, u"liter"_s}, {u"ltr"_s, u"liter"_s}, {u"l"_s, u"liter"_s},
+                                        {u"ml"_s, u"ml"_s}, {u"mililiter"_s, u"ml"_s}};
+
 QString unitFor(SellKind kind, const QString &written)
 {
     const auto key = nameKey(written);
     if (kind == SellKind::Count)
         return key.isEmpty() ? u"pcs"_s : written.simplified();
-    static const QHash<QString, QString> weights{{QString(), u"kg"_s}, {u"kg"_s, u"kg"_s}, {u"kilo"_s, u"kg"_s}, {u"kilogram"_s, u"kg"_s}, {u"ons"_s, u"ons"_s},
-                                                 {u"gram"_s, u"gram"_s}, {u"gr"_s, u"gram"_s}, {u"g"_s, u"gram"_s}};
-    static const QHash<QString, QString> volumes{{QString(), u"liter"_s}, {u"liter"_s, u"liter"_s}, {u"litre"_s, u"liter"_s}, {u"ltr"_s, u"liter"_s},
-                                                 {u"l"_s, u"liter"_s}, {u"ml"_s, u"ml"_s}, {u"mililiter"_s, u"ml"_s}};
-    return (kind == SellKind::Weight ? weights : volumes).value(key);
+    if (key.isEmpty())
+        return kind == SellKind::Weight ? u"kg"_s : u"liter"_s;
+    return (kind == SellKind::Weight ? kWeights : kVolumes).value(key);
+}
+
+SellKind kindOf(const QString &unit)
+{
+    const auto key = nameKey(unit);
+    return kWeights.contains(key) ? SellKind::Weight : kVolumes.contains(key) ? SellKind::Volume : SellKind::Count;
+}
+
+// 15.000 yang diketik di Excel berbahasa Inggris jadi 15, 3.500 jadi 3.5
+bool lostThousands(const SheetText &cell)
+{
+    static const QRegularExpression short_(u"^\\d{1,3}[.,]\\d{1,2}$"_s);
+    if (cell.number) {
+        const auto amount = milliFromNumber(cell.text);
+        return amount && *amount > 0 && *amount < 1'000'000 && (*amount % 1000 != 0 || *amount < 100'000);
+    }
+    const auto amount = parseRupiah(cell.text);
+    return amount ? *amount > 0 && *amount < 100 : short_.match(cell.text.trimmed()).hasMatch();
 }
 
 bool checkDigitOk(const QString &code)
@@ -83,16 +117,21 @@ bool checkDigitOk(const QString &code)
 // #N/A, #REF!, #DIV/0! dan teman-temannya
 bool isFormulaError(const QString &text)
 {
-    static const QRegularExpression rx(u"^#(N/A|REF!|VALUE!|DIV/0!|NAME\\?|NUM!|NULL!|SPILL!|CALC!)$"_s);
+    static const QRegularExpression rx(u"^#(N/A|REF!|VALUE!|DIV/0!|NAME\\?|NUM!|NULL!|SPILL!|CALC!|ERROR!)$"_s);
     return rx.match(text.trimmed()).hasMatch();
 }
 
 // kosong = rusak
 std::optional<QString> barcodeOf(const SheetText &cell)
 {
-    static const QRegularExpression spoiled(u"^\\d+[.,]\\d+E[+]?\\d+$"_s, QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression spoiled(u"^\\d+([.,]\\d+)?E[+]?\\d+$"_s, QRegularExpression::CaseInsensitiveOption), wrapped(u"^(=\"(.*)\"|'(.*))$"_s),
+        thousands(u"^\\d{1,3}([.,]\\d{3}){3,}$"_s), decimals(u"^(\\d{8,})[.,](\\d+)$"_s), nothing(u"^[\\W0]*$"_s);
     auto code = cell.text;
-    code.removeIf([](QChar c) { return c.isSpace(); });
+    code.removeIf([](QChar c) { return c.isSpace() || c.category() == QChar::Other_Format; });
+    if (const auto m = wrapped.match(code); m.hasMatch())
+        code = m.captured(2) + m.captured(3);
+    if (nothing.match(code).hasMatch())
+        return QString();
     if (cell.number) {
         const auto number = wholeFromNumber(code);
         if (!number || *number < 0)
@@ -104,6 +143,13 @@ std::optional<QString> barcodeOf(const SheetText &cell)
         if (code.size() == 11 && checkDigitOk(code))
             code.prepend(u'0');
         return code;
+    }
+    if (thousands.match(code).hasMatch())
+        code.remove(QRegularExpression(u"[.,]"_s));
+    if (const auto m = decimals.match(code); m.hasMatch()) {
+        if (m.capturedView(2).count(u'0') != m.capturedLength(2))
+            return {};
+        code = m.captured(1);
     }
     if (spoiled.match(code).hasMatch() || code.size() > longest::kBarcode)
         return {};
@@ -135,6 +181,10 @@ QString rowProblemText(RowProblem problem, const QStringList &args)
     case RowProblem::UnitDiffers: return ImportText::tr("Satuannya di aplikasi %1. Samakan dulu supaya harganya benar.").arg(first);
     case RowProblem::PackDiffers: return ImportText::tr("Isi %1 di aplikasi %2. Samakan dulu supaya harganya benar.").arg(first, second);
     case RowProblem::PackUnknown: return ImportText::tr("Kemasan %1 belum ada di aplikasi. Tambah dulu di barangnya.").arg(first);
+    case RowProblem::DateInstead: return ImportText::tr("%1 berisi tanggal. Ketik ulang sebagai angka.").arg(first);
+    case RowProblem::PriceTooLow: return ImportText::tr("%1 cuma %2. Ketik tanpa titik, misalnya 15000.").arg(first, second);
+    case RowProblem::BarcodeOfPack: return ImportText::tr("Ini barcode %1 dari %2. Pakai kolom Harga kemasan.").arg(first, second);
+    case RowProblem::ItemTwice: return ImportText::tr("Barangnya %1, sudah ada di baris %2.").arg(first, second);
     case RowProblem::FormulaFailed: return ImportText::tr("%1 berisi %2. Betulkan rumusnya di Excel.").arg(first, second);
     }
     return {};
@@ -151,11 +201,22 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         return ErrorCode::ImportEmpty;
     int place[ColumnCount];
     std::fill(std::begin(place), std::end(place), -1);
-    for (qsizetype i = 0; i < rows[0].cells.size(); ++i) {
-        const auto key = nameKey(rows[0].cells[i].text);
+    QStringList titles;
+    for (const auto &cell : rows[0].cells)
+        titles << titleKey(cell.text);
+    // judul "Harga" yang digabung di atas Beli dan Jual
+    const auto merged = [&](int at) {
+        return titles.value(at + 1).isEmpty() && std::any_of(rows.begin() + 1, rows.end(), [at](const SheetRow &row) { return !row.cells.value(at + 1).text.trimmed().isEmpty(); });
+    };
+    QSet<int> used;
+    for (const auto list : {&Titles::exact, &Titles::similar}) {
         for (int column = 0; column < ColumnCount; ++column) {
-            if (place[column] < 0 && kHeaders[column].contains(key))
-                place[column] = int(i);
+            for (int i = 0; i < titles.size() && place[column] < 0; ++i) {
+                if (used.contains(i) || !(kTitles[column].*list).contains(titles[i]) || (list == &Titles::similar && column == Price && merged(i)))
+                    continue;
+                place[column] = i;
+                used << i;
+            }
         }
     }
     QStringList missing;
@@ -168,19 +229,39 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
     if (rows.size() == 1)
         return ErrorCode::ImportEmpty;
 
+    struct Owner
+    {
+        qint64 itemId = 0;
+        QString pack;
+    };
     QHash<QString, Item> byName;
-    QHash<QString, qint64> byBarcode;
+    QHash<QString, Owner> byBarcode;
     QHash<qint64, QString> names;
     for (const auto &item : m_catalog.list(ItemFilter::All, {})) {
         byName.insert(nameKey(item.name), item);
         names.insert(item.id, item.name);
         for (const auto &unit : item.units) {
             if (!unit.barcode.isEmpty())
-                byBarcode.insert(barcodeKey(unit.barcode), item.id);
+                byBarcode.insert(barcodeKey(unit.barcode), {item.id, unit.isBase ? QString() : unit.name});
         }
     }
 
     ImportPlan plan;
+    for (int i = 0; i < titles.size(); ++i) {
+        if (const auto title = rows[0].cells[i].text.simplified(); !title.isEmpty() && !used.contains(i))
+            plan.unused << title;
+    }
+    const auto isTiny = [&](const SheetRow &row) { return place[Unit] >= 0 && QStringList{u"gram"_s, u"ml"_s}.contains(unitFor(kindOf(row.cells.value(place[Unit]).text), row.cells.value(place[Unit]).text)); };
+    // satu salah ketik belum berarti seluruh filenya begitu
+    int lost = 0, sound = 0;
+    for (const auto &row : rows.sliced(1)) {
+        for (const auto column : {Price, PackPrice}) {
+            const auto cell = place[column] < 0 || isTiny(row) ? SheetText() : row.cells.value(place[column]);
+            lost += lostThousands(cell);
+            sound += (cell.number ? wholeFromNumber(cell.text) : parseRupiah(cell.text)).value_or(0) >= 1000;
+        }
+    }
+    const bool shrunk = lost > sound;
     QList<ImportRow> newOnly; // masalah yang cuma penting buat barang baru
     QList<bool> unitWritten;
     QHash<QString, qsizetype> seenNames;
@@ -202,9 +283,13 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         ImportRow stockPart;
         for (int i = 0; i < ColumnCount; ++i) {
             const auto column = Column(i);
+            auto &target = column == Stock || column == Cost || column == Low ? stockPart : row;
             if (isFormulaError(cell(column).text))
-                fail(column == Stock || column == Cost || column == Low ? stockPart : row, RowProblem::FormulaFailed, {columnTitle(column), cell(column).text.trimmed()});
+                fail(target, RowProblem::FormulaFailed, {columnTitle(column), cell(column).text.trimmed()});
+            else if (cell(column).date && column != Name && column != CategoryName && column != Kind && column != Unit && column != Pack)
+                fail(target, RowProblem::DateInstead, {columnTitle(column)});
         }
+        const bool tiny = isTiny(source);
         const auto money = [&](Column column, ImportRow &target) -> Rupiah {
             const auto written = cell(column);
             const auto amount = written.number ? wholeFromNumber(written.text) : parseRupiah(written.text);
@@ -214,6 +299,8 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             }
             if (*amount > kMaxPrice)
                 fail(target, RowProblem::PriceTooHigh, {columnTitle(column)});
+            if (*amount > 0 && !tiny && *amount < (shrunk ? 1000 : column == Cost ? 1 : 100))
+                fail(target, RowProblem::PriceTooLow, {columnTitle(column), formatRupiah(*amount)});
             return *amount;
         };
         const auto quantity = [&](Column column) -> Milli {
@@ -254,6 +341,8 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
                 fail(row, RowProblem::KindUnknown, {cell(Kind).text.simplified()});
             else
                 row.draft.kind = SellKind(known - std::begin(kKinds));
+        } else if (!again) {
+            row.draft.kind = kindOf(cell(Unit).text);
         }
         ItemUnit base{0, unitFor(row.draft.kind, cell(Unit).text).left(longest::kUnitName), 1000, true, 0, {}};
         if (base.name.isEmpty())
@@ -334,11 +423,14 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         unitWritten << filled(Unit);
     }
 
+    QHash<qint64, int> claimed;
     for (qsizetype r = 0; r < plan.rows.size(); ++r) {
         auto &row = plan.rows[r];
         if (row.problem)
             continue;
         const auto refuse = [&row](RowProblem problem, const QStringList &args) {
+            if (row.problem)
+                return;
             row.status = ImportRow::Status::Problem;
             row.problem = problem;
             row.args = args;
@@ -347,13 +439,15 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         if (const auto it = byName.constFind(nameKey(row.draft.name)); it != byName.constEnd())
             known = *it;
         for (const auto &unit : row.draft.units) {
-            const auto owner = unit.barcode.isEmpty() ? 0 : byBarcode.value(barcodeKey(unit.barcode));
-            if (owner == 0)
+            const auto owner = unit.barcode.isEmpty() ? Owner() : byBarcode.value(barcodeKey(unit.barcode));
+            if (owner.itemId == 0)
                 continue;
             if (!known)
-                known = byName.value(nameKey(names.value(owner)));
-            if (known->id != owner)
-                refuse(RowProblem::BarcodeTaken, {names.value(owner)});
+                known = byName.value(nameKey(names.value(owner.itemId)));
+            if (known->id != owner.itemId)
+                refuse(RowProblem::BarcodeTaken, {names.value(owner.itemId)});
+            else if (unit.isBase && !owner.pack.isEmpty())
+                refuse(RowProblem::BarcodeOfPack, {owner.pack, known->name});
         }
         if (row.problem)
             continue;
@@ -366,10 +460,19 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
         }
         row.existingId = known->id;
         row.status = ImportRow::Status::Existing;
+        row.current = known->units;
+        row.currentCost = known->hasCost ? known->averageCost : 0;
+        if (const int at = claimed.value(known->id)) {
+            refuse(RowProblem::ItemTwice, {known->name, QString::number(at)});
+            continue;
+        }
         if (unitWritten[r] && nameKey(known->base().name) != nameKey(row.draft.units.first().name)) {
             refuse(RowProblem::UnitDiffers, {known->base().name});
             continue;
         }
+        const auto collapsed = [](Rupiah now, Rupiah wanted) { return wanted <= now / 100; };
+        if (collapsed(known->base().price, row.draft.units.first().price))
+            refuse(RowProblem::PriceTooLow, {columnTitle(Price), formatRupiah(row.draft.units.first().price)});
         for (const auto &wanted : row.draft.units) {
             if (wanted.isBase || row.problem)
                 continue;
@@ -378,7 +481,11 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
                 refuse(RowProblem::PackUnknown, {wanted.name});
             else if (same->factor != wanted.factor)
                 refuse(RowProblem::PackDiffers, {wanted.name, formatQty(same->factor) + u' ' + known->base().name});
+            else if (collapsed(same->price, wanted.price))
+                refuse(RowProblem::PriceTooLow, {columnTitle(PackPrice), formatRupiah(wanted.price)});
         }
+        if (!row.problem)
+            claimed.insert(known->id, row.line);
     }
     return plan;
 }

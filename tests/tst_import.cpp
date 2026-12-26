@@ -54,10 +54,10 @@ QByteArray sheetXml(const QByteArray &rows)
     return "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>" + rows + "</sheetData></worksheet>";
 }
 
-QByteArray workbook(const QByteArray &sheets, const QList<ZipEntry> &more)
+QByteArray workbook(const QByteArray &sheets, const QList<ZipEntry> &more, const QByteArray &activeTab = {})
 {
     const QByteArray office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-    QList<ZipEntry> files{{u"xl/workbook.xml"_s, "<workbook xmlns:r=\"" + office + "\"><sheets>" + sheets + "</sheets></workbook>"},
+    QList<ZipEntry> files{{u"xl/workbook.xml"_s, "<workbook xmlns:r=\"" + office + "\"><bookViews><workbookView activeTab=\"" + activeTab + "\"/></bookViews><sheets>" + sheets + "</sheets></workbook>"},
                           {u"xl/_rels/workbook.xml.rels"_s, "<Relationships><Relationship Id=\"rId1\" Type=\"" + office + "/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
                                                             "<Relationship Id=\"rId2\" Type=\"" + office + "/worksheet\" Target=\"/xl/worksheets/sheet2.xml\"/></Relationships>"}};
     return writeZip(files + more).value();
@@ -143,6 +143,15 @@ private slots:
         QTest::newRow("google") << u"8.99000000128E12"_s << true << u"8990000001280"_s;
         QTest::newRow("nol depan hilang") << u"12345678905"_s << true << u"012345678905"_s;
         QTest::newRow("kode toko 7 angka") << u"2000008"_s << true << u"2000008"_s;
+        QTest::newRow("dua desimal, Indonesia") << u"8990000001280,00"_s << false << u"8990000001280"_s;
+        QTest::newRow("dua desimal, Inggris") << u"8990000001280.00"_s << false << u"8990000001280"_s;
+        QTest::newRow("titik ribuan") << u"8.990.000.001.280"_s << false << u"8990000001280"_s;
+        QTest::newRow("kutip di depan") << u"'8990000001280"_s << false << u"8990000001280"_s;
+        QTest::newRow("rumus teks") << u"=\"8990000001280\""_s << false << u"8990000001280"_s;
+        QTest::newRow("huruf tak kelihatan") << u"8990000001280\u200B"_s << false << u"8990000001280"_s;
+        QTest::newRow("ilmiah tanpa koma") << u"9E+12"_s << false << QString();
+        QTest::newRow("dua barcode") << u"8990000001297,8990000001303"_s << false << QString();
+        QTest::newRow("kode bertitik") << u"12.5"_s << false << u"12.5"_s;
         QTest::newRow("huruf") << u"ABC-123"_s << false << u"ABC-123"_s;
         QTest::newRow("excel indonesia") << u"8,99E+12"_s << false << QString();
         QTest::newRow("excel inggris") << u"8.99E+12"_s << false << QString();
@@ -166,6 +175,114 @@ private slots:
             QCOMPARE(row.draft.units.first().barcode, code);
     }
 
+    void barcodeKosong()
+    {
+        Importer shop;
+        for (const auto &nothing : {u"-"_s, u"0"_s, u"'"_s, u" - "_s}) {
+            const auto plan = shop.plan(kCode, {{{u"A"_s}, {u"500"_s}, {nothing}}, {{u"B"_s}, {u"500"_s}, {nothing}}});
+            QCOMPARE(plan.count(Status::New), 2);
+            QVERIFY(plan.rows[0].draft.units.first().barcode.isEmpty());
+        }
+    }
+
+    // "Harga" bisa harga beli, jadi baru dipakai kalau tidak ada yang lebih jelas
+    void judulHarga()
+    {
+        Importer shop;
+        const auto price = [&](const QStringList &headers) { return shop.one(headers, {{u"Beras"_s}, {u"66000"_s}, {u"72000"_s}}); };
+        QCOMPARE(price({u"Nama"_s, u"Harga"_s, u"Harga jual"_s}).draft.units.first().price, 72'000);
+        QCOMPARE(price({u"Nama"_s, u"Harga"_s, u"Stok minimum"_s}).draft.units.first().price, 66'000);
+        const auto both = price({u"Nama barang"_s, u"Harga Beli (Rp)"_s, u"Harga *"_s});
+        QCOMPARE(both.draft.units.first().price, 72'000);
+        QCOMPARE(both.unitCost, 66'000);
+        QCOMPARE(price({u"nama produk"_s, u"HPP"_s, u"Harga Jual:"_s}).unitCost, 66'000);
+
+        // judul "Harga" digabung di atas Beli dan Jual
+        const QList<SheetRow> merged{{1, {{u"Nama"_s}, {u"Harga"_s}, {}, {u"Kategori"_s}}}, {2, {{}, {u"Beli"_s}, {u"Jual"_s}}}, {3, {{u"Beras"_s}, {u"66000"_s}, {u"72000"_s}}}};
+        const auto refused = shop.service.plan(merged);
+        QCOMPARE(codeOf(refused), ErrorCode::ImportColumns);
+        QCOMPARE(refused.error().args, QStringList{u"Harga jual"_s});
+    }
+
+    void kolomTidakDipakai()
+    {
+        Importer shop;
+        const auto plan = shop.plan({u"Nama"_s, u"Kode Barcode"_s, u"Harga"_s, u"Harga jual"_s, u" Rak "_s, {}, u"Jumlah"_s}, {{{u"Kecap"_s}, {u"8990000001280"_s}, {u"9000"_s}, {u"11000"_s}, {u"A1"_s}, {}, {u"24"_s}}});
+        QCOMPARE(plan.unused, (QStringList{u"Harga"_s, u"Rak"_s, u"Jumlah"_s}));
+        QCOMPARE(plan.rows[0].draft.units.first().barcode, u"8990000001280"_s);
+        QVERIFY(shop.plan(kPrice, {{{u"Kecap"_s}, {u"9000"_s}}}).unused.isEmpty());
+    }
+
+    // 15.000 di Excel berbahasa Inggris jadi angka 15
+    void ribuanHilang()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const auto prices = [&](const QStringList &values) {
+            QList<QList<SheetText>> lines;
+            for (int i = 0; i < values.size(); ++i)
+                lines << QList<SheetText>{{u"Baru %1"_s.arg(i)}, number(values[i])};
+            QList<std::optional<RowProblem>> problems;
+            for (const auto &row : shop.plan(kPrice, lines).rows)
+                problems << row.problem;
+            return problems;
+        };
+        const std::optional<RowProblem> fine, low = RowProblem::PriceTooLow, broken = RowProblem::PriceNotWhole;
+        QCOMPARE(prices({u"150"_s, u"500"_s, u"15000"_s}), (QList{fine, fine, fine}));
+        QCOMPARE(prices({u"3.5"_s, u"15"_s, u"150"_s, u"15000"_s}), (QList{broken, low, low, fine}));
+        QCOMPARE(prices({u"2.9550000000000001"_s, u"500"_s}), (QList{broken, low}));
+        QCOMPARE(prices({u"2395.8333333333335"_s, u"500"_s}), (QList{broken, fine}));
+        QCOMPARE(prices({u"3.5"_s, u"500"_s, u"1000"_s, u"2000"_s}), (QList{broken, fine, fine, fine}));
+        QCOMPARE(shop.one(kPrice, {{u"Permen"_s}, {u"15"_s}}).args, (QStringList{u"Harga jual"_s, u"15"_s}));
+
+        const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Satuan"_s, u"Harga modal"_s};
+        QCOMPARE(shop.one(headers, {{u"Vanili"_s}, {u"15"_s}, {u"gram"_s}, {u"12"_s}}).status, Status::New);
+        QCOMPARE(shop.one(headers, {{u"Permen"_s}, {u"100"_s}, {u"pcs"_s}, {u"80"_s}}).status, Status::New);
+        QCOMPARE(shop.one(kPrice, {{u"Beras ramos"_s}, {u"150"_s}}).problem, low);
+        QCOMPARE(shop.one(kPrice, {{u"Beras ramos"_s}, {u"1500"_s}}).status, Status::Existing);
+    }
+
+    void satuanMenentukanCaraJual()
+    {
+        Importer shop;
+        const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Satuan"_s, u"Cara jual"_s, u"Stok awal"_s, u"Harga modal"_s};
+        const auto kind = [&](const QString &unit, const QString &written = {}) { return shop.one(headers, {{u"X"_s}, {u"15000"_s}, {unit}, {written}, {}, {}}).draft.kind; };
+        for (const auto &unit : {u"kg"_s, u"Kilo"_s, u"ons"_s, u"GR"_s})
+            QCOMPARE(kind(unit), SellKind::Weight);
+        for (const auto &unit : {u"liter"_s, u"Ltr"_s, u"ml"_s})
+            QCOMPARE(kind(unit), SellKind::Volume);
+        for (const auto &unit : {QString(), u"pcs"_s, u"karung"_s})
+            QCOMPARE(kind(unit), SellKind::Count);
+        QCOMPARE(kind(u"kg"_s, u"Hitungan"_s), SellKind::Count);
+        const auto eggs = shop.one(headers, {{u"Telur"_s}, {u"30000"_s}, {u"kg"_s}, {}, {u"12,5"_s}, {u"27000"_s}});
+        QCOMPARE(eggs.status, Status::New);
+        QCOMPARE(eggs.stock, 12'500);
+    }
+
+    void barcodeKemasan_bukanHargaPcs()
+    {
+        for (const QByteArray &file : {QByteArray("Nama;Barcode;Harga jual\nIndomie 1 dus;18990000001280;130000\n"), QByteArray("Nama;Barcode;Harga jual\nMi goreng instan;18990000001280;130000\n"),
+                                       QByteArray("Nama;Satuan;Barcode;Harga jual\nMi goreng 1 dus;pcs;18990000001280;130000\n")}) {
+            Importer shop;
+            shop.seedMockItems();
+            const auto plan = shop.service.plan(readSheet(file, u"a.csv"_s).value()).value();
+            QCOMPARE(plan.rows[0].problem, RowProblem::BarcodeOfPack);
+            QCOMPARE(plan.rows[0].args, (QStringList{u"dus"_s, u"Mi goreng instan"_s}));
+            QVERIFY(shop.service.save(plan, ExistingItems::UpdatePrice, shop.owner()).ok());
+            QCOMPARE(shop.catalog->item(shop.id("mi"))->base().price, 3500);
+        }
+    }
+
+    void duaBarisSatuBarang()
+    {
+        Importer shop;
+        shop.seedMockItems();
+        const auto plan = shop.plan(kCode, {{{u"Mi goreng instan"_s}, {u"3600"_s}, {}}, {{u"Indomie goreng"_s}, {u"3700"_s}, {u"8990000001280"_s}}});
+        QCOMPARE(plan.rows[0].status, Status::Existing);
+        QCOMPARE(plan.rows[1].problem, RowProblem::ItemTwice);
+        QCOMPARE(plan.rows[1].args, (QStringList{u"Mi goreng instan"_s, u"2"_s}));
+    }
+
     void susunanBebas()
     {
         Importer shop;
@@ -187,12 +304,12 @@ private slots:
         QCOMPARE(plain.draft.units.first().name, u"pcs"_s);
         QCOMPARE(plain.draft.lowQty, 0);
         const QStringList kinds{u"Nama"_s, u"Harga jual"_s, u"Cara jual"_s};
-        QCOMPARE(shop.one(kinds, {{u"A"_s}, {u"1"_s}, {u"timbangan"_s}}).draft.units.first().name, u"kg"_s);
-        QCOMPARE(shop.one(kinds, {{u"A"_s}, {u"1"_s}, {u"Takaran"_s}}).draft.units.first().name, u"liter"_s);
-        QCOMPARE(shop.one(kinds, {{u"A"_s}, {u"1"_s}, {u"borongan"_s}}).problem, RowProblem::KindUnknown);
+        QCOMPARE(shop.one(kinds, {{u"A"_s}, {u"1000"_s}, {u"timbangan"_s}}).draft.units.first().name, u"kg"_s);
+        QCOMPARE(shop.one(kinds, {{u"A"_s}, {u"1000"_s}, {u"Takaran"_s}}).draft.units.first().name, u"liter"_s);
+        QCOMPARE(shop.one(kinds, {{u"A"_s}, {u"1000"_s}, {u"borongan"_s}}).problem, RowProblem::KindUnknown);
         QCOMPARE(shop.one(kPrice, {{u""_s}, {u"3500"_s}}).problem, RowProblem::NameMissing);
         QCOMPARE(shop.one(kPrice, {{QString(81, u'a')}, {u"3500"_s}}).problem, RowProblem::NameTooLong);
-        QCOMPARE(shop.one({u"Nama"_s, u"Harga jual"_s, u"Cara jual"_s, u"Satuan"_s}, {{u"A"_s}, {u"1"_s}, {u"Timbangan"_s}, {u"ember"_s}}).problem, RowProblem::UnitUnknown);
+        QCOMPARE(shop.one({u"Nama"_s, u"Harga jual"_s, u"Cara jual"_s, u"Satuan"_s}, {{u"A"_s}, {u"1000"_s}, {u"Timbangan"_s}, {u"ember"_s}}).problem, RowProblem::UnitUnknown);
     }
 
     void timbangan()
@@ -362,6 +479,7 @@ private slots:
         QCOMPARE(code.args, (QStringList{u"Barcode"_s, u"#N/A"_s}));
         QCOMPARE(shop.one(kCode, {{u"#REF!"_s}, {u"3500"_s}, {}}).problem, RowProblem::FormulaFailed);
         QCOMPARE(shop.one(kCode, {{u"Mi"_s}, {u"#DIV/0!"_s}, {}}).problem, RowProblem::FormulaFailed);
+        QCOMPARE(shop.one(kCode, {{u"Mi"_s}, {u"#ERROR!"_s}, {}}).problem, RowProblem::FormulaFailed);
         QCOMPARE(shop.one(kCode, {{u"Lem #1"_s}, {u"3500"_s}, {}}).status, Status::New);
         QCOMPARE(shop.one(kCode, {{u"#HEMAT!"_s}, {u"3500"_s}, {}}).status, Status::New);
         QCOMPARE(shop.one({u"Nama"_s, u"Harga jual"_s, u"Stok awal"_s}, {{u"Mi goreng instan"_s}, {u"3600"_s}, {u"#N/A"_s}}).status, Status::Existing);
@@ -407,7 +525,7 @@ private slots:
     {
         Importer shop;
         const QStringList headers{u"Nama"_s, u"Harga jual"_s, u"Kategori"_s};
-        const auto plan = shop.plan(headers, {{{u"A"_s}, {u"1"_s}, {u"Obat"_s}}, {{u"B"_s}, {u"1"_s}, {u"obat"_s}}, {{u"C"_s}, {u"1"_s}, {u"sembako"_s}}});
+        const auto plan = shop.plan(headers, {{{u"A"_s}, {u"1000"_s}, {u"Obat"_s}}, {{u"B"_s}, {u"1000"_s}, {u"obat"_s}}, {{u"C"_s}, {u"1000"_s}, {u"sembako"_s}}});
         const auto before = shop.catalog->categories().size();
         QVERIFY(shop.service.save(plan, ExistingItems::Skip, shop.owner()).ok());
         QCOMPARE(shop.catalog->categories().size(), before + 1);
@@ -432,7 +550,7 @@ private slots:
     void perluPemilik()
     {
         Importer shop;
-        const auto plan = shop.plan(kPrice, {{{u"A"_s}, {u"1"_s}}});
+        const auto plan = shop.plan(kPrice, {{{u"A"_s}, {u"1000"_s}}});
         QCOMPARE(codeOf(shop.service.save(plan, ExistingItems::Skip, shop.cashier())), ErrorCode::NeedsOwner);
         QCOMPARE(shop.number(u"SELECT count(*) FROM items"_s), 0);
     }
@@ -550,6 +668,53 @@ private slots:
         QVERIFY(rows.value()[1].cells[2].number && !rows.value()[1].cells[0].number);
         QCOMPARE(rows.value()[2].cells[0].text, u"Teh"_s);
         QVERIFY(!rows.value()[2].cells[2].number);
+    }
+
+    // yang dibaca lembar yang terbuka waktu disimpan
+    void beberapaLembar()
+    {
+        const auto row = [](const QByteArray &name) { return sheetXml("<row><c t=\"str\"><v>" + name + "</v></c></row>"); };
+        const QList<ZipEntry> sheets{{u"xl/worksheets/sheet1.xml"_s, row("satu")}, {u"xl/worksheets/sheet2.xml"_s, row("dua")}};
+        const QByteArray first = "<sheet name=\"Januari\" sheetId=\"1\" r:id=\"rId1\"/>", second = "<sheet name=\"Desember\" sheetId=\"2\" r:id=\"rId2\"/>",
+                         hidden = "<sheet name=\"Rahasia\" sheetId=\"2\" state=\"hidden\" r:id=\"rId2\"/>";
+        const auto read = [&](const QByteArray &list, const QByteArray &tab) {
+            SheetInfo info;
+            const auto rows = readSheet(workbook(list, sheets, tab), u"a.xlsx"_s, &info);
+            return u"%1 %2 %3"_s.arg(rows.value()[0].cells[0].text, info.name).arg(info.others);
+        };
+        QCOMPARE(read(first + second, {}), u"satu Januari 1"_s);
+        QCOMPARE(read(first + second, "1"), u"dua Desember 1"_s);
+        QCOMPARE(read(first + second, "7"), u"satu Januari 1"_s);
+        QCOMPARE(read(first + hidden, "1"), u"satu Januari 0"_s);
+    }
+
+    // 1/2 diketik di Excel jadi tanggal
+    void selTanggal()
+    {
+        const QByteArray styles = "<styleSheet><numFmts><numFmt numFmtId=\"164\" formatCode=\"dd/mm/yyyy\"/><numFmt numFmtId=\"165\" formatCode=\"&quot;Rp&quot;#,##0_-;[Red]-#,##0\"/>"
+                                  "<numFmt numFmtId=\"166\" formatCode=\"General\"/></numFmts><cellStyleXfs><xf numFmtId=\"14\"/></cellStyleXfs>"
+                                  "<cellXfs><xf numFmtId=\"0\"/><xf numFmtId=\"16\"/><xf numFmtId=\"164\"/><xf numFmtId=\"165\"/><xf numFmtId=\"166\"/><xf numFmtId=\"4\"/></cellXfs></styleSheet>";
+        Importer shop;
+        for (int style = 0; style < 6; ++style) {
+            const auto sheet = sheetXml("<row r=\"1\"><c t=\"str\"><v>Nama</v></c><c t=\"str\"><v>Harga jual</v></c><c t=\"str\"><v>Satuan</v></c><c t=\"str\"><v>Stok awal</v></c><c t=\"str\"><v>Harga modal</v></c></row>"
+                                        "<row r=\"2\"><c t=\"str\"><v>Bawang</v></c><c><v>42000</v></c><c t=\"str\"><v>kg</v></c><c s=\"" + QByteArray::number(style) + "\"><v>46054</v></c><c><v>38000</v></c></row>");
+            const auto rows = readSheet(workbook("<sheet r:id=\"rId1\"/>", {{u"xl/worksheets/sheet1.xml"_s, sheet}, {u"xl/styles.xml"_s, styles}}), u"a.xlsx"_s);
+            const auto row = shop.service.plan(rows.value()).value().rows.value(0);
+            const bool date = style == 1 || style == 2;
+            QCOMPARE(row.status, date ? Status::Problem : Status::New);
+            if (date) {
+                QCOMPARE(row.problem, RowProblem::DateInstead);
+                QCOMPARE(row.args, QStringList{u"Stok awal"_s});
+            }
+        }
+    }
+
+    void ekorKolomKosong()
+    {
+        Importer shop;
+        const QByteArray tail(300, ';');
+        const auto rows = readSheet("Nama;Harga jual" + tail + "\nKecap;9000" + tail + "\n", u"a.csv"_s);
+        QCOMPARE(shop.service.plan(rows.value()).value().count(Status::New), 1);
     }
 
     void fileDitolak()

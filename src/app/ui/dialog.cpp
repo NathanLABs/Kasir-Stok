@@ -7,6 +7,8 @@
 #include <QPainter>
 #include <QVBoxLayout>
 
+#include <windows.h>
+
 using namespace Qt::StringLiterals;
 
 namespace ks {
@@ -36,6 +38,17 @@ protected:
         return QWidget::eventFilter(object, event);
     }
 };
+
+// kursor bantu dari Qt jadi titik hitam di jendela yang tembus pandang.
+// di layar sentuh dibiarkan, papan ketiknya muncul lewat situ
+void hideHelperCaret(WId window)
+{
+    static const bool touch = GetSystemMetrics(SM_MAXIMUMTOUCHES) > 0;
+    GUITHREADINFO info{};
+    info.cbSize = sizeof info;
+    if (!touch && GetGUIThreadInfo(GetCurrentThreadId(), &info) && (info.flags & GUI_CARETBLINKING) && info.hwndCaret == HWND(window))
+        HideCaret(info.hwndCaret);
+}
 
 } // namespace
 
@@ -188,6 +201,8 @@ bool Dialog::event(QEvent *event)
     const bool handled = QDialog::event(event);
     if (event->type() == QEvent::LayoutRequest && isVisible())
         fit();
+    if (event->type() == QEvent::UpdateRequest)
+        hideHelperCaret(internalWinId());
     return handled;
 }
 

@@ -371,6 +371,8 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             return *qty;
         };
         const auto barcode = [&](Column column) -> QString {
+            if (isFormulaError(cell(column).text)) // sudah dicatat di atas
+                return {};
             if (hasTwoBarcodes(cell(column).text)) {
                 fail(stockPart, RowProblem::TwoBarcodes);
                 return {};
@@ -407,7 +409,7 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             row.draft.kind = kindOf(cell(Unit).text);
         }
         ItemUnit base{0, unitFor(row.draft.kind, cell(Unit).text).left(longest::kUnitName), 1000, true, 0, {}};
-        if (base.name.isEmpty())
+        if (base.name.isEmpty() && !again)
             fail(row, RowProblem::UnitUnknown, {cell(Unit).text.simplified()});
         if (filled(Price))
             base.price = money(Price, row);
@@ -419,19 +421,8 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
             row.stock = quantity(Stock);
         if (filled(Low))
             row.draft.lowQty = quantity(Low);
-        if (again) {
-            // stok dan modalnya milik barangnya, bukan milik kemasan di baris ini
-            const auto &item = plan.rows[*earlier];
-            const QStringList where{QString::number(item.line), item.draft.units.first().name};
-            if (filled(Stock) && row.stock != item.stock)
-                fail(stockPart, RowProblem::StockOnce, where);
-            if (filled(Cost) && row.unitCost != item.unitCost)
-                fail(stockPart, RowProblem::CostOnce, where);
-            if (filled(Low) && row.draft.lowQty != item.draft.lowQty)
-                fail(stockPart, RowProblem::ValueDiffers, {columnTitle(Low), where.first()});
-        } else if (row.stock > 0 && !filled(Cost)) {
+        if (!again && row.stock > 0 && !filled(Cost))
             fail(stockPart, RowProblem::CostMissing);
-        }
         base.barcode = barcode(Barcode);
         row.draft.units << base;
         const auto price = again ? plan.rows[*earlier].draft.units.first().price : base.price;
@@ -472,6 +463,14 @@ Result<ImportPlan> ImportService::plan(const QList<SheetRow> &rows) const
                 unitWritten << QString();
                 continue;
             }
+            // stok dan modalnya milik barangnya. modal per dus boleh ditulis, asal cocok dengan modal satuannya
+            if (filled(Stock) && row.stock != target.stock)
+                fail(stockPart, RowProblem::StockOnce, {earlierLine, first.name});
+            const auto perUnit = more->factor > 0 ? mulDivRound(row.unitCost, 1000, more->factor) : 0;
+            if (filled(Cost) && row.unitCost != target.unitCost && qAbs(perUnit - target.unitCost) * 10 > target.unitCost)
+                fail(stockPart, RowProblem::CostOnce, {earlierLine, first.name});
+            if (filled(Low) && row.draft.lowQty != target.draft.lowQty)
+                fail(stockPart, RowProblem::ValueDiffers, {columnTitle(Low), earlierLine});
             if (base.price != 0 && base.price != first.price)
                 fail(target, RowProblem::ValueDiffers, {columnTitle(Price), earlierLine});
             if (!base.barcode.isEmpty() && base.barcode != first.barcode)

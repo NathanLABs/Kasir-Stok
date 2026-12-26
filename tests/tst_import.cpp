@@ -312,15 +312,30 @@ private slots:
     {
         Importer shop;
         const QStringList headers{u"Nama"_s, u"Satuan"_s, u"Harga modal"_s, u"Harga jual"_s, u"Stok awal"_s, u"Kemasan"_s, u"Isi kemasan"_s, u"Harga kemasan"_s};
-        const auto rows = shop.plan(headers, {{{u"Kopi sachet"_s}, {u"sachet"_s}, {u"1200"_s}, {u"1500"_s}, {u"240"_s}, {u"renceng"_s}, {u"10"_s}, {u"14000"_s}},
-                                              {{u"Kopi sachet"_s}, {}, {u"144000"_s}, {}, {}, {u"dus"_s}, {u"120"_s}, {u"165000"_s}}}).rows;
-        QCOMPARE(rows.size(), 1);
-        QCOMPARE(rows[0].problem, RowProblem::CostOnce);
-        QCOMPARE(rows[0].args, (QStringList{u"2"_s, u"sachet"_s}));
+        const auto coffee = [&](const QString &perBox) {
+            return shop.plan(headers, {{{u"Kopi sachet"_s}, {u"sachet"_s}, {u"1200"_s}, {u"1500"_s}, {u"240"_s}, {u"renceng"_s}, {u"10"_s}, {u"14000"_s}},
+                                       {{u"Kopi sachet"_s}, {}, {perBox}, {}, {}, {u"dus"_s}, {u"120"_s}, {u"165000"_s}}}).rows.value(0);
+        };
+        for (const auto &fits : {u"144000"_s, u"150000"_s, u"1200"_s}) {
+            QCOMPARE(coffee(fits).status, Status::New);
+            QCOMPARE(coffee(fits).unitCost, 1200);
+        }
+        QCOMPARE(coffee(u"200000"_s).problem, RowProblem::CostOnce);
+        QCOMPARE(coffee(u"200000"_s).args, (QStringList{u"2"_s, u"sachet"_s}));
         const auto soap = shop.one(headers, {{u"Sabun batang"_s}, {u"pcs"_s}, {u"266400"_s}, {u"4500"_s}, {u"72"_s}, {}, {}, {}});
         QCOMPARE(soap.problem, RowProblem::PricesApart);
         QCOMPARE(rowProblemText(*soap.problem, soap.args), u"Harga jual 4.500 terlalu jauh dari Harga modal 266.400. Cek keduanya."_s);
         QCOMPARE(shop.one(headers, {{u"Cabai rawit"_s}, {u"gram"_s}, {u"45000"_s}, {u"60"_s}, {u"3000"_s}, {}, {}, {}}).problem, RowProblem::PricesApart);
+    }
+
+    void satuanDiBarisKemasan_diabaikan()
+    {
+        Importer shop;
+        const auto rows = shop.plan({u"Nama"_s, u"Harga jual"_s, u"Satuan"_s, u"Kemasan"_s, u"Isi kemasan"_s, u"Harga kemasan"_s},
+                                    {{{u"Beras"_s}, {u"15000"_s}, {u"kg"_s}, {u"sak kecil"_s}, {u"5"_s}, {u"73000"_s}}, {{u"Beras"_s}, {}, {u"karung"_s}, {u"karung"_s}, {u"25"_s}, {u"360000"_s}}}).rows;
+        QCOMPARE(rows.size(), 1);
+        QCOMPARE(rows[0].status, Status::New);
+        QCOMPARE(rows[0].draft.units.size(), 3);
     }
 
     // 15 pcs di baris pertama dan 10 dus di baris berikutnya
@@ -565,7 +580,9 @@ private slots:
     {
         Importer shop;
         shop.seedMockItems();
-        const auto plan = shop.plan(kCode, {{{u"Mi goreng instan"_s}, {u"3600"_s}, {u"8,99E+12"_s}}, {{u"Beras ramos"_s}, {u"16000"_s}, {u"#N/A"_s}}, {{u"Kecap"_s}, {u"9000"_s}, {u"8,99E+12"_s}}});
+        const auto plan = shop.plan(kCode, {{{u"Mi goreng instan"_s}, {u"3600"_s}, {u"8,99E+12"_s}}, {{u"Beras ramos"_s}, {u"16000"_s}, {u"#N/A"_s}}, {{u"Kecap"_s}, {u"9000"_s}, {u"8,99E+12"_s}},
+                                            {{u"Teh botol 350 ml"_s}, {u"4500"_s}, {u"#N/A"_s}}});
+        QCOMPARE(plan.rows[3].status, Status::Existing);
         QCOMPARE(plan.rows[0].status, Status::Existing);
         QCOMPARE(plan.rows[1].status, Status::Existing);
         QCOMPARE(plan.rows[2].problem, RowProblem::BarcodeDamaged);

@@ -6,6 +6,8 @@ Aplikasi kasir dan stok untuk toko kelontong. Jalan di Windows tanpa internet, d
 
 Gratis untuk toko mana pun. Dibuat oleh Nathan William Tjang.
 
+[Unduh versi terbaru](https://github.com/NathanLABs/Kasir-Stok/releases/latest) untuk Windows 10 dan 11.
+
 ![Layar kasir dengan rak barang di kiri dan keranjang di kanan](docs/gambar/id/kasir.png)
 
 Barang bisa dijual per biji, per kilo, atau per liter. Satu barang boleh punya beberapa satuan. Mi instan, misalnya, bisa dijual per bungkus atau per dus dan stoknya tetap satu.
@@ -30,11 +32,21 @@ Kirim laporan ke Google Sheets direncanakan untuk 1.0.
 
 ![Lembar pembayaran dengan total, uang diterima, dan kembalian](docs/gambar/id/bayar.png)
 
+## Yang baru di 0.2
+
+- Kasbon per pelanggan. Sebagian boleh dibayar dulu, sisanya dicicil.
+- Retur sebagian barang. Isi dus juga bisa dikembalikan per biji.
+- Tutup kasir dengan modal awal, uang keluar, dan selisih uang di laci.
+- Laporan omzet, laba kotor, cara bayar, dan barang terlaris untuk tanggal yang dipilih.
+- Ekspor ke lima format, dan impor barang dari Excel atau CSV.
+
+Rinciannya ada di [catatan rilis 0.2.0](https://github.com/NathanLABs/Kasir-Stok/releases/tag/v0.2.0).
+
 ## Memasang
 
 Perlu Windows 10 (versi 1809 atau lebih baru) atau Windows 11, 64-bit. Tidak ada yang perlu dipasang lebih dulu.
 
-1. Unduh `KasirStok-0.2.0-setup.exe` dari halaman [Releases](https://github.com/NathanLABs/Kasir-Stok/releases). Kalau belum ada, installernya bisa [dibuat sendiri](#membangun-sendiri).
+1. Unduh `KasirStok-0.2.0-setup.exe` dari [halaman rilis terbaru](https://github.com/NathanLABs/Kasir-Stok/releases/latest).
 2. Jalankan. Windows mungkin menampilkan "Windows melindungi PC Anda", karena installernya tidak ditandatangani dengan sertifikat berbayar. Pilih **Info selengkapnya**, lalu **Tetap jalankan**.
 3. Buka Kasir Stok dan ikuti pengaturan awalnya: info toko, PIN Pemilik, dan kode pemulihan. Tulis kode pemulihannya di kertas. Kalau PIN Pemilik lupa, hanya kode itu yang bisa membuka aplikasinya lagi.
 
@@ -80,7 +92,7 @@ Waktu membayar, pilih **Kasbon** lalu pilih pelanggannya. Sebagian boleh dibayar
 
 ### Retur
 
-Buka transaksinya di **Riwayat**, pilih **Retur barang**, lalu isi banyaknya. Isi dus bisa dikembalikan per biji. Untuk kasbon, sisa kasbonnya dipotong dulu dan yang kembali tunai hanya uang yang pernah dibayar. Barang rusak langsung dicatat keluar, jadi tidak ikut terjual lagi.
+Buka transaksinya di **Riwayat**, pilih **Retur barang**, lalu isi banyaknya. Isi dus bisa dikembalikan per biji. Untuk kasbon, sisa kasbonnya dipotong dulu dan yang kembali tunai hanya uang yang pernah dibayar. Jumlah yang harus diserahkan tetap tertulis di Riwayat. Barang rusak langsung dicatat keluar, jadi tidak ikut terjual lagi.
 
 ### Tutup kasir
 
@@ -96,7 +108,9 @@ Pilih tanggalnya, dan lihat omzet, laba kotor, cara bayar, serta barang terlaris
 
 ### Impor barang
 
-Di menu **Barang**, pilih **Impor**, lalu **Buka folder contoh**. Isi `contoh-barang.xlsx` dengan barangmu dan simpan dengan nama lain. Sebelum disimpan, aplikasi menunjukkan barang mana yang siap dan mana yang bermasalah beserta alasannya. Penjelasan kolomnya ada di [CARA-IMPOR.txt](Preparation/CARA-IMPOR.txt).
+Di menu **Barang**, pilih **Impor**, lalu **Buka folder contoh**. Isi `contoh-barang.xlsx` dengan barangmu dan simpan dengan nama lain. Sebelum disimpan, aplikasi menunjukkan harga, modal, dan stok yang terbaca, juga barang yang bermasalah beserta alasannya. Penjelasan kolomnya ada di [CARA-IMPOR.txt](Preparation/CARA-IMPOR.txt).
+
+Harga banyak barang bisa diganti sekaligus: ekspor daftar barangnya ke Excel, ganti harganya, lalu impor lagi dan pilih **Perbarui harga jualnya**.
 
 Kalau barcode di Excel berubah jadi `8,99E+12`, barcodenya sudah rusak. Ubah kolomnya jadi Teks, lalu ketik lagi.
 

@@ -6,6 +6,8 @@ A point-of-sale and stock app for small Indonesian grocery shops (*toko kelonton
 
 It is free for any shop to use. Made by Nathan William Tjang.
 
+[Download the latest version](https://github.com/NathanLABs/Kasir-Stok/releases/latest) for Windows 10 and 11.
+
 ![Selling screen with the item rack on the left and the cart on the right](docs/gambar/en/kasir.png)
 
 Items can be sold by piece, by weight, or by volume, and one item can have several units. Instant noodles, for example, can be sold by the pack or by the box from the same stock.
@@ -30,11 +32,21 @@ Sending reports to Google Sheets is planned for 1.0.
 
 ![Payment sheet with the total, cash received, and change](docs/gambar/en/bayar.png)
 
+## New in 0.2
+
+- Credit per customer. Part of a sale can be paid right away and the rest in installments.
+- Returning some of the items in a sale. A pack can come back piece by piece.
+- Closing the register with opening cash, cash taken out, and the difference in the drawer.
+- Reports with revenue, gross profit, payment methods, and best sellers for the dates you pick.
+- Export to five formats, and item import from Excel or CSV.
+
+The details are in the [0.2.0 release notes](https://github.com/NathanLABs/Kasir-Stok/releases/tag/v0.2.0).
+
 ## Installing
 
 You need Windows 10 (version 1809 or newer) or Windows 11, 64-bit. Nothing else has to be installed first.
 
-1. Download `KasirStok-0.2.0-setup.exe` from the [Releases](https://github.com/NathanLABs/Kasir-Stok/releases) page. If it is not there yet, you can [build it yourself](#building-it-yourself).
+1. Download `KasirStok-0.2.0-setup.exe` from the [latest release](https://github.com/NathanLABs/Kasir-Stok/releases/latest).
 2. Run it. Windows may show "Windows protected your PC", because the installer is not signed with a paid certificate. Choose **More info**, then **Run anyway**.
 3. Open Kasir Stok and follow the first setup: shop details, the owner's PIN, and a recovery code. Write the recovery code on paper. It is the only way back in if the owner's PIN is forgotten.
 
@@ -80,7 +92,7 @@ When paying, choose **Credit** and then the customer. Part of it can be paid rig
 
 ### Returns
 
-Open the sale in **History**, choose **Return items**, and enter how many. Items from a pack can come back one by one. For credit sales, the balance owed goes down first, and only money that was really paid is handed back. Damaged items are taken out of stock right away, so they are not sold again.
+Open the sale in **History**, choose **Return items**, and enter how many. Items from a pack can come back one by one. For credit sales, the balance owed goes down first, and only money that was really paid is handed back. History keeps showing how much to hand over. Damaged items are taken out of stock right away, so they are not sold again.
 
 ### Closing the register
 
@@ -96,7 +108,9 @@ Pick the dates to see revenue, gross profit, payment methods, and best sellers. 
 
 ### Importing items
 
-Under **Items**, choose **Import**, then **Open example folder**. Fill `contoh-barang.xlsx` with your own items and save it under another name. Before anything is saved, the app shows which items are ready and which have a problem, with the reason. The columns are explained in [CARA-IMPOR.txt](Preparation/CARA-IMPOR.txt).
+Under **Items**, choose **Import**, then **Open example folder**. Fill `contoh-barang.xlsx` with your own items and save it under another name. Before anything is saved, the app shows the price, cost, and stock it read, and which items have a problem, with the reason. The columns are explained in [CARA-IMPOR.txt](Preparation/CARA-IMPOR.txt).
+
+To change many prices at once, export the item list to Excel, edit the prices, then import it again and choose **Update their price**.
 
 If a barcode in Excel turns into `8.99E+12`, it is already damaged. Set the column to Text and type it again.
 

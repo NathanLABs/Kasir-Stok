@@ -227,7 +227,7 @@ private slots:
         QCOMPARE(tables[3].rows.size(), 9);
         Rupiah revenue = 0, sold = 0;
         for (const auto &row : tables[4].rows)
-            revenue += row.last().number;
+            revenue += row[9].number;
         for (const auto &row : tables[3].rows)
             sold += row[3].number;
         QCOMPARE(revenue, 562'000);
@@ -235,6 +235,8 @@ private slots:
         QCOMPARE(tables[4].rows.size(), 7);
         QCOMPARE(tables[4].rows[2][3].text, u"Batal"_s);
         QCOMPARE(tables[4].rows.last()[2].text, u"0005"_s);
+        QCOMPARE(tables[4].rows[5].last().number, 60'000);
+        QCOMPARE(tables[4].rows[0].last().kind, Cell::Kind::Empty);
         QCOMPARE(reportTables(*shop.reports, {{2026, 10, 1}, {2026, 12, 31}}, {})[1].rows[2][0].text, u"2026-12"_s);
     }
 

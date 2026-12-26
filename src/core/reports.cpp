@@ -163,25 +163,27 @@ QList<LedgerRow> ReportService::ledger(const DateRange &range) const
     Query sales(m_db, u"SELECT s.created_at, s.number, s.day, s.total, u.name, (SELECT max(method) FROM payments WHERE sale_id = s.id),"
                       " EXISTS (SELECT 1 FROM voids v WHERE v.sale_id = s.id),"
                       " (SELECT group_concat(item_name, ', ') FROM (SELECT item_name FROM sale_lines WHERE sale_id = s.id ORDER BY position)),"
-                      " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0)"
+                      " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0),"
+                      " (SELECT coalesce(sum(amount), 0) FROM payments WHERE sale_id = s.id AND method = 3)"
                       " FROM sales s JOIN users u ON u.id = s.user_id WHERE s.day BETWEEN ? AND ? ORDER BY s.day, s.number"_s,
                 days(range));
     while (sales.next()) {
         const bool voided = sales.flag(6);
         const Rupiah total = sales.i64(3);
         rows << LedgerRow{voided ? LedgerRow::Kind::Void : LedgerRow::Kind::Sale, fromStored(sales.i64(0)), sales.i32(1), dayOf(sales.text(2)),
-                          sales.text(7), PayMethod(sales.i32(5)), sales.text(4), sales.text(8), total, voided ? 0 : total};
+                          sales.text(7), PayMethod(sales.i32(5)), sales.text(4), sales.text(8), total, voided ? 0 : total,
+                          voided ? 0 : sales.i64(9)};
         times << sales.i64(0);
     }
     Query back(m_db, u"SELECT t.at, s.number, s.day, t.total, u.name, CASE WHEN t.to_debt > 0 THEN 3 WHEN t.to_transfer > 0 THEN 2 ELSE 0 END,"
                      " (SELECT group_concat(item_name, ', ') FROM (SELECT l.item_name FROM return_lines r JOIN sale_lines l ON l.id = r.sale_line_id"
                      " WHERE r.return_id = t.id ORDER BY l.position)),"
-                     " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0)"
+                     " (SELECT c.name FROM debt_entries d JOIN customers c ON c.id = d.customer_id WHERE d.sale_id = s.id AND d.kind = 0), t.to_debt"
                      " FROM returns t JOIN sales s ON s.id = t.sale_id JOIN users u ON u.id = t.user_id WHERE t.day BETWEEN ? AND ? ORDER BY t.id"_s,
                days(range));
     while (back.next()) {
         rows << LedgerRow{LedgerRow::Kind::Return, fromStored(back.i64(0)), back.i32(1), dayOf(back.text(2)), back.text(6), PayMethod(back.i32(5)),
-                          back.text(4), back.text(7), -back.i64(3), -back.i64(3)};
+                          back.text(4), back.text(7), -back.i64(3), -back.i64(3), -back.i64(8)};
         times << back.i64(0);
     }
     // bandingin QDateTime satu-satu lambat banget

@@ -63,6 +63,7 @@ struct LedgerRow
     QString customer;
     Rupiah total = 0;
     Rupiah revenue = 0; // batal = 0, retur = minus
+    Rupiah debt = 0;    // bagian omzetnya yang masuk kasbon
 };
 
 class ReportService

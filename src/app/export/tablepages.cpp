@@ -75,7 +75,7 @@ TablePages::TablePages(const QString &title, const QList<SheetTable> &tables, co
     : m_title(title), m_tables(tables), m_language(language), m_size(kPaper)
 {
     for (const auto &table : tables) {
-        if (table.headers.size() > 10)
+        if (table.headers.size() > 11)
             m_size = kPaper.transposed();
     }
     for (const auto &table : tables)

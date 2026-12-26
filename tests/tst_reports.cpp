@@ -84,6 +84,9 @@ private slots:
         QCOMPARE(rows[2].revenue, 0);
         QCOMPARE(rows[5].method, PayMethod::Debt);
         QCOMPARE(rows[5].customer, u"Bu Ani"_s);
+        QCOMPARE(rows[5].revenue, 97'000);
+        QCOMPARE(rows[5].debt, 60'000);
+        QCOMPARE(sumOf(rows, &LedgerRow::debt), 60'000);
         const auto &back = rows[6];
         QCOMPARE(back.kind, LedgerRow::Kind::Return);
         QCOMPARE(back.number, 5);

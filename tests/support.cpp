@@ -407,8 +407,13 @@ QString Shop::verifyAll() const
             byItem += item.revenue;
             profitByItem += item.profit;
         }
-        for (const auto &row : reports->ledger(all))
+        Rupiah owed = 0;
+        for (const auto &row : reports->ledger(all)) {
             byRow += row.revenue;
+            owed += row.debt;
+        }
+        if (owed != reports->methods(all)[size_t(PayMethod::Debt)])
+            wrong << QStringLiteral("kasbon di daftar transaksi berbeda dari cara bayar: %1").arg(owed);
         if (byMethod != summary.revenue || byDay != summary.revenue || byItem != summary.revenue || byRow != summary.revenue
             || sold != summary.sales)
             wrong << QStringLiteral("omzet laporan tidak satu jumlah: %1, cara bayar %2, hari %3, barang %4, daftar %5")

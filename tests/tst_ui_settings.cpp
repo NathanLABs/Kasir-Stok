@@ -1,4 +1,5 @@
 #include "app/backupscheduler.h"
+#include "app/google/googlesheets.h"
 #include "app/receipt/receiptview.h"
 #include "app/screens/login.h"
 #include "app/screens/settingsscreen.h"
@@ -353,6 +354,11 @@ private slots:
     {
         Office office(Backup);
         auto &shop = office.shop;
+        GoogleConfig config;
+        config.clientId = u"uji"_s;
+        QVERIFY(TokenStore(shop.dir.filePath(u"google.dat"_s)).save({u"token"_s, {}, {}, config.clientId}).ok());
+        shop.context->google().setConfig(config);
+        QVERIFY(shop.context->google().isSignedIn());
         const auto backup = shop.context->backup().backupTo(shop.dir.filePath(u"m"_s)).value();
         const auto path = shop.dir.filePath(u"KasirStok.db"_s);
         std::atomic<HANDLE> held = INVALID_HANDLE_VALUE;

@@ -767,6 +767,24 @@ private slots:
         QCOMPARE(s.revenueIn("Desember"), 15'000);
     }
 
+    // jualan tanpa buka kasir, lalu pilihannya dimatikan sebentar
+    void penjualanSebelumDimatikan_tidakTerlupa()
+    {
+        GoogleShop s;
+        s.closeRegister(false);
+        QVERIFY(s.g().setAutomatic(true).ok());
+        s.clock->t = QDateTime({2026, 12, 31}, {15, 0});
+        s.sell("beras", 1000);
+        s.clock->t = QDateTime({2027, 1, 1}, {7, 0});
+        QVERIFY(s.g().setAutomatic(false).ok());
+        s.clock->t = QDateTime({2027, 1, 1}, {7, 30});
+        QVERIFY(s.g().setAutomatic(true).ok());
+        s.day({2027, 1, 1}, "mi", 1000);
+        s.settle();
+        QCOMPARE(s.revenueIn("Desember"), 15'000);
+        QCOMPARE(s.revenueIn("Januari"), 3'500);
+    }
+
     // yang belum pernah dikirim tidak ikut terkirim waktu dinyalakan
     void dinyalakan_tidakMengirimBulanLama()
     {
@@ -893,6 +911,66 @@ private slots:
         s.settle();
         QCOMPARE(s.revenueIn("Desember"), 22'000);
         QVERIFY(s.g().refused().isEmpty() && !s.g().needsOwner());
+    }
+
+    // satu file bermasalah terus, padahal internetnya tadi juga sempat putus
+    void satuFileBermasalah_bulanLainTetapTerkirim_data()
+    {
+        QTest::addColumn<int>("status");
+        QTest::newRow("ditolak") << 403;
+        QTest::newRow("gangguan server") << 500;
+    }
+
+    void satuFileBermasalah_bulanLainTetapTerkirim()
+    {
+        QFETCH(int, status);
+        GoogleShop s;
+        QVERIFY(s.g().setAutomatic(true).ok());
+        const auto sale = s.sell("beras", 1000);
+        s.day({2026, 12, 30}, "minyak", 1000);
+        s.settle();
+        s.troubles << FakeGoogle::Trouble{status, "{}", 9999, s.files.firstKey() + u":batchUpdate"_s};
+        s.disconnectInternet();
+        s.clock->t = QDateTime({2027, 1, 2}, {9, 0});
+        s.cancel(sale);
+        s.day({2027, 1, 2}, "mi", 1000);
+        QTRY_VERIFY(s.g().problem().has_value());
+        s.connectInternet();
+        QTRY_COMPARE_WITH_TIMEOUT(s.g().waiting(), QList<QDate>{QDate(2026, 12, 1)}, 10'000);
+        QCOMPARE(s.revenueIn("Januari"), 3'500);
+        s.troubles.clear();
+        s.settle();
+        QCOMPARE(s.revenueIn("Desember"), 22'000);
+    }
+
+    void dipulihkanSetelahDimatikan_tetapMati()
+    {
+        GoogleShop s;
+        QVERIFY(s.g().setAutomatic(true).ok());
+        s.day({2026, 12, 30}, "beras", 1000);
+        s.settle();
+        const auto backup = s.context->backup().backupTo(s.dir.path());
+        QVERIFY(backup.ok());
+        QVERIFY(s.g().setAutomatic(false).ok());
+        const auto asked = s.requests.size();
+        s.restoreFrom(backup.value());
+        QVERIFY(!s.g().automatic());
+        QTest::qWait(60);
+        QCOMPARE(s.requests.size(), asked);
+    }
+
+    // data toko yang kosong bukan pilihan Pemilik, jadi pilihan di cadangan yang dipakai
+    void dipulihkanKeTokoKosong_pilihanCadanganDipakai()
+    {
+        GoogleShop s;
+        QVERIFY(s.g().setAutomatic(true).ok());
+        s.day({2026, 12, 30}, "beras", 1000);
+        const auto backup = s.context->backup().backupTo(s.dir.path());
+        QVERIFY(backup.ok());
+        UiShop empty(UiShop::Fill::Nothing, false, s.config());
+        QVERIFY(empty.context->restore(backup.value()).ok());
+        empty.context->scheduler().waitIdle();
+        QVERIFY(empty.context->google().automatic());
     }
 
     // kiriman yang terputus tidak boleh menghapus isi yang sudah ada

@@ -268,25 +268,27 @@ void GoogleSheets::stopSending()
 
 bool GoogleSheets::automatic() const
 {
-    return m_context.settings().raw(u"google.auto"_s) == "1"_L1;
+    return m_context.isOpen() && m_context.settings().raw(u"google.auto"_s) == "1"_L1;
 }
 
 Result<void> GoogleSheets::setAutomatic(bool on)
 {
+    const bool before = automatic();
     if (const auto saved = m_context.settings().setRaw({{u"google.auto"_s, on ? u"1"_s : u"0"_s}}); !saved.ok())
         return saved;
     m_problem.reset();
     m_refused.clear();
     m_tried.clear();
-    if (on) {
+    if (on || before) {
         matchData(false);
-        // yang diubah selagi pilihannya mati. bulan yang belum pernah dikirim tidak ikut
         QList<QDate> months;
         if (m_notes.seen.isValid())
             months = m_context.reports().changedMonths(m_notes.seen);
-        months.removeIf([this](const QDate &month) { return !m_notes.files.contains(month); });
+        // selagi mati, bulan yang belum pernah dikirim tidak ikut dicatat
+        if (!before)
+            months.removeIf([this](const QDate &month) { return !m_notes.files.contains(month); });
         queue(months);
-        if (isSignedIn() && !m_notes.waiting.isEmpty())
+        if (on && isSignedIn() && !m_notes.waiting.isEmpty())
             m_timer.start(kSoonSeconds * m_pace);
     }
     emit changed();
@@ -423,14 +425,17 @@ void GoogleSheets::updated(const QDate &month, const Result<QString> &file)
         m_notes.lastFile = file.value();
         save();
     } else if (file.error().code == ErrorCode::GoogleRefused) {
-        // bulan lain tetap dikirim
+        m_problem.reset();
         m_refused[month] = file.error();
-        m_tried << month;
     } else {
         m_problem = file.error();
     }
+    // Google menjawab, jadi bulan lain tetap dikirim
+    const bool reached = !m_problem || m_problem->code == ErrorCode::GoogleBusy;
+    if (!file.ok() && reached)
+        m_tried << month;
     emit changed();
-    if (!m_problem)
+    if (reached)
         update();
     if (!m_updating && isSignedIn() && !m_notes.waiting.isEmpty())
         retryLater();
@@ -472,7 +477,9 @@ void GoogleSheets::dataClosing()
 {
     ++m_round;
     m_timer.stop();
-    m_wasAutomatic = m_context.isOpen() && automatic();
+    m_wasAutomatic.reset();
+    if (m_context.isOpen() && m_context.reports().trace().firstAt != 0)
+        m_wasAutomatic = automatic();
     m_signingIn = m_sending = m_revoking = false;
     m_updating.reset();
     if (!m_engine)
@@ -490,8 +497,8 @@ void GoogleSheets::dataOpened(bool replaced)
     m_tried.clear();
     m_failures = 0;
     // pilihannya milik komputer ini, jadi tidak ikut mundur ke isi cadangan
-    if (replaced && matchData(true) && m_wasAutomatic && isSignedIn())
-        (void)m_context.settings().setRaw({{u"google.auto"_s, u"1"_s}});
+    if (replaced && matchData(true) && m_wasAutomatic)
+        (void)m_context.settings().setRaw({{u"google.auto"_s, *m_wasAutomatic ? u"1"_s : u"0"_s}});
     emit changed();
     onStart();
 }

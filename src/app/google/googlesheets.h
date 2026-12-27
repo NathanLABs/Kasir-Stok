@@ -110,7 +110,7 @@ private:
     QSet<QDate> m_tried; // yang sudah ditolak di putaran ini
     QMap<QDate, Error> m_refused;
     bool m_again = false;
-    bool m_wasAutomatic = false;
+    std::optional<bool> m_wasAutomatic; // kosong = belum ada data toko
     int m_failures = 0;
     std::optional<Error> m_problem;
 };

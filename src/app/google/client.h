@@ -30,7 +30,7 @@ public:
 
     void setLogin(const QString &refreshToken, const GoogleTokens &fresh = {});
     void forgetLogin();
-    void revoke(const QString &refreshToken);
+    void revoke(const QString &refreshToken, std::function<void()> unreachable = {});
     bool hasLogin() const { return !m_refresh.isEmpty(); }
     void setPace(int ms) { m_pace = ms; }
 
@@ -46,6 +46,7 @@ private:
     void run(const std::shared_ptr<Call> &call);
     void send(const std::shared_ptr<Call> &call);
     void renew();
+    void loginLost();
     void settle(const std::shared_ptr<Call> &call, const Result<QJsonObject> &result);
     void failWaiting(const Error &error);
 

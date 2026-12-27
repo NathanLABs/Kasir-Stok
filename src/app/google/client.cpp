@@ -64,12 +64,25 @@ void GoogleClient::forgetLogin()
     m_access.clear();
 }
 
-void GoogleClient::revoke(const QString &refreshToken)
+void GoogleClient::revoke(const QString &refreshToken, std::function<void()> unreachable)
 {
     auto request = googleRequest(m_config.revoke);
     request.setHeader(QNetworkRequest::ContentTypeHeader, u"application/x-www-form-urlencoded"_s);
     auto *reply = m_network.post(request, formOf({{u"token"_s, refreshToken}}));
-    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    connect(reply, &QNetworkReply::finished, this, [reply, unreachable] {
+        reply->deleteLater();
+        // 400 artinya memang sudah tidak berlaku
+        if (const int status = answerOf(*reply).status; unreachable && (status == 0 || status >= 500))
+            unreachable();
+    });
+}
+
+void GoogleClient::loginLost()
+{
+    m_refresh.clear();
+    m_access.clear();
+    emit expired(); // lebih dulu, supaya yang menunggu tahu harus masuk lagi
+    failWaiting({ErrorCode::GoogleExpired});
 }
 
 // permintaan yang masih jalan tidak pernah melapor lagi
@@ -143,14 +156,10 @@ void GoogleClient::renew()
         }
         const auto why = json["error"_L1].toString();
         qWarning("Token Google tidak bisa diperbarui: HTTP %d %s %s", status, qPrintable(why), qPrintable(trouble));
-        if (why == "invalid_grant"_L1) {
-            m_refresh.clear();
-            m_access.clear();
-            emit expired(); // lebih dulu, supaya yang menunggu tahu harus masuk lagi
-            failWaiting({ErrorCode::GoogleExpired});
-        } else {
+        if (why == "invalid_grant"_L1)
+            loginLost();
+        else
             failWaiting({status == 0 ? ErrorCode::GoogleOffline : status == 429 || status >= 500 ? ErrorCode::GoogleBusy : ErrorCode::GoogleRefused});
-        }
     });
 }
 
@@ -186,6 +195,11 @@ void GoogleClient::send(const std::shared_ptr<Call> &call)
                 m_access.clear();
             return run(call);
         }
+        if (status == 401) {
+            if (token == m_access)
+                loginLost();
+            return settle(call, ErrorCode::GoogleExpired);
+        }
         const auto error = json["error"_L1].toObject();
         const bool busy = isBusy(status, error), server = status >= 500 || (status >= 200 && status < 300);
         const int allowed = busy ? kBusyTries : call->repeat == Repeat::Never ? 1 : server ? kServerTries : status == 0 ? kNetworkTries : 1;
@@ -194,7 +208,7 @@ void GoogleClient::send(const std::shared_ptr<Call> &call)
             return QTimer::singleShot(wait, this, [this, call] { run(call); });
         }
         const auto code = status == 0 ? ErrorCode::GoogleOffline : busy || server ? ErrorCode::GoogleBusy : status == 404 ? ErrorCode::GoogleGone
-                        : status == 401 ? ErrorCode::GoogleExpired : ErrorCode::GoogleRefused;
+                        : ErrorCode::GoogleRefused;
         settle(call, Error{code, {}, u"HTTP %1 %2 %3%4"_s.arg(status).arg(error["status"_L1].toString(), error["message"_L1].toString().left(300), status == 0 ? trouble : QString())});
     });
 }

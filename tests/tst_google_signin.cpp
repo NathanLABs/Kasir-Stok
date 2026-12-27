@@ -285,6 +285,18 @@ private slots:
         QCOMPARE(google.count(u"/token"_s), 1);
     }
 
+    // sudah diperbarui, tapi tetap ditolak
+    void aksesDitolakTerus_mintaMasukLagi()
+    {
+        FakeGoogle google;
+        Client c(google);
+        QSignalSpy expired(&c.client, &GoogleClient::expired);
+        google.troubles << FakeGoogle::Trouble{401, "{}", 99, u"/about"_s};
+        QCOMPARE(c.answer().error().code, ErrorCode::GoogleExpired);
+        QCOMPARE(expired.size(), 1);
+        QVERIFY(!c.client.hasLogin());
+    }
+
     void tokenBaruDariGoogle_disimpan()
     {
         FakeGoogle google;

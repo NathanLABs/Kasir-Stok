@@ -1,3 +1,4 @@
+#include "app/google/client.h"
 #include "app/google/signin.h"
 #include "app/google/tokenstore.h"
 #include "fakegoogle.h"
@@ -51,6 +52,33 @@ struct SignIn
     QList<QUrl> opened;
     std::optional<GoogleTokens> tokens;
     std::optional<Error> error;
+};
+
+struct Client
+{
+    explicit Client(FakeGoogle &google) : google(google), client(google.config(), network)
+    {
+        network.setProxy(QNetworkProxy::NoProxy);
+        client.setPace(1);
+        client.setLogin(google.signedInAs(google.account));
+    }
+    QUrl about() const { return QUrl(google.config().drive.toString() + u"/about?fields=user"_s); }
+    void ask(GoogleClient::Repeat repeat = GoogleClient::Repeat::Safe)
+    {
+        client.call("GET", about(), {}, [this](const Result<QJsonObject> &r) { answers << r; }, repeat);
+    }
+    Result<QJsonObject> answer()
+    {
+        const auto had = answers.size();
+        ask();
+        [&] { QTRY_VERIFY_WITH_TIMEOUT(answers.size() > had, 5000); }();
+        return answers.last();
+    }
+
+    FakeGoogle &google;
+    QNetworkAccessManager network;
+    GoogleClient client;
+    QList<Result<QJsonObject>> answers;
 };
 
 } // namespace
@@ -218,6 +246,166 @@ private slots:
         QVERIFY(s.tokens);
         QVERIFY(!google.requests.last().body.contains("client_secret"));
     }
+
+    // --- permintaan ---
+
+    void tokenDiperbaruiSekali_untukBanyakPermintaan()
+    {
+        FakeGoogle google;
+        Client c(google);
+        for (int i = 0; i < 5; ++i)
+            c.ask();
+        QTRY_COMPARE(c.answers.size(), 5);
+        for (const auto &a : c.answers)
+            QCOMPARE(a.value()["user"_L1]["emailAddress"_L1].toString(), google.account);
+        QCOMPARE(google.count(u"/token"_s), 1);
+    }
+
+    void aksesDicabut_diperbaruiLaluDiulang()
+    {
+        FakeGoogle google;
+        Client c(google);
+        QVERIFY(c.answer().ok());
+        google.expireAccess();
+        QVERIFY(c.answer().ok());
+        QCOMPARE(google.count(u"/token"_s), 2);
+        QCOMPARE(google.count(u"/about"_s), 3);
+    }
+
+    void loginDicabut_mintaMasukLagi()
+    {
+        FakeGoogle google;
+        Client c(google);
+        QSignalSpy expired(&c.client, &GoogleClient::expired);
+        google.revokeEverything();
+        QCOMPARE(c.answer().error().code, ErrorCode::GoogleExpired);
+        QTRY_COMPARE(expired.size(), 1);
+        QVERIFY(!c.client.hasLogin());
+        QCOMPARE(c.answer().error().code, ErrorCode::GoogleExpired);
+        QCOMPARE(google.count(u"/token"_s), 1);
+    }
+
+    void tokenBaruDariGoogle_disimpan()
+    {
+        FakeGoogle google;
+        google.rotateRefresh = true;
+        Client c(google);
+        QSignalSpy renewed(&c.client, &GoogleClient::renewed);
+        QVERIFY(c.answer().ok());
+        QCOMPARE(renewed.size(), 1);
+        google.expireAccess();
+        QVERIFY(c.answer().ok());
+    }
+
+    void sibuk_dicobaLagi_data()
+    {
+        QTest::addColumn<int>("status");
+        QTest::addColumn<QByteArray>("body");
+        QTest::addColumn<int>("times");
+        QTest::addColumn<bool>("ok");
+        const QByteArray limit = R"({"error":{"code":403,"errors":[{"reason":"rateLimitExceeded"}]}})";
+        QTest::newRow("429 dua kali") << 429 << QByteArray("{}") << 2 << true;
+        QTest::newRow("429 terus") << 429 << QByteArray("{}") << 99 << false;
+        QTest::newRow("403 kena batas") << 403 << limit << 3 << true;
+        QTest::newRow("503 dua kali") << 503 << QByteArray("<html>") << 2 << true;
+        QTest::newRow("500 terus") << 500 << QByteArray("<html>") << 99 << false;
+        QTest::newRow("putus sekali") << 0 << QByteArray() << 1 << true;
+        QTest::newRow("200 tapi bukan JSON") << 200 << QByteArray("<html>Login ke WiFi</html>") << 99 << false;
+    }
+
+    void sibuk_dicobaLagi()
+    {
+        QFETCH(int, status);
+        QFETCH(QByteArray, body);
+        QFETCH(int, times);
+        QFETCH(bool, ok);
+        FakeGoogle google;
+        google.troubles << FakeGoogle::Trouble{status, body, times, u"/about"_s};
+        Client c(google);
+        const auto a = c.answer();
+        QCOMPARE(a.ok(), ok);
+        if (!ok) {
+            QCOMPARE(a.error().code, ErrorCode::GoogleBusy);
+            QVERIFY(google.count(u"/about"_s) <= 7);
+        }
+    }
+
+    void yangTidakBolehDiulang_dikirimSekali()
+    {
+        FakeGoogle google;
+        google.troubles << FakeGoogle::Trouble{503, {}, 9, u"/about"_s};
+        Client c(google);
+        c.ask(GoogleClient::Repeat::Never);
+        QTRY_COMPARE(c.answers.size(), 1);
+        QCOMPARE(c.answers[0].error().code, ErrorCode::GoogleBusy);
+        QCOMPARE(google.count(u"/about"_s), 1);
+        // Qt sendiri mengirim lagi sampai dua kali kalau diputus sebelum dijawab
+        google.troubles = {{0, {}, 99, u"/about"_s}};
+        google.requests.clear();
+        c.ask(GoogleClient::Repeat::Never);
+        QTRY_COMPARE(c.answers.size(), 2);
+        QCOMPARE(c.answers[1].error().code, ErrorCode::GoogleOffline);
+        QVERIFY(google.count(u"/about"_s) <= 3);
+    }
+
+    void internetPutus()
+    {
+        FakeGoogle google;
+        Client c(google);
+        google.disconnectInternet();
+        QCOMPARE(c.answer().error().code, ErrorCode::GoogleOffline);
+        QVERIFY(c.client.hasLogin());
+        google.connectInternet();
+        QVERIFY(c.answer().ok());
+    }
+
+    void ditolak_tidakDiulang()
+    {
+        FakeGoogle google;
+        google.troubles << FakeGoogle::Trouble{403, R"({"error":{"code":403,"status":"PERMISSION_DENIED","message":"disabled"}})", 9, u"/about"_s};
+        Client c(google);
+        QCOMPARE(c.answer().error().code, ErrorCode::GoogleRefused);
+        QCOMPARE(google.count(u"/about"_s), 1);
+    }
+
+    // token jangan sampai terkirim ke alamat lain
+    void alihan_tidakDiikuti()
+    {
+        FakeGoogle google, stranger;
+        Client c(google);
+        google.troubles << FakeGoogle::Trouble{302, {}, 9, u"/about"_s};
+        QVERIFY(!c.answer().ok());
+        QCOMPARE(stranger.requests.size(), 0);
+    }
+
+    void dihentikan_tidakMelaporLagi()
+    {
+        FakeGoogle google;
+        google.delayMs = 40;
+        Client c(google);
+        c.ask();
+        QTest::qWait(10);
+        c.client.stopAll();
+        QTest::qWait(150);
+        QCOMPARE(c.answers.size(), 0);
+        QVERIFY(c.answer().ok());
+    }
+
+    void keluar_mencabutIzin()
+    {
+        FakeGoogle google;
+        Client c(google);
+        const auto token = google.signedInAs(google.account);
+        c.client.setLogin(token);
+        c.client.revoke(token);
+        c.client.forgetLogin();
+        QTRY_COMPARE(google.count(u"/revoke"_s), 1);
+        QVERIFY(!c.client.hasLogin());
+        c.client.setLogin(token);
+        QCOMPARE(c.answer().error().code, ErrorCode::GoogleExpired);
+    }
+
+    // --- simpanan ---
 
     void simpanan_terkunciDanBisaDibaca()
     {

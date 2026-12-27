@@ -40,6 +40,7 @@ add_library(ksapp STATIC
   export/exportbutton.h export/exportbutton.cpp
   export/exporter.h export/exporter.cpp
   export/tablepages.h export/tablepages.cpp
+  google/client.h google/client.cpp
   google/config.h google/config.cpp
   google/http.h google/http.cpp
   google/signin.h google/signin.cpp

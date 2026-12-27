@@ -28,7 +28,13 @@ Buka dua halaman ini dan pilih **Enable** di masing-masing:
 2. **App name**: `Kasir Stok`. **User support email**: pilih emailmu. Lanjut dengan **Next**.
 3. **Audience**: pilih **External**, lalu **Next**.
 4. **Contact information**: isi emailmu, lalu **Next**.
-5. Centang persetujuannya, pilih **Continue**, lalu **Create**.
+5. Baca dan centang persetujuannya, pilih **Continue**, lalu **Create**.
+6. Buka [console.cloud.google.com/auth/branding](https://console.cloud.google.com/auth/branding), isi tautannya, lalu pilih **Save**. Google mewajibkan halaman privasi untuk aplikasi yang dibuka untuk umum.
+   - **Application home page**: `https://github.com/NathanLABs/Kasir-Stok`
+   - **Application privacy policy link**: `https://github.com/NathanLABs/Kasir-Stok/blob/main/docs/privasi.md`
+   - **Authorized domains**: pilih **Add domain**, lalu isi `github.com`
+
+Logonya dikosongkan saja. Kalau diisi, aplikasinya harus diverifikasi Google dulu.
 
 ## 4. Pilih izinnya
 
@@ -50,17 +56,12 @@ Izin ini hanya membuka file yang dibuat Kasir Stok sendiri. File lain di Google 
 
 Jangan dilewati. Selama statusnya masih **Testing**, login setiap toko habis setelah tujuh hari.
 
-Kalau Google meminta tautan dulu, buka [console.cloud.google.com/auth/branding](https://console.cloud.google.com/auth/branding) dan isi dua ini, lalu simpan dan ulangi langkah di atas:
-
-- **Application home page**: `https://github.com/NathanLABs/Kasir-Stok`
-- **Application privacy policy link**: `https://github.com/NathanLABs/Kasir-Stok/blob/main/docs/privasi.md`
-
 Aplikasinya tidak perlu diverifikasi Google, karena izinnya termasuk yang tidak sensitif. Tanpa verifikasi, halaman izin Google bisa saja tidak menampilkan nama Kasir Stok. Verifikasi nama perlu domain milik sendiri.
 
 ## 6. Ambil kuncinya
 
 1. Buka [console.cloud.google.com/auth/clients](https://console.cloud.google.com/auth/clients), lalu pilih **Create client**.
-2. **Application type**: **Desktop app**. **Name**: `Kasir Stok Windows`. Pilih **Create**.
+2. **Application type**: **Desktop app**. **Name**: `Kasir Stok Windows`. Yang lain dibiarkan kosong. Pilih **Create**.
 3. Di jendela yang muncul, pilih **Download JSON**. Google hanya menampilkannya sekali.
 4. Ganti nama filenya menjadi `google-client.json`, lalu pindahkan ke folder proyek ini, sejajar dengan `README.md`.
 

@@ -28,7 +28,13 @@ Open these two pages and choose **Enable** on each:
 2. **App name**: `Kasir Stok`. **User support email**: choose your address. Continue with **Next**.
 3. **Audience**: choose **External**, then **Next**.
 4. **Contact information**: enter your email address, then **Next**.
-5. Tick the agreement, choose **Continue**, then **Create**.
+5. Read and tick the agreement, choose **Continue**, then **Create**.
+6. Open [console.cloud.google.com/auth/branding](https://console.cloud.google.com/auth/branding), fill in the links, then choose **Save**. Google requires a privacy page for apps that are open to everyone.
+   - **Application home page**: `https://github.com/NathanLABs/Kasir-Stok`
+   - **Application privacy policy link**: `https://github.com/NathanLABs/Kasir-Stok/blob/main/docs/privacy.md`
+   - **Authorized domains**: choose **Add domain**, then enter `github.com`
+
+Leave the logo empty. With a logo, Google has to verify the app first.
 
 ## 4. Choose the permission
 
@@ -50,17 +56,12 @@ This permission only opens files that Kasir Stok made itself. Other files in Goo
 
 Don't skip this. While the status is still **Testing**, every shop's sign-in runs out after seven days.
 
-If Google asks for links first, open [console.cloud.google.com/auth/branding](https://console.cloud.google.com/auth/branding), fill in these two, save, and repeat the steps above:
-
-- **Application home page**: `https://github.com/NathanLABs/Kasir-Stok`
-- **Application privacy policy link**: `https://github.com/NathanLABs/Kasir-Stok/blob/main/docs/privacy.md`
-
 The app does not need to be verified by Google, because the permission is a non-sensitive one. Without verification, Google's permission page may leave out the name Kasir Stok. Verifying the name takes a domain of your own.
 
 ## 6. Get the key
 
 1. Open [console.cloud.google.com/auth/clients](https://console.cloud.google.com/auth/clients), then choose **Create client**.
-2. **Application type**: **Desktop app**. **Name**: `Kasir Stok Windows`. Choose **Create**.
+2. **Application type**: **Desktop app**. **Name**: `Kasir Stok Windows`. Leave the rest empty. Choose **Create**.
 3. In the window that appears, choose **Download JSON**. Google shows it only once.
 4. Rename the file to `google-client.json` and move it into this project's folder, next to `README.md`.
 

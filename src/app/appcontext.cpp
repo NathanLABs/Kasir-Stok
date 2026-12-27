@@ -119,7 +119,7 @@ Result<void> AppContext::restore(const QString &file)
         return opened;
     }
     m_scheduler->databaseReopened();
-    m_google->dataOpened();
+    m_google->dataOpened(restored.ok());
     if (restored.ok()) {
         user.reset();
         m_scheduler->run();

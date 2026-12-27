@@ -30,11 +30,12 @@ public:
 
     void setLogin(const QString &refreshToken, const GoogleTokens &fresh = {});
     void forgetLogin();
-    void revoke(const QString &refreshToken, std::function<void()> unreachable = {});
+    void revoke(const QString &refreshToken, std::function<void(bool reached)> done = {});
     bool hasLogin() const { return !m_refresh.isEmpty(); }
     void setPace(int ms) { m_pace = ms; }
 
-    void call(const QByteArray &verb, const QUrl &url, const QJsonObject &body, Done done, Repeat repeat = Repeat::Safe);
+    // owner hilang = permintaannya dibatalkan
+    void call(const QByteArray &verb, const QUrl &url, const QJsonObject &body, Done done, Repeat repeat = Repeat::Safe, QObject *owner = nullptr);
     void stopAll();
 
 signals:

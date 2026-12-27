@@ -2,12 +2,15 @@
 
 #include "app/google/config.h"
 
+#include <QDateTime>
 #include <QHash>
 #include <QJsonObject>
 #include <QMap>
 #include <QNetworkAccessManager>
 #include <QTcpServer>
 #include <QUrlQuery>
+
+#include <functional>
 
 class QTcpSocket;
 
@@ -38,6 +41,8 @@ public:
         QString locale;
         QList<Sheet> sheets;
         bool trashed = false;
+        bool locked = false;
+        QDateTime created;
 
         const Sheet *sheet(const QString &title) const;
     };
@@ -89,6 +94,7 @@ public:
     bool driveOff = false;
     bool rotateRefresh = false;
     int delayMs = 0;
+    std::function<QDateTime()> time = QDateTime::currentDateTimeUtc;
     QList<Trouble> troubles;
     QList<Request> requests;
     QMap<QString, File> files;
@@ -108,6 +114,7 @@ private:
     std::pair<int, QJsonObject> token(const QUrlQuery &form);
     std::pair<int, QJsonObject> spreadsheets(const Request &request, const QString &account);
     static QString apply(File &file, const QJsonObject &request);
+    QJsonArray search(const QString &query, const QString &account) const;
 
     QTcpServer m_server;
     quint16 m_port = 0;

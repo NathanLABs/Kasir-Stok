@@ -45,7 +45,7 @@ QJsonObject formatOf(Cell::Kind kind)
     case Cell::Kind::Money: return format(u"NUMBER"_s, u"#,##0"_s);
     case Cell::Kind::Date: return format(u"DATE"_s, u"dd/mm/yyyy"_s);
     case Cell::Kind::Time: return format(u"TIME"_s, u"hh:mm"_s);
-    default: return {};
+    default: return QJsonObject{};
     }
 }
 
@@ -60,6 +60,12 @@ int widthOf(const SheetTable &table, qsizetype column)
     for (qsizetype i = 0; i < qMin<qsizetype>(table.rows.size(), 500); ++i)
         longest = qMax(longest, table.rows[i].value(column).kind == Cell::Kind::Text ? table.rows[i][column].text.size() : 12);
     return int(qBound(qsizetype(80), longest * 8 + 16, qsizetype(360)));
+}
+
+bool isFileId(const QString &text)
+{
+    static const QRegularExpression valid(u"^[A-Za-z0-9_-]+$"_s);
+    return valid.match(text).hasMatch();
 }
 
 QString markOf()
@@ -81,6 +87,12 @@ QJsonObject renameFile(const QString &title)
     return {{u"updateSpreadsheetProperties"_s, QJsonObject{{u"properties"_s, QJsonObject{{u"title"_s, title}}}, {u"fields"_s, u"title"_s}}}};
 }
 
+// kosong = formatnya dihapus
+QJsonObject formatCells(const QJsonObject &range, const QJsonObject &format, const QString &field)
+{
+    return {{u"repeatCell"_s, QJsonObject{{u"range"_s, range}, {u"cell"_s, format}, {u"fields"_s, u"userEnteredFormat."_s + field}}}};
+}
+
 QJsonObject grow(int tab, const QString &dimension, qsizetype length)
 {
     return {{u"appendDimension"_s, QJsonObject{{u"sheetId"_s, tab}, {u"dimension"_s, dimension}, {u"length"_s, length}}}};
@@ -98,32 +110,30 @@ QJsonObject SheetWriter::newTab(const Tab &tab, int index)
                                           {u"gridProperties"_s, QJsonObject{{u"rowCount"_s, tab.rows}, {u"columnCount"_s, tab.columns}}}}}};
 }
 
-void SheetWriter::start(const SheetJob &job, Created created, Done done)
+void SheetWriter::start(const SheetJob &job, const SheetSteps &steps)
 {
     stop();
     m_job = job;
-    m_created = std::move(created);
-    m_done = std::move(done);
+    m_steps = steps;
     m_restarts = 0;
     m_fresh = false;
     if (m_job.file.isEmpty())
-        create(true);
+        makeFile();
     else
         look();
 }
 
 void SheetWriter::stop()
 {
-    ++m_round;
-    m_done = nullptr;
-    m_created = nullptr;
+    m_run = std::make_unique<QObject>();
+    m_steps = {};
     m_batch = {};
     m_job = {};
 }
 
 void SheetWriter::finish(const Result<QString> &result)
 {
-    const auto done = std::exchange(m_done, nullptr);
+    const auto done = m_steps.done;
     stop();
     if (done)
         done(result);
@@ -137,10 +147,10 @@ QUrl SheetWriter::fileUrl(const QString &more) const
 template <class Then>
 void SheetWriter::call(const QByteArray &verb, const QUrl &url, const QJsonObject &body, bool once, Then then)
 {
-    m_client.call(verb, url, body, [this, round = m_round, then](const Result<QJsonObject> &answer) {
-        if (round == m_round)
+    m_client.call(verb, url, body, [run = QPointer(m_run.get()), then](const Result<QJsonObject> &answer) {
+        if (run)
             then(answer);
-    }, once ? GoogleClient::Repeat::Never : GoogleClient::Repeat::Safe);
+    }, once ? GoogleClient::Repeat::Never : GoogleClient::Repeat::Safe, m_run.get());
 }
 
 // file di tempat sampah masih bisa ditulisi, tapi tidak akan ditemukan Pemilik
@@ -149,15 +159,48 @@ void SheetWriter::look()
     call("GET", QUrl(m_config.drive.toString() + u"/files/"_s + m_job.file + u"?fields=trashed"_s), {}, false, [this](const Result<QJsonObject> &answer) {
         const bool gone = answer.ok() ? answer.value()["trashed"_L1].toBool() : answer.error().code == ErrorCode::GoogleGone;
         if (gone)
-            return create(true);
+            return makeFile();
         if (!answer.ok() && answer.error().code != ErrorCode::GoogleRefused)
             return finish(answer.error());
         inspect();
     });
 }
 
+void SheetWriter::makeFile()
+{
+    if (m_job.tried.isValid())
+        search();
+    else
+        create(true);
+}
+
+// yang kelihatan hanya file buatan Kasir Stok sendiri
+void SheetWriter::search()
+{
+    auto name = markOf() + m_job.title;
+    name.replace(u'\\', u"\\\\"_s).replace(u'\'', u"\\'"_s);
+    const auto since = m_job.tried.addDays(-1).toUTC().toString(Qt::ISODate); // jam komputernya bisa meleset
+    const auto query = u"name = '%1' and createdTime > '%2' and trashed = false"_s.arg(name, since);
+    const auto address = m_config.drive.toString() + u"/files?pageSize=1&fields=files(id)&q="_s + QString::fromLatin1(QUrl::toPercentEncoding(query));
+    call("GET", QUrl(address, QUrl::StrictMode), {}, false, [this](const Result<QJsonObject> &answer) {
+        if (!answer.ok() && answer.error().code != ErrorCode::GoogleRefused)
+            return finish(answer.error());
+        const auto found = answer.ok() ? answer.value()["files"_L1][0]["id"_L1].toString() : QString();
+        if (!isFileId(found))
+            return create(true);
+        m_job.file = found;
+        m_job.tried = {};
+        m_fresh = true;
+        if (m_steps.created)
+            m_steps.created(found);
+        inspect();
+    });
+}
+
 void SheetWriter::create(bool withLocale)
 {
+    if (m_steps.creating)
+        m_steps.creating();
     m_job.file.clear();
     m_fresh = true;
     QJsonArray sheets;
@@ -177,11 +220,10 @@ void SheetWriter::create(bool withLocale)
             return finish(answer.error());
         }
         m_job.file = answer.value()["spreadsheetId"_L1].toString();
-        static const QRegularExpression valid(u"^[A-Za-z0-9_-]+$"_s);
-        if (!valid.match(m_job.file).hasMatch())
+        if (!isFileId(m_job.file))
             return finish(Error{ErrorCode::GoogleRefused, {}, u"nomor file tidak wajar"_s});
-        if (m_created)
-            m_created(m_job.file);
+        if (m_steps.created)
+            m_steps.created(m_job.file);
         prepare(tabs, markOf() + m_job.title);
     });
 }
@@ -191,7 +233,7 @@ void SheetWriter::inspect()
     const auto fields = u"?fields=properties.title,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))"_s;
     call("GET", fileUrl(fields), {}, false, [this](const Result<QJsonObject> &answer) {
         if (!answer.ok())
-            return answer.error().code == ErrorCode::GoogleGone ? create(true) : finish(answer.error());
+            return answer.error().code == ErrorCode::GoogleGone ? makeFile() : finish(answer.error());
         const auto title = answer.value()["properties"_L1]["title"_L1].toString();
         // laporan lain yang ternyata sudah lengkap, hanya jawabannya yang hilang
         if (!m_job.keepTitle && title != m_job.title && unmarked(title) == title)
@@ -211,6 +253,7 @@ void SheetWriter::prepare(const QList<Tab> &tabs, const QString &title)
     m_batch = {};
     m_size = 0;
     m_table = m_row = 0;
+    m_gridRows.clear();
     m_closed = false;
     m_shownTitle = title;
     m_finalTitle = m_job.keepTitle && !m_fresh ? unmarked(title) : m_job.title;
@@ -238,12 +281,8 @@ void SheetWriter::prepare(const QList<Tab> &tabs, const QString &title)
                 add({{u"updateSheetProperties"_s, QJsonObject{{u"properties"_s, QJsonObject{{u"sheetId"_s, id}, {u"title"_s, name}}}, {u"fields"_s, u"title"_s}}}}, 150);
         }
         names << name.toCaseFolded();
-        // kolom di sebelah kanan boleh dipakai Pemilik untuk catatan sendiri
-        add({{u"updateCells"_s, QJsonObject{{u"range"_s, QJsonObject{{u"sheetId"_s, id}, {u"startColumnIndex"_s, 0}, {u"endColumnIndex"_s, columns}}},
-                                            {u"fields"_s, u"userEnteredValue,userEnteredFormat.numberFormat"_s}}}}, 200);
-        add({{u"repeatCell"_s, QJsonObject{{u"range"_s, rangeOf(id, 0, 1, 0, columns)},
-                                           {u"cell"_s, QJsonObject{{u"userEnteredFormat"_s, QJsonObject{{u"textFormat"_s, QJsonObject{{u"bold"_s, true}}}}}}},
-                                           {u"fields"_s, u"userEnteredFormat.textFormat"_s}}}}, 250);
+        m_gridRows << (known == tabs.end() ? 0 : qMax<qsizetype>(known->rows, rows));
+        add(formatCells(rangeOf(id, 0, 1, 0, columns), {{u"userEnteredFormat"_s, QJsonObject{{u"textFormat"_s, QJsonObject{{u"bold"_s, true}}}}}}, u"textFormat"_s), 250);
         add({{u"updateSheetProperties"_s, QJsonObject{{u"properties"_s, QJsonObject{{u"sheetId"_s, id}, {u"gridProperties"_s, QJsonObject{{u"frozenRowCount"_s, 1}}}}},
                                                       {u"fields"_s, u"gridProperties.frozenRowCount"_s}}}}, 150);
         for (qsizetype column = 0; column < columns; ++column) {
@@ -253,9 +292,7 @@ void SheetWriter::prepare(const QList<Tab> &tabs, const QString &title)
                 auto to = from + 1;
                 while (to < table.rows.size() && (table.rows[to].value(column).kind == kind || table.rows[to].value(column).kind == Cell::Kind::Empty))
                     ++to;
-                if (const auto format = formatOf(kind); !format.isEmpty())
-                    add({{u"repeatCell"_s, QJsonObject{{u"range"_s, rangeOf(id, from + 1, to + 1, column, column + 1)}, {u"cell"_s, format},
-                                                       {u"fields"_s, u"userEnteredFormat.numberFormat"_s}}}}, 250);
+                add(formatCells(rangeOf(id, from + 1, to + 1, column, column + 1), formatOf(kind), u"numberFormat"_s), 250);
                 from = to;
             }
             if (m_fresh || known == tabs.end())
@@ -298,6 +335,11 @@ bool SheetWriter::addRows()
         add({{u"updateCells"_s, QJsonObject{{u"start"_s, QJsonObject{{u"sheetId"_s, kFirstTab + int(m_table)}, {u"rowIndex"_s, top}, {u"columnIndex"_s, 0}}},
                                             {u"rows"_s, rows}, {u"fields"_s, u"userEnteredValue"_s}}}}, 150);
     if (m_row > table.rows.size()) {
+        // sisa baris lama dihapus terakhir, jadi kiriman yang terputus tidak mengosongkan lembarnya.
+        // kolom di sebelah kanan boleh dipakai Pemilik untuk catatan sendiri
+        if (m_gridRows[m_table] > m_row)
+            add({{u"updateCells"_s, QJsonObject{{u"range"_s, rangeOf(kFirstTab + int(m_table), m_row, m_gridRows[m_table], 0, table.headers.size())},
+                                                {u"fields"_s, u"userEnteredValue,userEnteredFormat.numberFormat"_s}}}}, 250);
         ++m_table;
         m_row = 0;
     }

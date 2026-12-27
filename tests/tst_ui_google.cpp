@@ -257,10 +257,43 @@ private slots:
             clickOn(dialog->back());
         });
         QVERIFY(!office.g().isSending());
-        QTRY_COMPARE(office.files.size(), 1);
         QTest::qWait(300);
-        QVERIFY(office.only()->title.startsWith(u"(belum lengkap)"_s));
         QCOMPARE(office.count(u":batchUpdate"_s), 0);
+        office.delayMs = 0;
+        office.exportToGoogle([&](Dialog *dialog) {
+            waitFor(dialog, u"Laporan terkirim"_s);
+            dialog->reject();
+        });
+        QCOMPARE(office.files.size(), 1);
+    }
+
+    void enterDuaKali_tidakMembatalkan()
+    {
+        const HumanClicks clicks;
+        Office office(false);
+        office.delayMs = 40;
+        office.window.go(Page::Reports);
+        const auto enterTwice = [] {
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+            QTest::qWait(60);
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        };
+        office.exportToGoogle([&](Dialog *dialog) {
+            enterTwice();
+            waitFor(dialog, u"Laporan terkirim"_s);
+            QCOMPARE(office.opened.size(), 1);
+            dialog->reject();
+        });
+        office.disconnectInternet();
+        office.exportToGoogle([&](Dialog *dialog) {
+            waitFor(dialog, u"Laporannya belum terkirim"_s);
+            office.connectInternet();
+            enterTwice();
+            QVERIFY(dialog->isVisible());
+            waitFor(dialog, u"Laporan terkirim"_s);
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape);
+        });
+        QCOMPARE(office.files.size(), 2);
     }
 
     void otomatis_statusnyaMengikuti()
@@ -286,8 +319,13 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(office.text("google.status"), u"Menunggu dikirim: Desember 2026"_s, 10'000);
         QVERIFY(labelSaying(&office.window, u"Tidak bisa terhubung ke Google. Cek internetnya, lalu coba lagi."_s)->isVisible());
         automatic->click();
-        QVERIFY(!office.g().automatic() && office.g().waiting().isEmpty());
-        QVERIFY(!office.shows("google.status"));
+        QVERIFY(!office.g().automatic() && !office.shows("google.status"));
+        office.connectInternet();
+        const auto asked = office.requests.size();
+        QTest::qWait(100);
+        QCOMPARE(office.requests.size(), asked);
+        automatic->click();
+        QTRY_VERIFY(office.g().waiting().isEmpty());
     }
 
     void tutupKasir_kasirTidakMelihatApaPun()

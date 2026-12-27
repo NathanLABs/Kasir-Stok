@@ -219,6 +219,17 @@ QList<QDate> ReportService::changedMonths(const QDateTime &since) const
     return months;
 }
 
+DataTrace ReportService::trace() const
+{
+    Query q(m_db, u"SELECT (SELECT at FROM stock_moves ORDER BY id LIMIT 1), id, at FROM stock_moves ORDER BY id DESC LIMIT 1"_s);
+    return q.next() ? DataTrace{q.i64(0), q.i64(1), q.i64(2)} : DataTrace();
+}
+
+bool ReportService::contains(const DataTrace &older) const
+{
+    return Query(m_db, u"SELECT 1 FROM stock_moves WHERE id = ? AND at = ?"_s, {older.lastId, older.lastAt}).next();
+}
+
 QDate ReportService::lastDay() const
 {
     Query q(m_db, u"SELECT max(day) FROM (SELECT max(day) AS day FROM sales UNION ALL SELECT max(day) FROM returns)"_s);

@@ -2,11 +2,12 @@
 
 #include "app/google/client.h"
 #include "app/google/config.h"
+#include "app/google/notes.h"
 #include "app/google/sheetwriter.h"
 #include "app/google/signin.h"
 #include "app/google/tokenstore.h"
 
-#include <QDate>
+#include <QSet>
 #include <QTimer>
 
 #include <memory>
@@ -38,7 +39,7 @@ public:
     bool isSigningIn() const { return m_signingIn; }
     QString email() const { return m_account ? m_account->email : QString(); }
 
-    // laporan yang dipilih Pemilik, selalu file baru
+    // laporan yang dipilih Pemilik. file baru, kecuali kalau laporan yang sama tadi gagal
     void send(const QString &title, const QList<SheetTable> &tables);
     void stopSending();
     bool isSending() const { return m_sending; }
@@ -51,14 +52,16 @@ public:
     void sendBeforeClosing();
     int closingLimit() const { return kClosingSeconds * m_pace; }
     bool isUpdating() const { return m_updating.has_value(); }
-    QList<QDate> waiting() const;
+    bool isBusy() const { return m_updating || m_revoking; }
+    const QList<QDate> &waiting() const { return m_notes.waiting; }
+    QList<QDate> refused() const { return m_refused.keys(); }
     std::optional<QDateTime> lastSent() const;
     QUrl lastFile() const;
-    const std::optional<Error> &problem() const { return m_problem; }
+    std::optional<Error> problem() const;
     std::optional<Error> needsOwner() const; // tidak akan beres sendiri
 
     void dataClosing();
-    void dataOpened();
+    void dataOpened(bool replaced);
 
 signals:
     void changed();
@@ -73,19 +76,22 @@ private:
     Engine &engine();
     void withNetwork(std::function<void()> then);
     QString titled(const QString &title) const;
-    QJsonObject monthFiles() const;
     void loadAccount();
     void keep(const GoogleAccount &account);
     void askEmail();
     void loginLost();
     void update();
     void updated(const QDate &month, const Result<QString> &file);
-    void setWaiting(const QList<QDate> &months);
+    bool matchData(bool replaced);
+    void queue(QList<QDate> months);
     void retryLater();
+    void save() const { m_notes.save(m_notesFile); }
 
     AppContext &m_context;
     GoogleConfig m_config;
     TokenStore m_store;
+    QString m_notesFile;
+    GoogleNotes m_notes;
     GoogleSignIn::Browser m_browser;
     std::optional<GoogleAccount> m_account;
     std::unique_ptr<Engine> m_engine;
@@ -94,9 +100,17 @@ private:
     int m_round = 0;
     bool m_signingIn = false;
     bool m_sending = false;
-    QString m_unfinished; // file yang gagal terisi penuh, dipakai lagi untuk kiriman berikutnya
+    bool m_revoking = false;
+    struct
+    {
+        QString title, file;
+        QDateTime tried;
+    } m_unfinished; // laporan yang gagal terisi, dilanjutkan kalau dikirim lagi
     std::optional<QDate> m_updating;
+    QSet<QDate> m_tried; // yang sudah ditolak di putaran ini
+    QMap<QDate, Error> m_refused;
     bool m_again = false;
+    bool m_wasAutomatic = false;
     int m_failures = 0;
     std::optional<Error> m_problem;
 };

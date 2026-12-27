@@ -6,6 +6,7 @@
 #include "app/ui/secondclick.h"
 
 #include <QApplication>
+#include <QElapsedTimer>
 #include <QLabel>
 
 using namespace Qt::StringLiterals;
@@ -71,7 +72,10 @@ protected:
         switch (m_step) {
         case Step::Ask:
         case Step::NotSignedIn: startSignIn(); break;
-        case Step::Browser: m_google.openBrowserAgain(); break;
+        case Step::Browser:
+            if (m_since.elapsed() >= QApplication::doubleClickInterval()) // Enter dua kali cukup satu halaman
+                m_google.openBrowserAgain();
+            break;
         case Step::NotSent:
             if (m_google.isSignedIn())
                 send();
@@ -107,6 +111,7 @@ private:
     void showStep(Step step, const QString &problem = {})
     {
         m_step = step;
+        m_since.start();
         ignoreSecondClick(); // tombolnya sama, tapi gunanya sudah berganti
         const auto say = [this](const QString &title, const QString &text, const QString &note, const QString &action, Button::Kind kind = Button::Kind::Main) {
             setTitle(title);
@@ -136,13 +141,15 @@ private:
             break;
         case Step::Closed: break;
         }
-        (m_action->isHidden() ? back() : m_action)->setFocus();
+        // selagi mengirim, Enter jangan sampai menekan Kembali
+        (m_action->isHidden() ? static_cast<QWidget *>(this) : m_action)->setFocus();
     }
 
     GoogleSheets &m_google;
     QLabel *m_text, *m_note;
     Button *m_action;
     Step m_step = Step::Ask;
+    QElapsedTimer m_since;
     QString m_title;
     QList<SheetTable> m_tables;
     QUrl m_file;

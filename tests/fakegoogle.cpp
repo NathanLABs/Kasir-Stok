@@ -304,6 +304,8 @@ std::pair<int, QJsonObject> FakeGoogle::reply(const Request &request)
             return refused(403, u"PERMISSION_DENIED"_s, u"Google Drive API has not been used in project 1 before or it is disabled."_s);
         if (request.path == "/drive/v3/about"_L1)
             return {200, {{u"user"_s, QJsonObject{{u"emailAddress"_s, who}}}}};
+        if (request.path == "/drive/v3/files"_L1)
+            return {200, {{u"files"_s, search(request.query.queryItemValue(u"q"_s, QUrl::FullyDecoded), who)}}};
         const auto it = files.constFind(request.path.section(u'/', -1));
         if (it == files.constEnd() || it->owner != who)
             return refused(404, u"NOT_FOUND"_s, u"File not found"_s);
@@ -358,6 +360,7 @@ std::pair<int, QJsonObject> FakeGoogle::spreadsheets(const Request &request, con
         file.owner = who;
         file.title = json["properties"_L1]["title"_L1].toString();
         file.locale = json["properties"_L1]["locale"_L1].toString();
+        file.created = time();
         if (localeRefused && !file.locale.isEmpty())
             return invalid(u"Invalid value at 'spreadsheet.properties.locale'"_s);
         for (const auto &sheet : json["sheets"_L1].toArray()) {
@@ -382,6 +385,8 @@ std::pair<int, QJsonObject> FakeGoogle::spreadsheets(const Request &request, con
     }
     if (!rest.endsWith(":batchUpdate"_L1))
         return refused(404, u"NOT_FOUND"_s, u"?"_s);
+    if (it->locked)
+        return refused(403, u"PERMISSION_DENIED"_s, u"The caller does not have permission"_s);
     auto changed = *it;
     int number = 0;
     for (const auto &one : json["requests"_L1].toArray()) {
@@ -393,6 +398,26 @@ std::pair<int, QJsonObject> FakeGoogle::spreadsheets(const Request &request, con
         return invalid(u"Must specify at least one request."_s);
     *it = changed;
     return {200, {{u"spreadsheetId"_s, id}}};
+}
+
+// hanya bentuk pencarian yang dipakai Kasir Stok
+QJsonArray FakeGoogle::search(const QString &query, const QString &who) const
+{
+    static const QRegularExpression form(uR"(^name = '((?:[^'\\]|\\.)*)' and createdTime > '([^']+)' and trashed = false$)"_s);
+    const auto m = form.match(query);
+    if (!m.hasMatch())
+        qFatal("Pencarian yang tidak dikenal: %s", qPrintable(query));
+    auto name = m.captured(1);
+    name.replace(u"\\'"_s, u"'"_s).replace(u"\\\\"_s, u"\\"_s);
+    const auto since = QDateTime::fromString(m.captured(2), Qt::ISODate);
+    if (!since.isValid())
+        qFatal("Waktu pencarian tidak dikenal: %s", qPrintable(m.captured(2)));
+    QJsonArray found;
+    for (auto it = files.begin(); it != files.end(); ++it) {
+        if (it->owner == who && !it->trashed && it->title == name && it->created > since)
+            found << QJsonObject{{u"id"_s, it.key()}};
+    }
+    return found;
 }
 
 QString FakeGoogle::apply(File &file, const QJsonObject &request)

@@ -66,6 +66,14 @@ struct LedgerRow
     Rupiah debt = 0;    // bagian omzetnya yang masuk kasbon
 };
 
+// gerakan stok pertama dan terakhir, untuk tahu apakah datanya diganti dengan cadangan
+struct DataTrace
+{
+    qint64 firstAt = 0;
+    qint64 lastId = 0;
+    qint64 lastAt = 0;
+};
+
 class ReportService
 {
 public:
@@ -81,6 +89,8 @@ public:
     QDate lastDay() const;
     // bulan yang laporannya berubah sejak waktu itu, misalnya karena pembatalan
     QList<QDate> changedMonths(const QDateTime &since) const;
+    DataTrace trace() const;
+    bool contains(const DataTrace &older) const;
 
 private:
     const Database &m_db;

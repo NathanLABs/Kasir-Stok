@@ -4,10 +4,8 @@
 #include "app/language.h"
 #include "core/reporttables.h"
 
-#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QFuture>
-#include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QNetworkProxy>
 #include <QPromise>
@@ -28,11 +26,6 @@ QUrl linkTo(const QString &file)
     return file.isEmpty() ? QUrl() : QUrl(u"https://docs.google.com/spreadsheets/d/"_s + file);
 }
 
-QString keyOf(const QDate &month)
-{
-    return month.toString(u"yyyy-MM"_s);
-}
-
 } // namespace
 
 struct GoogleSheets::Engine
@@ -48,10 +41,15 @@ struct GoogleSheets::Engine
     SheetWriter report, month;
 };
 
-GoogleSheets::GoogleSheets(AppContext &context) : m_context(context), m_store(context.dataDir() + u"/google.dat"_s)
+GoogleSheets::GoogleSheets(AppContext &context)
+    : m_context(context), m_store(context.dataDir() + u"/google.dat"_s), m_notesFile(context.dataDir() + u"/google.json"_s), m_notes(GoogleNotes::load(m_notesFile))
 {
     m_timer.setSingleShot(true);
-    connect(&m_timer, &QTimer::timeout, this, &GoogleSheets::update);
+    connect(&m_timer, &QTimer::timeout, this, [this] {
+        m_tried.clear();
+        update();
+    });
+    matchData(false);
     setConfig(GoogleConfig::builtIn());
 }
 
@@ -94,7 +92,7 @@ GoogleSheets::Engine &GoogleSheets::engine()
         e.client.setLogin(m_account->refreshToken);
     connect(&e.signIn, &GoogleSignIn::succeeded, this, [this](const GoogleTokens &tokens) {
         m_signingIn = m_sending = false;
-        m_unfinished.clear();
+        m_unfinished = {};
         m_engine->report.stop();
         m_engine->month.stop();
         m_updating.reset();
@@ -200,14 +198,22 @@ void GoogleSheets::signOut()
     dataClosing();
     if (m_account) {
         engine().client.forgetLogin();
-        withNetwork([this, token = m_account->refreshToken] { engine().client.revoke(token, [this] { emit stillAllowed(); }); });
+        m_revoking = true;
+        withNetwork([this, token = m_account->refreshToken] {
+            engine().client.revoke(token, [this](bool reached) {
+                m_revoking = false;
+                if (!reached)
+                    emit stillAllowed();
+            });
+        });
     }
     m_account.reset();
     m_store.clear();
-    m_unfinished.clear();
-    m_problem.reset();
+    m_unfinished = {};
     (void)setAutomatic(false);
-    (void)m_context.settings().setRaw({{u"google.last"_s, {}}, {u"google.file"_s, {}}});
+    m_notes.last = {};
+    m_notes.lastFile.clear();
+    save();
     emit changed();
 }
 
@@ -228,30 +234,27 @@ QString GoogleSheets::titled(const QString &title) const
     return shop.isEmpty() ? title : title + u", "_s + shop;
 }
 
-// cadangan bisa dipakai untuk membuka toko lain, file toko asalnya jangan sampai tertimpa
-QJsonObject GoogleSheets::monthFiles() const
-{
-    const auto place = QString::fromLatin1(QCryptographicHash::hash(QSysInfo::machineUniqueId() + m_context.dataDir().toUtf8(), QCryptographicHash::Sha256).toHex().first(16));
-    const auto files = QJsonDocument::fromJson(m_context.settings().raw(u"google.months"_s).toUtf8()).object();
-    return files["place"_L1].toString() == place ? files : QJsonObject{{u"place"_s, place}};
-}
-
 void GoogleSheets::send(const QString &title, const QList<SheetTable> &tables)
 {
     if (m_sending)
         return;
     m_sending = true;
+    if (m_unfinished.title != title)
+        m_unfinished = {title, {}, {}};
     emit changed();
     withNetwork([this, title, tables] {
         if (!m_sending)
             return;
-        engine().report.start({m_unfinished, titled(title), tables}, [this](const QString &file) { m_unfinished = file; }, [this](const Result<QString> &file) {
-            m_sending = false;
-            if (file.ok())
-                m_unfinished.clear();
-            emit changed();
-            emit sent(file.ok() ? linkTo(file.value()) : QUrl(), file.ok() ? std::nullopt : std::optional(file.error()));
-        });
+        engine().report.start({.file = m_unfinished.file, .title = titled(title), .tables = tables, .tried = m_unfinished.tried},
+                              {.creating = [this] { m_unfinished.tried = m_unfinished.tried.isValid() ? m_unfinished.tried : m_context.clock().now(); },
+                               .created = [this](const QString &file) { m_unfinished.file = file; },
+                               .done = [this](const Result<QString> &file) {
+                                   m_sending = false;
+                                   if (file.ok())
+                                       m_unfinished = {};
+                                   emit changed();
+                                   emit sent(file.ok() ? linkTo(file.value()) : QUrl(), file.ok() ? std::nullopt : std::optional(file.error()));
+                               }});
     });
 }
 
@@ -270,35 +273,55 @@ bool GoogleSheets::automatic() const
 
 Result<void> GoogleSheets::setAutomatic(bool on)
 {
-    const auto saved = m_context.settings().setRaw({{u"google.auto"_s, on ? u"1"_s : u"0"_s},
-                                                    {u"google.seen"_s, QString::number(toStored(m_context.clock().now()))},
-                                                    {u"google.pending"_s, on ? m_context.settings().raw(u"google.pending"_s) : QString()}});
-    if (!on)
-        m_problem.reset();
-    emit changed();
-    return saved;
-}
-
-QList<QDate> GoogleSheets::waiting() const
-{
-    QList<QDate> months;
-    if (!m_context.isOpen())
-        return months;
-    for (const auto &key : m_context.settings().raw(u"google.pending"_s).split(u',', Qt::SkipEmptyParts)) {
-        if (const auto month = QDate::fromString(key + u"-01"_s, Qt::ISODate); month.isValid())
-            months << month;
+    if (const auto saved = m_context.settings().setRaw({{u"google.auto"_s, on ? u"1"_s : u"0"_s}}); !saved.ok())
+        return saved;
+    m_problem.reset();
+    m_refused.clear();
+    m_tried.clear();
+    if (on) {
+        matchData(false);
+        // yang diubah selagi pilihannya mati. bulan yang belum pernah dikirim tidak ikut
+        QList<QDate> months;
+        if (m_notes.seen.isValid())
+            months = m_context.reports().changedMonths(m_notes.seen);
+        months.removeIf([this](const QDate &month) { return !m_notes.files.contains(month); });
+        queue(months);
+        if (isSignedIn() && !m_notes.waiting.isEmpty())
+            m_timer.start(kSoonSeconds * m_pace);
     }
-    return months;
+    emit changed();
+    return {};
 }
 
-void GoogleSheets::setWaiting(const QList<QDate> &months)
+// datanya bisa sudah diganti dengan cadangan. false = data toko lain
+bool GoogleSheets::matchData(bool replaced)
 {
-    QStringList keys;
-    for (const auto &month : months)
-        keys << keyOf(month);
-    keys.sort();
-    keys.removeDuplicates();
-    (void)m_context.settings().setRaw({{u"google.pending"_s, keys.join(u',')}});
+    const auto now = m_context.reports().trace();
+    if (m_notes.data.firstAt == 0 || now.firstAt == 0)
+        return true;
+    if (now.firstAt != m_notes.data.firstAt) {
+        m_notes = {};
+        save();
+        return false;
+    }
+    if (replaced || !m_context.reports().contains(m_notes.data)) {
+        m_notes.data = now;
+        queue(m_notes.files.keys());
+    }
+    return true;
+}
+
+// semua perubahan sampai sekarang dianggap sudah dihitung
+void GoogleSheets::queue(QList<QDate> months)
+{
+    if (m_updating && months.contains(*m_updating))
+        m_again = true; // yang sedang dikirim masih isi lama
+    months += m_notes.waiting;
+    std::ranges::sort(months);
+    months.erase(std::ranges::unique(months).begin(), months.end());
+    m_notes.waiting = months;
+    m_notes.seen = m_context.clock().now();
+    save();
 }
 
 void GoogleSheets::registerClosed(qint64 shiftId)
@@ -308,17 +331,12 @@ void GoogleSheets::registerClosed(qint64 shiftId)
     const auto shift = m_context.shifts().shift(shiftId);
     if (!shift)
         return;
-    auto &settings = m_context.settings();
-    auto since = toStored(shift->openedAt);
-    if (const auto seen = settings.raw(u"google.seen"_s).toLongLong(); seen > 0)
-        since = qMin(since, seen);
-    const auto months = m_context.reports().changedMonths(fromStored(since));
-    (void)settings.setRaw({{u"google.seen"_s, QString::number(toStored(m_context.clock().now()))}});
+    matchData(false);
+    const auto since = m_notes.seen.isValid() ? qMin(shift->openedAt, m_notes.seen) : shift->openedAt;
+    const auto months = m_context.reports().changedMonths(since);
+    queue(months);
     if (months.isEmpty())
         return;
-    if (m_updating && months.contains(*m_updating))
-        m_again = true;
-    setWaiting(waiting() + months);
     m_failures = 0;
     emit changed();
     if (isSignedIn() && !m_updating)
@@ -327,12 +345,13 @@ void GoogleSheets::registerClosed(qint64 shiftId)
 
 void GoogleSheets::sendNow()
 {
+    matchData(false);
     const auto today = m_context.clock().now().date();
-    const QDate month(today.year(), today.month(), 1);
-    if (m_updating == month)
-        m_again = true;
-    setWaiting(waiting() << month);
+    auto months = m_notes.seen.isValid() ? m_context.reports().changedMonths(m_notes.seen) : QList<QDate>();
+    months << QDate(today.year(), today.month(), 1);
+    queue(months);
     m_failures = 0;
+    m_tried.clear();
     update();
 }
 
@@ -345,60 +364,78 @@ void GoogleSheets::sendBeforeClosing()
 
 void GoogleSheets::onStart()
 {
-    if (isSignedIn() && !waiting().isEmpty())
+    if (isSignedIn() && automatic() && !m_notes.waiting.isEmpty())
         m_timer.start(kAfterStartSeconds * m_pace);
 }
 
 void GoogleSheets::update()
 {
-    const auto months = waiting();
-    if (m_updating || !isSignedIn() || months.isEmpty())
+    if (m_updating || !isSignedIn() || !automatic())
+        return;
+    const auto next = std::ranges::find_if(m_notes.waiting, [this](const QDate &month) { return !m_tried.contains(month); });
+    if (next == m_notes.waiting.end())
         return;
     m_timer.stop();
-    const auto month = months.first();
+    const auto month = *next;
     m_updating = month;
     m_again = false;
     emit changed();
     withNetwork([this, month] {
         if (m_updating != month || !m_context.isOpen())
             return;
-        const auto shop = m_context.settings().shop();
+        const auto &reports = m_context.reports();
         const auto last = month.addMonths(1).addDays(-1);
-        const auto today = qMax(m_context.clock().now().date(), m_context.reports().lastDay());
+        const auto today = qMax(m_context.clock().now().date(), reports.lastDay());
         const DateRange range{month, today >= month && today < last ? today : last};
-        const auto title = titled(tr("Laporan %1").arg(uiFormat(month, u"MMMM yyyy"_s)));
-        const auto file = monthFiles()[keyOf(month)].toString();
-        engine().month.start({file, title, reportTables(m_context.reports(), range, shop), true}, [this, month](const QString &id) {
-            auto files = monthFiles();
-            files[keyOf(month)] = id;
-            (void)m_context.settings().setRaw({{u"google.months"_s, QString::fromUtf8(QJsonDocument(files).toJson(QJsonDocument::Compact))}});
-        }, [this, month](const Result<QString> &id) { updated(month, id); });
+        m_notes.data = reports.trace();
+        save();
+        engine().month.start({.file = m_notes.files.value(month),
+                              .title = titled(tr("Laporan %1").arg(uiFormat(month, u"MMMM yyyy"_s))),
+                              .tables = reportTables(reports, range, m_context.settings().shop()),
+                              .keepTitle = true,
+                              .tried = m_notes.creating.value(month)},
+                             {.creating = [this, month] {
+                                  if (m_notes.creating.contains(month))
+                                      return; // yang pertama yang dicari
+                                  m_notes.creating[month] = m_context.clock().now();
+                                  save();
+                              },
+                              .created = [this, month](const QString &file) {
+                                  m_notes.files[month] = file;
+                                  m_notes.creating.remove(month);
+                                  save();
+                              },
+                              .done = [this, month](const Result<QString> &file) { updated(month, file); }});
     });
 }
 
 void GoogleSheets::updated(const QDate &month, const Result<QString> &file)
 {
+    const bool known = needsOwner().has_value();
     m_updating.reset();
-    if (!file.ok()) {
-        const bool known = needsOwner().has_value();
+    if (file.ok()) {
+        m_failures = 0;
+        m_problem.reset();
+        m_refused.remove(month);
+        if (!m_again)
+            m_notes.waiting.removeAll(month);
+        m_notes.last = m_context.clock().now();
+        m_notes.lastFile = file.value();
+        save();
+    } else if (file.error().code == ErrorCode::GoogleRefused) {
+        // bulan lain tetap dikirim
+        m_refused[month] = file.error();
+        m_tried << month;
+    } else {
         m_problem = file.error();
-        if (isSignedIn())
-            retryLater();
-        emit changed();
-        if (!known && needsOwner())
-            emit ownerNeeded();
-        return;
     }
-    m_failures = 0;
-    m_problem.reset();
-    if (!m_again) {
-        auto months = waiting();
-        months.removeAll(month);
-        setWaiting(months);
-    }
-    (void)m_context.settings().setRaw({{u"google.last"_s, m_context.clock().now().toString(Qt::ISODate)}, {u"google.file"_s, file.value()}});
     emit changed();
-    update();
+    if (!m_problem)
+        update();
+    if (!m_updating && isSignedIn() && !m_notes.waiting.isEmpty())
+        retryLater();
+    if (!known && needsOwner())
+        emit ownerNeeded();
 }
 
 void GoogleSheets::retryLater()
@@ -409,29 +446,34 @@ void GoogleSheets::retryLater()
 
 std::optional<QDateTime> GoogleSheets::lastSent() const
 {
-    const auto time = QDateTime::fromString(m_context.settings().raw(u"google.last"_s), Qt::ISODate);
-    return time.isValid() ? std::optional(time) : std::nullopt;
+    return m_notes.last.isValid() ? std::optional(m_notes.last) : std::nullopt;
 }
 
 QUrl GoogleSheets::lastFile() const
 {
-    return linkTo(m_context.settings().raw(u"google.file"_s));
+    return linkTo(m_notes.lastFile);
+}
+
+std::optional<Error> GoogleSheets::problem() const
+{
+    return m_problem || m_refused.isEmpty() ? m_problem : std::optional(m_refused.first());
 }
 
 std::optional<Error> GoogleSheets::needsOwner() const
 {
-    if (!isAvailable() || !automatic() || waiting().isEmpty())
+    if (!isAvailable() || !automatic() || m_notes.waiting.isEmpty())
         return {};
     if (!isSignedIn())
         return Error{ErrorCode::GoogleExpired};
-    return m_problem && m_problem->code == ErrorCode::GoogleRefused ? m_problem : std::nullopt;
+    return m_refused.isEmpty() ? std::nullopt : std::optional(m_refused.first());
 }
 
 void GoogleSheets::dataClosing()
 {
     ++m_round;
     m_timer.stop();
-    m_signingIn = m_sending = false;
+    m_wasAutomatic = m_context.isOpen() && automatic();
+    m_signingIn = m_sending = m_revoking = false;
     m_updating.reset();
     if (!m_engine)
         return;
@@ -441,10 +483,15 @@ void GoogleSheets::dataClosing()
     m_engine->client.stopAll();
 }
 
-void GoogleSheets::dataOpened()
+void GoogleSheets::dataOpened(bool replaced)
 {
     m_problem.reset();
+    m_refused.clear();
+    m_tried.clear();
     m_failures = 0;
+    // pilihannya milik komputer ini, jadi tidak ikut mundur ke isi cadangan
+    if (replaced && matchData(true) && m_wasAutomatic && isSignedIn())
+        (void)m_context.settings().setRaw({{u"google.auto"_s, u"1"_s}});
     emit changed();
     onStart();
 }

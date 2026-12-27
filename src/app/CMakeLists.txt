@@ -45,6 +45,7 @@ add_library(ksapp STATIC
   google/config.h google/config.cpp
   google/googlesheets.h google/googlesheets.cpp
   google/http.h google/http.cpp
+  google/notes.h google/notes.cpp
   google/signin.h google/signin.cpp
   google/sheetwriter.h google/sheetwriter.cpp
   google/tokenstore.h google/tokenstore.cpp

@@ -40,6 +40,7 @@ struct GoogleClient::Call
     int tries = 0;
     int round = 0;
     bool tokenRenewed = false;
+    QPointer<QObject> owner;
 };
 
 GoogleClient::GoogleClient(const GoogleConfig &config, QNetworkAccessManager &network) : m_config(config), m_network(network) {}
@@ -64,16 +65,16 @@ void GoogleClient::forgetLogin()
     m_access.clear();
 }
 
-void GoogleClient::revoke(const QString &refreshToken, std::function<void()> unreachable)
+void GoogleClient::revoke(const QString &refreshToken, std::function<void(bool)> done)
 {
     auto request = googleRequest(m_config.revoke);
     request.setHeader(QNetworkRequest::ContentTypeHeader, u"application/x-www-form-urlencoded"_s);
     auto *reply = m_network.post(request, formOf({{u"token"_s, refreshToken}}));
-    connect(reply, &QNetworkReply::finished, this, [reply, unreachable] {
+    connect(reply, &QNetworkReply::finished, this, [reply, done] {
         reply->deleteLater();
         // 400 artinya memang sudah tidak berlaku
-        if (const int status = answerOf(*reply).status; unreachable && (status == 0 || status >= 500))
-            unreachable();
+        if (const int status = answerOf(*reply).status; done)
+            done(status > 0 && status < 500);
     });
 }
 
@@ -100,7 +101,7 @@ void GoogleClient::stopAll()
     }
 }
 
-void GoogleClient::call(const QByteArray &verb, const QUrl &url, const QJsonObject &body, Done done, Repeat repeat)
+void GoogleClient::call(const QByteArray &verb, const QUrl &url, const QJsonObject &body, Done done, Repeat repeat, QObject *owner)
 {
     auto call = std::make_shared<Call>();
     call->verb = verb;
@@ -110,12 +111,13 @@ void GoogleClient::call(const QByteArray &verb, const QUrl &url, const QJsonObje
     call->done = std::move(done);
     call->repeat = repeat;
     call->round = m_round;
+    call->owner = owner ? owner : this;
     run(call);
 }
 
 void GoogleClient::run(const std::shared_ptr<Call> &call)
 {
-    if (call->round != m_round)
+    if (call->round != m_round || !call->owner)
         return;
     if (m_refresh.isEmpty())
         return settle(call, ErrorCode::GoogleExpired);
@@ -180,9 +182,12 @@ void GoogleClient::send(const std::shared_ptr<Call> &call)
         request.setTransferTimeout(kBigTimeoutMs);
     auto *reply = m_network.sendCustomRequest(request, call->verb, call->body);
     m_replies << reply;
+    connect(call->owner, &QObject::destroyed, reply, &QNetworkReply::abort);
     connect(reply, &QNetworkReply::finished, this, [this, reply, call, token = m_access] {
         m_replies.removeAll(reply);
         reply->deleteLater();
+        if (!call->owner)
+            return;
         const auto [status, body, trouble] = answerOf(*reply);
         QJsonParseError parsed;
         const auto json = QJsonDocument::fromJson(body, &parsed).object();

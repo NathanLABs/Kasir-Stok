@@ -579,6 +579,7 @@ QLabel *makeLabel(const QString &text, const char *role, QWidget *parent)
     label->setText(text);
     if (role)
         label->setProperty("role", QString::fromLatin1(role));
+    label->setContentsMargins(0, 0, 0, 1); // tanpa ini kaki huruf g dan p terpotong di layar 125%
     return label;
 }
 

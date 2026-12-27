@@ -36,10 +36,10 @@ SettingsScreen::SettingsScreen(AppContext &context, QWidget *parent) : Screen(pa
         names->addWidget(button);
         m_nav << button;
         auto *holder = new QWidget;
+        holder->setMaximumWidth(828); // jangan di halamannya, tinggi gulirannya jadi salah hitung
         auto *inside = new QVBoxLayout(holder);
         inside->setContentsMargins(0, 0, 8, 0);
         inside->addWidget(m_pages[i]);
-        m_pages[i]->setMaximumWidth(820);
         m_stack->addWidget(makeScroll(holder));
         connect(m_pages[i], &SettingsPage::shopChanged, this, &SettingsScreen::shopChanged);
         connect(m_pages[i], &SettingsPage::restored, this, &SettingsScreen::restored);

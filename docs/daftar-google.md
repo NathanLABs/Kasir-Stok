@@ -56,7 +56,7 @@ Izin ini hanya membuka file yang dibuat Kasir Stok sendiri. File lain di Google 
 
 Jangan dilewati. Selama statusnya masih **Testing**, login setiap toko habis setelah tujuh hari.
 
-Aplikasinya tidak perlu diverifikasi Google, karena izinnya termasuk yang tidak sensitif. Tanpa verifikasi, halaman izin Google bisa saja tidak menampilkan nama Kasir Stok. Verifikasi nama perlu domain milik sendiri.
+Aplikasinya tidak perlu diverifikasi Google, karena izinnya termasuk yang tidak sensitif. Nama Kasir Stok tetap tampil di halaman izin Google.
 
 ## 6. Ambil kuncinya
 

@@ -56,7 +56,7 @@ This permission only opens files that Kasir Stok made itself. Other files in Goo
 
 Don't skip this. While the status is still **Testing**, every shop's sign-in runs out after seven days.
 
-The app does not need to be verified by Google, because the permission is a non-sensitive one. Without verification, Google's permission page may leave out the name Kasir Stok. Verifying the name takes a domain of your own.
+The app does not need to be verified by Google, because the permission is a non-sensitive one. Google's permission page still shows the name Kasir Stok.
 
 ## 6. Get the key
 

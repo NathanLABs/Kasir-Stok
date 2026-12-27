@@ -200,13 +200,14 @@ void GoogleSheets::signOut()
     dataClosing();
     if (m_account) {
         engine().client.forgetLogin();
-        withNetwork([this, token = m_account->refreshToken] { engine().client.revoke(token); });
+        withNetwork([this, token = m_account->refreshToken] { engine().client.revoke(token, [this] { emit stillAllowed(); }); });
     }
     m_account.reset();
     m_store.clear();
     m_unfinished.clear();
     m_problem.reset();
     (void)setAutomatic(false);
+    (void)m_context.settings().setRaw({{u"google.last"_s, {}}, {u"google.file"_s, {}}});
     emit changed();
 }
 

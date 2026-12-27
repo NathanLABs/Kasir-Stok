@@ -2747,6 +2747,10 @@
     <context>
         <name>ks::GooglePage</name>
         <message>
+            <source>Izinnya belum tercabut karena Google tidak bisa dihubungi. Cabut di myaccount.google.com/connections.</source>
+            <translation>Google can't be reached, so the permission is still there. Withdraw it at myaccount.google.com/connections.</translation>
+        </message>
+        <message>
             <source>Akun Google</source>
             <translation>Google account</translation>
         </message>

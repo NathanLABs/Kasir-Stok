@@ -495,6 +495,7 @@ private slots:
         s.settle();
         s.g().signOut();
         QVERIFY(!s.g().automatic());
+        QVERIFY(!s.g().lastSent() && s.g().lastFile().isEmpty());
         s.account = u"anak@example.com"_s;
         QSignalSpy failed(&s.g(), &GoogleSheets::signInFailed);
         s.g().signIn();

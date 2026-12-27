@@ -110,6 +110,37 @@ private slots:
         QTRY_COMPARE(office.count(u"/revoke"_s), 1);
     }
 
+    void keluarWaktuInternetPutus_diberiTahuIzinnyaMasihAda()
+    {
+        Office office;
+        office.openPage();
+        office.disconnectInternet();
+        whenDialog([](Dialog *dialog) { clickOn(action(dialog)); });
+        office.click("google.signOut");
+        QCOMPARE(office.text("google.account"), u"Belum masuk"_s);
+        QTRY_COMPARE(toastText(&office.window), u"Izinnya belum tercabut karena Google tidak bisa dihubungi. Cabut di myaccount.google.com/connections."_s);
+    }
+
+    void klikDuaKali_browserTerbukaSekali()
+    {
+        const HumanClicks clicks;
+        Office office(false);
+        office.consent = FakeGoogle::Consent::Nothing;
+        office.window.go(Page::Reports);
+        office.exportToGoogle([&](Dialog *dialog) {
+            const auto where = middleOf(action(dialog));
+            clickAt(where);
+            clickAt(where);
+            QTRY_COMPARE(office.opened.size(), 1);
+            clicks.wait();
+            clickAt(middleOf(action(dialog)));
+            QCOMPARE(office.opened.size(), 2);
+            clicks.wait();
+            clickAt(middleOf(dialog->back()));
+        });
+        QVERIFY(!office.g().isSigningIn());
+    }
+
     void ditolakDiBrowser_cobaLagi()
     {
         Office office(false);

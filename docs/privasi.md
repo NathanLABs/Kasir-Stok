@@ -22,7 +22,7 @@ Pemakaian informasi dari Google API oleh Kasir Stok mengikuti [Google API Servic
 
 ## Berhenti
 
-Buka **Pengaturan, Google Sheets**, lalu pilih **Keluar dari Google**. Login-nya dihapus dari komputer dan izinnya dicabut. Izin itu juga bisa dicabut di [myaccount.google.com/connections](https://myaccount.google.com/connections).
+Buka **Pengaturan, Google Sheets**, lalu pilih **Keluar dari Google**. Login-nya dihapus dari komputer dan izinnya dicabut. Kalau waktu itu internetnya putus, izinnya belum tercabut. Cabut sendiri di [myaccount.google.com/connections](https://myaccount.google.com/connections).
 
 Laporan yang sudah terkirim tetap ada di Google Drive. Hapus sendiri di sana kalau tidak diperlukan.
 

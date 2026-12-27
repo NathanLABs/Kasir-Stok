@@ -78,6 +78,10 @@ GooglePage::GooglePage(AppContext &context)
         if (isVisible() && m_context.isOpen())
             refresh();
     });
+    connect(&google, &GoogleSheets::stillAllowed, this, [this] {
+        if (m_context.isOwner())
+            toast(this, tr("Izinnya belum tercabut karena Google tidak bisa dihubungi. Cabut di myaccount.google.com/connections."));
+    });
     live([=, this] {
         accountTitle->setText(tr("Akun Google"));
         m_signIn->setLabel(tr("Masuk dengan Google"));

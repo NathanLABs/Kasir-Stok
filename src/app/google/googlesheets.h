@@ -63,6 +63,7 @@ signals:
     void signInFailed(const ks::Error &error);
     void sent(const QUrl &file, const std::optional<ks::Error> &error);
     void ownerNeeded();
+    void stillAllowed(); // sudah keluar, tapi izinnya di Google belum tercabut
 
 private:
     struct Engine;

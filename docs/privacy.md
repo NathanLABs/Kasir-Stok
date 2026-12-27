@@ -22,7 +22,7 @@ Kasir Stok's use of information received from Google APIs follows the [Google AP
 
 ## Stopping
 
-Open **Settings, Google Sheets**, then choose **Sign out of Google**. The sign-in is removed from the computer and the permission is withdrawn. You can also withdraw it at [myaccount.google.com/connections](https://myaccount.google.com/connections).
+Open **Settings, Google Sheets**, then choose **Sign out of Google**. The sign-in is removed from the computer and the permission is withdrawn. If the internet is down at that moment, the permission stays. Withdraw it yourself at [myaccount.google.com/connections](https://myaccount.google.com/connections).
 
 Reports that were already sent stay in Google Drive. Delete them there if you no longer need them.
 

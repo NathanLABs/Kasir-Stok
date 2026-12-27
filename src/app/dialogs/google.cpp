@@ -3,6 +3,7 @@
 #include "app/appcontext.h"
 #include "app/google/googlesheets.h"
 #include "app/ui/dialog.h"
+#include "app/ui/secondclick.h"
 
 #include <QApplication>
 #include <QLabel>
@@ -106,6 +107,7 @@ private:
     void showStep(Step step, const QString &problem = {})
     {
         m_step = step;
+        ignoreSecondClick(); // tombolnya sama, tapi gunanya sudah berganti
         const auto say = [this](const QString &title, const QString &text, const QString &note, const QString &action, Button::Kind kind = Button::Kind::Main) {
             setTitle(title);
             m_text->setText(text);

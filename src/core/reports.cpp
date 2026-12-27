@@ -207,6 +207,18 @@ QList<std::pair<int, QDate>> ReportService::lateReturns(const QDate &date) const
     return list;
 }
 
+QList<QDate> ReportService::changedMonths(const QDateTime &since) const
+{
+    QList<QDate> months;
+    const auto from = toStored(since);
+    Query q(m_db, u"SELECT substr(day, 1, 7) FROM sales WHERE created_at >= ? UNION SELECT substr(day, 1, 7) FROM returns WHERE at >= ?"
+                  " UNION SELECT substr(s.day, 1, 7) FROM voids v JOIN sales s ON s.id = v.sale_id WHERE v.at >= ? ORDER BY 1"_s,
+            {from, from, from});
+    while (q.next())
+        months << day(q.text(0) + u"-01"_s);
+    return months;
+}
+
 QDate ReportService::lastDay() const
 {
     Query q(m_db, u"SELECT max(day) FROM (SELECT max(day) AS day FROM sales UNION ALL SELECT max(day) FROM returns)"_s);

@@ -79,6 +79,8 @@ public:
     // struk dari hari lain yang barangnya kembali hari itu
     QList<std::pair<int, QDate>> lateReturns(const QDate &day) const;
     QDate lastDay() const;
+    // bulan yang laporannya berubah sejak waktu itu, misalnya karena pembatalan
+    QList<QDate> changedMonths(const QDateTime &since) const;
 
 private:
     const Database &m_db;

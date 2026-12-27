@@ -18,6 +18,7 @@
 namespace ks {
 
 class BackupScheduler;
+class GoogleSheets;
 
 struct NewShop
 {
@@ -68,6 +69,7 @@ public:
     ReceiptPrinter &printer() { return m_printer; }
     Exporter &exporter() { return m_exporter; }
     BackupScheduler &scheduler() { return *m_scheduler; }
+    GoogleSheets &google() { return *m_google; }
 
     std::optional<User> user;
     Actor actor(std::optional<qint64> approvedBy = {}) const { return {user ? user->id : 0, approvedBy}; }
@@ -98,6 +100,7 @@ private:
     ReceiptPrinter m_printer;
     Exporter m_exporter;
     std::unique_ptr<BackupScheduler> m_scheduler;
+    std::unique_ptr<GoogleSheets> m_google;
 };
 
 } // namespace ks

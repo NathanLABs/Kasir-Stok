@@ -655,6 +655,13 @@
         </message>
     </context>
     <context>
+        <name>GoogleSheets</name>
+        <message>
+            <source>(belum lengkap)</source>
+            <translation>(incomplete)</translation>
+        </message>
+    </context>
+    <context>
         <name>HeldDialog</name>
         <message>
             <source>Transaksi yang ditahan</source>
@@ -2648,6 +2655,13 @@
         <message>
             <source>Ekspor %1</source>
             <translation>Export %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>ks::GoogleSheets</name>
+        <message>
+            <source>Laporan %1</source>
+            <translation>Report %1</translation>
         </message>
     </context>
     <context>

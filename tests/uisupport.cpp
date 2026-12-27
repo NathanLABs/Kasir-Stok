@@ -1,5 +1,6 @@
 #include "uisupport.h"
 
+#include "app/google/googlesheets.h"
 #include "app/receipt/paperpainter.h"
 
 #include <QAbstractButton>
@@ -13,7 +14,7 @@ namespace {
 constexpr int kFastRounds = 1000;
 }
 
-UiShop::UiShop(Fill fill, bool drawerOpen)
+UiShop::UiShop(Fill fill, bool drawerOpen, const GoogleConfig &googleConfig) : google(googleConfig)
 {
     setBeepPlayer([this](Beep beep) { beeps << beep; });
     reopen();
@@ -51,6 +52,7 @@ void UiShop::reopen()
         qFatal("Toko contoh tidak bisa dibuka: %s", qPrintable(opened.error().detail));
     context = opened.take();
     context->user = user;
+    context->google().setConfig(google);
     context->printer().setSender([this](const PaperPainter &, const QString &) {
         QThread::msleep(printDelayMs);
         return printError;

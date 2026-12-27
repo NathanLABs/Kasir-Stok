@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/appcontext.h"
+#include "app/google/config.h"
 #include "app/language.h"
 #include "app/sound.h"
 #include "app/ui/dialog.h"
@@ -17,7 +18,7 @@ class QLabel;
 struct UiShop
 {
     enum class Fill { Nothing, People, Items };
-    explicit UiShop(Fill fill = Fill::Items, bool drawerOpen = true);
+    explicit UiShop(Fill fill = Fill::Items, bool drawerOpen = true, const ks::GoogleConfig &google = {});
     ~UiShop();
 
     void reopen();
@@ -27,6 +28,7 @@ struct UiShop
     ks::Item item(const char *key) const { return *context->catalog().item(id(key)); }
     SampleDay sampleDay(SampleDay::Part part = SampleDay::Full);
 
+    ks::GoogleConfig google; // kosong = tanpa menu Google
     QTemporaryDir dir;
     FixedClock *clock = nullptr;
     std::unique_ptr<ks::AppContext> context;

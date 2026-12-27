@@ -11,7 +11,7 @@
 
 struct Till
 {
-    explicit Till(bool owner = false) : window(*shop.context)
+    explicit Till(bool owner = false, const ks::GoogleConfig &google = {}) : shop(UiShop::Fill::Items, true, google), window(*shop.context)
     {
         window.enter(owner ? shop.owner() : shop.cashier());
         window.resize(1366, 688);

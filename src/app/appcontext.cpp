@@ -1,6 +1,7 @@
 #include "app/appcontext.h"
 
 #include "app/backupscheduler.h"
+#include "app/google/googlesheets.h"
 
 #include <QDir>
 #include <QFile>
@@ -36,6 +37,7 @@ Result<std::unique_ptr<AppContext>> AppContext::open(const QString &dataDir, std
     if (auto opened = c->openServices(); !opened.ok())
         return opened.error();
     c->m_scheduler = std::make_unique<BackupScheduler>(*c);
+    c->m_google = std::make_unique<GoogleSheets>(*c);
     return c;
 }
 
@@ -107,6 +109,7 @@ Result<void> AppContext::restore(const QString &file)
     if (const auto usable = m_backup->inspect(file); !usable.ok())
         return usable.error();
     m_scheduler->waitIdle();
+    m_google->dataClosing();
     closeServices();
     auto restored = m_backup->restore(file);
     // kalau gagal, data semula dikembalikan dulu, jangan sampai yang terbuka toko kosong
@@ -116,6 +119,7 @@ Result<void> AppContext::restore(const QString &file)
         return opened;
     }
     m_scheduler->databaseReopened();
+    m_google->dataOpened();
     if (restored.ok()) {
         user.reset();
         m_scheduler->run();

@@ -57,7 +57,7 @@ class ExportDialog : public Dialog
 {
     Q_DECLARE_TR_FUNCTIONS(ExportDialog)
 public:
-    ExportDialog(QWidget *parent, const QString &title, const QStringList &tableNames) : Dialog(parent, title)
+    ExportDialog(QWidget *parent, const QString &title, const QStringList &tableNames, bool google) : Dialog(parent, title)
     {
         const std::tuple<FileFormat, const char *, QString, QString> choices[] = {
             {FileFormat::Pdf, "export.pdf", u"PDF"_s, tr("Untuk dicetak atau dikirim")},
@@ -73,6 +73,15 @@ public:
             list->addWidget(button);
             connect(button, &QPushButton::clicked, this, [this, format] {
                 chosen = ExportChoice{format, m_table ? m_table->currentIndex() : 0};
+                accept();
+            });
+        }
+        if (google) {
+            auto *button = new FormatButton(u"Google Sheets"_s, tr("Bisa dibuka dari HP"));
+            button->setObjectName(u"export.google"_s);
+            list->addWidget(button);
+            connect(button, &QPushButton::clicked, this, [this] {
+                chosen = ExportChoice{.google = true};
                 accept();
             });
         }
@@ -95,9 +104,9 @@ private:
 
 } // namespace
 
-std::optional<ExportChoice> askExport(QWidget *parent, const QString &title, const QStringList &tableNames)
+std::optional<ExportChoice> askExport(QWidget *parent, const QString &title, const QStringList &tableNames, bool google)
 {
-    ExportDialog dialog(parent, title, tableNames);
+    ExportDialog dialog(parent, title, tableNames, google);
     dialog.exec();
     return dialog.chosen;
 }

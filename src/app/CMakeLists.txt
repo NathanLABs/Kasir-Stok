@@ -21,6 +21,7 @@ add_library(ksapp STATIC
   dialogs/customer.h dialogs/customer.cpp
   dialogs/discount.h dialogs/discount.cpp
   dialogs/exportas.h dialogs/exportas.cpp
+  dialogs/google.h dialogs/google.cpp
   dialogs/held.h dialogs/held.cpp
   dialogs/importitems.h dialogs/importitems.cpp
   dialogs/installment.h dialogs/installment.cpp

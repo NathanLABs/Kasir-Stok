@@ -10,8 +10,9 @@ struct ExportChoice
 {
     FileFormat format = FileFormat::Pdf;
     int table = 0; // hanya untuk CSV
+    bool google = false;
 };
 
-std::optional<ExportChoice> askExport(QWidget *parent, const QString &title, const QStringList &tableNames);
+std::optional<ExportChoice> askExport(QWidget *parent, const QString &title, const QStringList &tableNames, bool google = false);
 
 } // namespace ks

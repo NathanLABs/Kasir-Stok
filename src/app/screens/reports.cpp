@@ -2,8 +2,10 @@
 
 #include "app/charts/barchart.h"
 #include "app/charts/methodbar.h"
+#include "app/dialogs/google.h"
 #include "app/dialogs/pickdate.h"
 #include "app/export/exportbutton.h"
+#include "app/google/googlesheets.h"
 #include "app/language.h"
 #include "app/reasons.h"
 #include "app/ui/controls.h"
@@ -98,6 +100,8 @@ ReportsScreen::ReportsScreen(AppContext &context, QWidget *parent) : Screen(pare
                                      reportTables(m_context.reports(), m_range, m_context.settings().shop())};
     }, this);
     m_export->setObjectName(u"report.export"_s);
+    if (m_context.google().isAvailable())
+        m_export->setGoogle([this](const ExportButton::Content &report) { sendToGoogle(this, m_context, report.title, report.tables); });
     presets->addWidget(m_export);
 
     auto *figures = new QHBoxLayout;

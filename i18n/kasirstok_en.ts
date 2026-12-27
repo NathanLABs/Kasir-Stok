@@ -619,8 +619,95 @@
             <translation>Opens in a browser</translation>
         </message>
         <message>
+            <source>Bisa dibuka dari HP</source>
+            <translation>Opens on your phone</translation>
+        </message>
+        <message>
             <source>CSV cuma muat satu tabel. Isinya:</source>
             <translation>A CSV file holds one table. Export:</translation>
+        </message>
+    </context>
+    <context>
+        <name>GoogleDialog</name>
+        <message>
+            <source>Tutup</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>Kembali</source>
+            <translation>Back</translation>
+        </message>
+        <message>
+            <source>Masuk dengan Google dulu</source>
+            <translation>Sign in with Google first</translation>
+        </message>
+        <message>
+            <source>Laporannya disimpan di Google Drive-mu. Cukup masuk sekali, sesudah itu tinggal kirim.</source>
+            <translation>The report is saved in your Google Drive. You sign in once, after that you just send.</translation>
+        </message>
+        <message>
+            <source>Kasir Stok hanya bisa membuka file yang dibuatnya sendiri.</source>
+            <translation>Kasir Stok can only open files it made itself.</translation>
+        </message>
+        <message>
+            <source>Buka browser</source>
+            <translation>Open the browser</translation>
+        </message>
+        <message>
+            <source>Lanjutkan di browser</source>
+            <translation>Continue in the browser</translation>
+        </message>
+        <message>
+            <source>Pilih akun Google-mu, lalu izinkan Kasir Stok.</source>
+            <translation>Choose your Google account, then allow Kasir Stok.</translation>
+        </message>
+        <message>
+            <source>Kalau halamannya tidak muncul, buka lagi.</source>
+            <translation>If the page doesn't appear, open it again.</translation>
+        </message>
+        <message>
+            <source>Buka lagi browsernya</source>
+            <translation>Open the browser again</translation>
+        </message>
+        <message>
+            <source>Belum masuk ke Google</source>
+            <translation>Not signed in to Google</translation>
+        </message>
+        <message>
+            <source>Coba lagi</source>
+            <translation>Try again</translation>
+        </message>
+        <message>
+            <source>Mengirim ke Google Sheets</source>
+            <translation>Sending to Google Sheets</translation>
+        </message>
+        <message>
+            <source>Tunggu sebentar.</source>
+            <translation>One moment.</translation>
+        </message>
+        <message>
+            <source>Laporannya belum terkirim</source>
+            <translation>The report wasn't sent</translation>
+        </message>
+        <message>
+            <source>Masuk lagi</source>
+            <translation>Sign in again</translation>
+        </message>
+        <message>
+            <source>Laporan terkirim</source>
+            <translation>Report sent</translation>
+        </message>
+        <message>
+            <source>Filenya ada di Google Drive-mu.</source>
+            <translation>The file is in your Google Drive.</translation>
+        </message>
+        <message>
+            <source>Filenya ada di Google Drive %1.</source>
+            <translation>The file is in the Google Drive of %1.</translation>
+        </message>
+        <message>
+            <source>Buka filenya</source>
+            <translation>Open the file</translation>
         </message>
     </context>
     <context>

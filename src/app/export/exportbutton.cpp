@@ -55,9 +55,11 @@ void ExportButton::ask()
     QStringList names;
     for (const auto &table : content.tables)
         names << table.name;
-    const auto choice = askExport(this, tr("Ekspor %1").arg(content.title), names);
+    const auto choice = askExport(this, tr("Ekspor %1").arg(content.title), names, m_google != nullptr);
     if (!choice)
         return;
+    if (choice->google)
+        return m_google(content);
     ExportJob job{{}, choice->format, content.title, content.tables, m_csv ? *m_csv : windowsCsvStyle(), uiLanguage()};
     auto name = content.name;
     if (job.format == FileFormat::Csv) {

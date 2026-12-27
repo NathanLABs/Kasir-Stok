@@ -259,6 +259,44 @@ private slots:
         QVERIFY(!office.shows("google.status"));
     }
 
+    void tutupKasir_kasirTidakMelihatApaPun()
+    {
+        Office office(true, false);
+        QVERIFY(office.g().setAutomatic(true).ok());
+        QVERIFY(office.sell("beras"));
+        office.window.go(Page::Shift);
+        typeInto(office.get<MoneyEdit>("shift.counted"), u"215000"_s);
+        office.click("shift.check");
+        office.click("shift.close");
+        QCOMPARE(toastText(&office.window), u"Kasir ditutup. Uangnya pas."_s);
+        QCOMPARE(office.g().waiting().size(), 1);
+        QTRY_VERIFY_WITH_TIMEOUT(office.g().waiting().isEmpty(), 10'000);
+        QCOMPARE(office.only()->sheet(u"Ringkasan"_s)->number(4, 1), 15'000);
+        QCOMPARE(toastText(&office.window), u"Kasir ditutup. Uangnya pas."_s);
+        QVERIFY(!visibleTexts(&office.window).join(u' ').contains(u"Google"_s));
+    }
+
+    void loginHabis_hanyaPemilikYangDiberiTahu()
+    {
+        Office office(true, false);
+        QVERIFY(office.g().setAutomatic(true).ok());
+        office.revokeEverything();
+        office.g().sendNow();
+        QTRY_VERIFY(office.g().needsOwner());
+        QCOMPARE(toastText(&office.window), QString());
+        office.window.lock();
+        office.window.enter(office.shop.owner());
+        QCOMPARE(toastText(&office.window), u"Laporan belum terkirim ke Google Sheets. Cek di Pengaturan."_s);
+        office.openPage();
+        QCOMPARE(office.text("google.account"), u"Belum masuk"_s);
+        QCOMPARE(office.text("google.status"), u"Menunggu dikirim: Desember 2026"_s);
+        QVERIFY(labelSaying(&office.window, u"Login Google-nya sudah tidak berlaku. Masuk lagi."_s)->isVisible());
+        whenDialog([](Dialog *dialog) { QTRY_VERIFY(!dialog->isVisible()); });
+        office.click("google.signIn");
+        QTRY_VERIFY_WITH_TIMEOUT(office.g().waiting().isEmpty(), 10'000);
+        QCOMPARE(office.files.size(), 1);
+    }
+
     void terkunciWaktuLogin_dibatalkan()
     {
         Office office(false);

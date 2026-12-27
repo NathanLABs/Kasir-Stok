@@ -2,6 +2,7 @@
 
 #include "app/dialogs/cashmove.h"
 #include "app/dialogs/openshift.h"
+#include "app/google/googlesheets.h"
 #include "app/language.h"
 #include "app/reasons.h"
 #include "app/receipt/shiftslip.h"
@@ -439,6 +440,7 @@ void ShiftScreen::closeRegister()
         return;
     }
     forgetCount();
+    m_context.google().registerClosed(shift.id);
     if (const auto settings = m_context.settings().receipt(); settings.autoPrint && !settings.printerName.isEmpty())
         print(shift.id);
     m_view->setCurrent(Past);

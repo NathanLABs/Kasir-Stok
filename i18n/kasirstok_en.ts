@@ -3529,6 +3529,10 @@
             <translation>What you had not saved is still here.</translation>
         </message>
         <message>
+            <source>Laporan belum terkirim ke Google Sheets. Cek di Pengaturan.</source>
+            <translation>The report hasn't been sent to Google Sheets yet. Check it in Settings.</translation>
+        </message>
+        <message>
             <source>Kasir belum ditutup</source>
             <translation>The register is still open</translation>
         </message>

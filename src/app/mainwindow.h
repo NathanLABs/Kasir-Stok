@@ -44,6 +44,7 @@ private:
     void askOpening();
     void lockIdleOwner();
     void tellBackupProblem();
+    void tellGoogleProblem();
     void backupBeforeClosing();
     void dataReplaced();
     void retranslate();

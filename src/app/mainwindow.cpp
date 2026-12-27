@@ -3,6 +3,7 @@
 #include "app/backupscheduler.h"
 #include "app/dialogs/confirm.h"
 #include "app/dialogs/openshift.h"
+#include "app/google/googlesheets.h"
 #include "app/language.h"
 #include "app/scanner.h"
 #include "app/screens/cashier.h"
@@ -105,6 +106,7 @@ MainWindow::MainWindow(AppContext &context, QWidget *parent)
             toast(this, errorText(*error) + u' ' + tr("Slipnya bisa dicetak lagi lewat Tutup kasir, bagian Sebelumnya."));
     });
     connect(&m_context.scheduler(), &BackupScheduler::notice, this, &MainWindow::tellBackupProblem);
+    connect(&m_context.google(), &GoogleSheets::ownerNeeded, this, &MainWindow::tellGoogleProblem);
     // Windows sedang dimatikan, jangan menampilkan pertanyaan
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_quitting = true; });
     m_idle.setSingleShot(true);
@@ -174,7 +176,10 @@ void MainWindow::enter(const User &user)
         open(Page::Cashier);
     }
     m_idle.start();
-    tellBackupProblem();
+    if (m_context.scheduler().problem())
+        tellBackupProblem();
+    else
+        tellGoogleProblem();
 }
 
 void MainWindow::tellBackupProblem()
@@ -182,6 +187,12 @@ void MainWindow::tellBackupProblem()
     const auto &problem = m_context.scheduler().problem();
     if (problem && m_context.isOwner())
         toast(this, errorText(*problem));
+}
+
+void MainWindow::tellGoogleProblem()
+{
+    if (m_context.isOwner() && m_context.google().needsOwner())
+        toast(this, tr("Laporan belum terkirim ke Google Sheets. Cek di Pengaturan."));
 }
 
 void MainWindow::setIdleLimit(int ms)

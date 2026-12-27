@@ -1,4 +1,5 @@
 #include "app/backupscheduler.h"
+#include "app/google/googlesheets.h"
 #include "app/language.h"
 #include "app/logging.h"
 #include "app/mainwindow.h"
@@ -64,6 +65,7 @@ int main(int argc, char *argv[])
     window.showMaximized();
     QTimer::singleShot(0, &window, [] { qInfo("Siap dalam %lld ms", millisecondsSinceLaunch()); });
     context->scheduler().onStart();
+    context->google().onStart();
     backupWhenQuitting(*context, instance, window);
     return QApplication::exec();
 }

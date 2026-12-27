@@ -1,4 +1,6 @@
+#include "app/google/googlesheets.h"
 #include "app/ui/table.h"
+#include "fakegoogle.h"
 #include "till.h"
 
 #include <QCalendarWidget>
@@ -107,6 +109,33 @@ private slots:
         QVERIFY(shift < 500);
         QVERIFY(debts < 500);
         QVERIFY(back < 500);
+    }
+
+    // sekitar 8.500 transaksi sebulan, kasir tetap bisa melayani
+    void tokoBesar_kirimKeGoogleTidakMembuatMacet()
+    {
+        FakeGoogle fake;
+        UiShop shop(UiShop::Fill::People, false, fake.config());
+        fillBigShop(shop.context->db(), shop.cashier().id);
+        shop.clock->t = QDateTime({2026, 12, 20}, {10, 0});
+        QVERIFY(TokenStore(shop.dir.filePath(u"google.dat"_s)).save({fake.signedInAs(fake.account), fake.account, shop.clock->t, shop.google.clientId}).ok());
+        auto &google = shop.context->google();
+        google.setConfig(shop.google);
+        google.setPace(1);
+        QVERIFY(google.setAutomatic(true).ok());
+        fake.troubles << FakeGoogle::Trouble{200, "{}", 99, u":batchUpdate"_s};
+        google.sendNow();
+        qint64 slowest = 0;
+        QElapsedTimer whole, timer;
+        whole.start();
+        while (!google.waiting().isEmpty() && whole.elapsed() < 20'000) {
+            timer.start();
+            QCoreApplication::processEvents();
+            slowest = qMax(slowest, timer.elapsed());
+        }
+        QVERIFY(google.waiting().isEmpty());
+        qInfo() << "ms: macet paling lama" << slowest << "seluruhnya" << whole.elapsed() << "kiriman" << fake.count(u":batchUpdate"_s) << "terbesar" << fake.biggestBody;
+        QVERIFY(slowest < 500);
     }
 };
 

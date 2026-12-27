@@ -3,6 +3,7 @@
 #include "app/charts/barchart.h"
 #include "app/dialogs/restorebackup.h"
 #include "app/dialogs/shortcuts.h"
+#include "app/google/googlesheets.h"
 #include "app/mainwindow.h"
 #include "app/receipt/receiptpainter.h"
 #include "app/receipt/windowsprinting.h"
@@ -24,8 +25,10 @@
 #include "app/ui/table.h"
 #include "app/ui/toast.h"
 #include "app/ui/welcome.h"
+#include "fakegoogle.h"
 #include "uisupport.h"
 
+#include <QCheckBox>
 #include <QHBoxLayout>
 #include <QPainter>
 #include <QVBoxLayout>
@@ -541,7 +544,9 @@ void importing()
 // gambar README: satu minggu jualan karangan
 void readme()
 {
-    UiShop shop(UiShop::Fill::Items, false);
+    FakeGoogle google;
+    google.account = u"tokoberkah@example.com"_s;
+    UiShop shop(UiShop::Fill::Items, false, google.config());
     g_shop = &shop;
     auto &c = *shop.context;
     const Actor owner{shop.owner().id}, rina{shop.cashier().id};
@@ -602,6 +607,20 @@ void readme()
     amount->setValue(c.shifts().current()->expected - 1000);
     find<Button>(&window, u"shift.check"_s)->click();
     save(window, u"readme-tutup"_s);
+
+    auto &sheets = c.google();
+    sheets.setPace(1);
+    sheets.setBrowser([&](const QUrl &url) { return google.browse(url); });
+    (void)sheets.setAutomatic(true);
+    sheets.signIn();
+    if (!QTest::qWaitFor([&] { return !sheets.email().isEmpty(); }, 10'000))
+        qFatal("Login contoh macet");
+    sheets.sendNow();
+    if (!QTest::qWaitFor([&] { return sheets.waiting().isEmpty(); }, 10'000))
+        qFatal("Kiriman contoh macet");
+    window.go(Page::Settings);
+    find<Button>(&window, u"settings.nav.6"_s)->click();
+    save(window, u"readme-google"_s);
 }
 
 void reports()
@@ -869,6 +888,76 @@ void settingsPages()
     save(window, u"atur-cadangan-bersama"_s);
 }
 
+void googleScene()
+{
+    FakeGoogle google;
+    google.account = u"toko.kelontong.berkah.jaya@example.com"_s;
+    google.consent = FakeGoogle::Consent::Nothing;
+    UiShop shop(UiShop::Fill::Items, true, google.config());
+    g_shop = &shop;
+    shop.sampleDay();
+    auto &sheets = shop.context->google();
+    sheets.setPace(1);
+    sheets.setBrowser([&](const QUrl &url) { return google.browse(url); });
+    MainWindow window(*shop.context);
+    window.enter(shop.owner());
+    present(window, g_options.size);
+    const auto press = [&](const char *name) { find<Button>(&window, QString::fromLatin1(name))->click(); };
+    const auto until = [](const std::function<bool()> &ready) {
+        if (!QTest::qWaitFor(ready, 10'000))
+            qFatal("Adegan Google macet");
+    };
+    const auto finished = [&](Dialog *) { until([&] { return !sheets.isSending() && !sheets.isSigningIn(); }); };
+    const auto page = [&] {
+        window.go(Page::Settings);
+        press("settings.nav.6");
+    };
+    const auto send = [&](const QString &name, const std::function<void(Dialog *)> &prepare = {}) {
+        window.go(Page::Reports);
+        whenDialog([&, name, prepare](Dialog *formats) {
+            whenDialog([&, name, prepare](Dialog *d) {
+                if (prepare)
+                    prepare(d);
+                save(window, name, {d});
+                d->reject();
+            });
+            find<QPushButton>(formats, u"export.google"_s)->click();
+        });
+        press("report.export");
+    };
+
+    page();
+    save(window, u"google-belum"_s);
+    shootDialog(window, u"google-browser"_s, [&] { press("google.signIn"); });
+    google.consent = FakeGoogle::Consent::WithoutPermission;
+    shootDialog(window, u"google-izin"_s, [&] { press("google.signIn"); }, finished);
+    window.go(Page::Reports);
+    shootDialog(window, u"google-ekspor"_s, [&] { press("report.export"); });
+    send(u"google-masukdulu"_s);
+    google.consent = FakeGoogle::Consent::Allow;
+    send(u"google-terkirim"_s, [&](Dialog *d) {
+        find<Button>(d, u"dialog.action"_s)->click();
+        until([&] { return google.count(u":batchUpdate"_s) > 0 && !sheets.isSending(); });
+    });
+    google.delayMs = 2000;
+    send(u"google-mengirim"_s);
+    google.delayMs = 0;
+    google.disconnectInternet();
+    send(u"google-putus"_s, finished);
+    google.connectInternet();
+    page();
+    save(window, u"google-masuk"_s);
+    find<QCheckBox>(&window, u"google.auto"_s)->click();
+    save(window, u"google-nyala"_s);
+    press("google.now");
+    until([&] { return sheets.waiting().isEmpty(); });
+    save(window, u"google-bulanan"_s);
+    google.revokeEverything();
+    press("google.now");
+    until([&] { return !sheets.isSignedIn(); });
+    save(window, u"google-habis"_s);
+}
+
 Receipt longReceipt()
 {
     auto r = sampleReceipt();
@@ -956,7 +1045,7 @@ void startup()
 
 QList<std::pair<QString, std::function<void()>>> scenes()
 {
-    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"laporan"_s, reports}, {u"impor"_s, importing}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"struk"_s, receipts}, {u"cetak"_s, print}, {u"readme"_s, readme}};
+    return {{u"galeri"_s, gallery}, {u"setup"_s, setup}, {u"buka"_s, startup}, {u"login"_s, login}, {u"kasir"_s, cashier}, {u"bayar"_s, payment}, {u"kasbon"_s, credit}, {u"retur"_s, returnsScene}, {u"tutup"_s, register_}, {u"laporan"_s, reports}, {u"impor"_s, importing}, {u"riwayat"_s, history}, {u"barang"_s, items}, {u"stok"_s, stock}, {u"atur"_s, settingsPages}, {u"google"_s, googleScene}, {u"struk"_s, receipts}, {u"cetak"_s, print}, {u"readme"_s, readme}};
 }
 
 QStringList sceneNames()

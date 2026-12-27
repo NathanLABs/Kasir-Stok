@@ -72,6 +72,7 @@ add_library(ksapp STATIC
   settings/aboutpage.h settings/aboutpage.cpp
   settings/backuppage.h settings/backuppage.cpp
   settings/cashierpage.h settings/cashierpage.cpp
+  settings/googlepage.h settings/googlepage.cpp
   settings/languagepage.h settings/languagepage.cpp
   settings/page.h settings/page.cpp
   settings/peoplepage.h settings/peoplepage.cpp

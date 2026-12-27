@@ -2745,6 +2745,101 @@
         </message>
     </context>
     <context>
+        <name>ks::GooglePage</name>
+        <message>
+            <source>Akun Google</source>
+            <translation>Google account</translation>
+        </message>
+        <message>
+            <source>Masuk dengan Google</source>
+            <translation>Sign in with Google</translation>
+        </message>
+        <message>
+            <source>Keluar dari Google</source>
+            <translation>Sign out of Google</translation>
+        </message>
+        <message>
+            <source>Kirim otomatis</source>
+            <translation>Automatic sending</translation>
+        </message>
+        <message>
+            <source>Kirim laporan setiap Tutup kasir</source>
+            <translation>Send a report every time the register is closed</translation>
+        </message>
+        <message>
+            <source>Satu file untuk tiap bulan, isinya diperbarui setiap kali dikirim. Kalau internetnya putus, laporannya dikirim nanti.</source>
+            <translation>One file per month, updated every time it is sent. If the internet is down, the report is sent later.</translation>
+        </message>
+        <message>
+            <source>Kirim sekarang</source>
+            <translation>Send now</translation>
+        </message>
+        <message>
+            <source>Buka filenya</source>
+            <translation>Open the file</translation>
+        </message>
+        <message>
+            <source>Yang dikirim</source>
+            <translation>What is sent</translation>
+        </message>
+        <message>
+            <source>Omzet, laba kotor, cara bayar, barang terjual, dan daftar transaksi. Nama kasir dan nama pelanggan kasbon ikut tertulis di daftar transaksi.</source>
+            <translation>Revenue, gross profit, payments, items sold, and transactions. The transactions include the names of cashiers and of customers who bought on credit.</translation>
+        </message>
+        <message>
+            <source>Untuk tanggal lain, pilih Ekspor di layar Laporan, lalu Google Sheets.</source>
+            <translation>For other dates, choose Export on the Reports screen, then Google Sheets.</translation>
+        </message>
+        <message>
+            <source>Belum masuk</source>
+            <translation>Not signed in</translation>
+        </message>
+        <message>
+            <source>Sudah masuk</source>
+            <translation>Signed in</translation>
+        </message>
+        <message>
+            <source>Laporan disimpan di Google Drive akun ini. Kasir Stok hanya bisa membuka file yang dibuatnya sendiri.</source>
+            <translation>Reports are saved in this account's Google Drive. Kasir Stok can only open files it made itself.</translation>
+        </message>
+        <message>
+            <source>Laporan bisa disimpan di Google Drive-mu, jadi bisa dibuka dari HP. Kasir Stok hanya bisa membuka file yang dibuatnya sendiri.</source>
+            <translation>Reports can be saved in your Google Drive, so you can open them on your phone. Kasir Stok can only open files it made itself.</translation>
+        </message>
+        <message>
+            <source>Sedang mengirim…</source>
+            <translation>Sending…</translation>
+        </message>
+        <message>
+            <source>Menunggu dikirim: %1</source>
+            <translation>Waiting to be sent: %1</translation>
+        </message>
+        <message>
+            <source>Terakhir terkirim %1 pukul %2</source>
+            <translation>Last sent on %1 at %2</translation>
+        </message>
+        <message>
+            <source>Belum pernah terkirim. Berikutnya waktu Tutup kasir.</source>
+            <translation>Nothing sent yet. Next time: when the register is closed.</translation>
+        </message>
+        <message>
+            <source>Sudah masuk ke Google.</source>
+            <translation>Signed in to Google.</translation>
+        </message>
+        <message>
+            <source>Keluar dari Google?</source>
+            <translation>Sign out of Google?</translation>
+        </message>
+        <message>
+            <source>Laporan tidak dikirim lagi. File yang sudah terkirim tetap ada di Google Drive-mu.</source>
+            <translation>Reports will no longer be sent. Files already sent stay in your Google Drive.</translation>
+        </message>
+        <message>
+            <source>Keluar</source>
+            <translation>Sign out</translation>
+        </message>
+    </context>
+    <context>
         <name>ks::GoogleSheets</name>
         <message>
             <source>Laporan %1</source>

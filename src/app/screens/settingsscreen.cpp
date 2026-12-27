@@ -1,8 +1,10 @@
 #include "app/screens/settingsscreen.h"
 
+#include "app/google/googlesheets.h"
 #include "app/settings/aboutpage.h"
 #include "app/settings/backuppage.h"
 #include "app/settings/cashierpage.h"
+#include "app/settings/googlepage.h"
 #include "app/settings/languagepage.h"
 #include "app/settings/peoplepage.h"
 #include "app/settings/receiptpage.h"
@@ -21,7 +23,10 @@ namespace ks {
 SettingsScreen::SettingsScreen(AppContext &context, QWidget *parent) : Screen(parent), m_stack(new QStackedWidget(this))
 {
     m_pages = {new ShopPage(context),   new ReceiptPage(context),  new CashierPage(context), new PeoplePage(context),
-               new BackupPage(context), new LanguagePage(context), new AboutPage(context)};
+               new BackupPage(context), new LanguagePage(context)};
+    if (context.google().isAvailable())
+        m_pages << new GooglePage(context);
+    m_pages << new AboutPage(context);
     auto *title = makeLabel({}, "title", this);
     live([title] { title->setText(tr("Pengaturan")); });
     auto *panel = makePanel("white", this);

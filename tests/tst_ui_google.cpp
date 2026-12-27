@@ -1,8 +1,11 @@
 #include "app/export/exportbutton.h"
 #include "app/google/googlesheets.h"
+#include "app/settings/googlepage.h"
 #include "fakegoogle.h"
 #include "till.h"
 
+#include <QCheckBox>
+#include <QFile>
 #include <QLabel>
 
 using namespace ks;
@@ -70,6 +73,82 @@ class TstUiGoogle : public QObject
 {
     Q_OBJECT
 private slots:
+    void tanpaKunci_tidakAdaMenunya()
+    {
+        Till till(true);
+        till.window.go(Page::Settings);
+        QVERIFY(!till.window.findChild<GooglePage *>());
+        QVERIFY(!till.window.findChild<Button *>(u"settings.nav.7"_s));
+        till.window.go(Page::Reports);
+        whenDialog([](Dialog *dialog) {
+            QVERIFY(!dialog->findChild<QPushButton *>(u"export.google"_s));
+            dialog->reject();
+        });
+        clickOn(till.get<Button>("report.export"));
+    }
+
+    void masukLaluKeluar()
+    {
+        Office office(false);
+        office.openPage();
+        QCOMPARE(office.text("google.account"), u"Belum masuk"_s);
+        QVERIFY(!office.shows("google.auto") && !office.shows("google.signOut"));
+        whenDialog([](Dialog *dialog) {
+            QCOMPARE(dialog->windowTitle(), u"Lanjutkan di browser"_s);
+            QTRY_VERIFY(!dialog->isVisible());
+        });
+        office.click("google.signIn");
+        QCOMPARE(toastText(&office.window), u"Sudah masuk ke Google."_s);
+        QTRY_COMPARE(office.text("google.account"), office.account);
+        QVERIFY(office.shows("google.auto") && !office.shows("google.signIn"));
+        QVERIFY(office.lastPage.contains("Kembali ke Kasir Stok"));
+
+        whenDialog([](Dialog *dialog) { clickOn(action(dialog)); });
+        office.click("google.signOut");
+        QCOMPARE(office.text("google.account"), u"Belum masuk"_s);
+        QVERIFY(!QFile::exists(office.shop.dir.filePath(u"google.dat"_s)));
+        QTRY_COMPARE(office.count(u"/revoke"_s), 1);
+    }
+
+    void ditolakDiBrowser_cobaLagi()
+    {
+        Office office(false);
+        office.consent = FakeGoogle::Consent::Deny;
+        office.openPage();
+        whenDialog([&](Dialog *dialog) {
+            waitFor(dialog, u"Belum masuk ke Google"_s);
+            QCOMPARE(said(dialog), u"Login Google dibatalkan."_s);
+            office.consent = FakeGoogle::Consent::WithoutPermission;
+            clickOn(action(dialog));
+            waitFor(dialog, u"Belum masuk ke Google"_s);
+            QCOMPARE(said(dialog), u"Izin Google Drive-nya belum dicentang. Masuk lagi, lalu centang izinnya."_s);
+            office.consent = FakeGoogle::Consent::Allow;
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+            QTRY_VERIFY(!dialog->isVisible());
+        });
+        office.click("google.signIn");
+        QVERIFY(office.g().isSignedIn());
+    }
+
+    void bukaLagi_laluKembali()
+    {
+        Office office(false);
+        office.consent = FakeGoogle::Consent::Nothing;
+        office.openPage();
+        whenDialog([&](Dialog *dialog) {
+            QTRY_COMPARE(office.opened.size(), 1);
+            clickOn(action(dialog));
+            QCOMPARE(office.opened.size(), 2);
+            QCOMPARE(office.opened[0], office.opened[1]);
+            QVERIFY(office.g().isSigningIn());
+            clickOn(dialog->back());
+        });
+        office.click("google.signIn");
+        QVERIFY(!office.g().isSigningIn() && !office.g().isSignedIn());
+        QCOMPARE(toastText(&office.window), QString());
+        QCOMPARE(office.text("google.account"), u"Belum masuk"_s);
+    }
+
     void ekspor_belumMasuk_loginLaluTerkirim()
     {
         Office office(false);
@@ -151,6 +230,45 @@ private slots:
         QTest::qWait(300);
         QVERIFY(office.only()->title.startsWith(u"(belum lengkap)"_s));
         QCOMPARE(office.count(u":batchUpdate"_s), 0);
+    }
+
+    void otomatis_statusnyaMengikuti()
+    {
+        Office office;
+        office.openPage();
+        auto *automatic = office.get<QCheckBox>("google.auto");
+        QVERIFY(!automatic->isChecked() && !office.shows("google.status") && !office.shows("google.now"));
+        automatic->click();
+        QVERIFY(office.g().automatic());
+        QCOMPARE(office.text("google.status"), u"Belum pernah terkirim. Berikutnya waktu Tutup kasir."_s);
+        QVERIFY(!office.shows("google.open"));
+        office.delayMs = 20;
+        office.click("google.now");
+        QCOMPARE(office.text("google.status"), u"Sedang mengirim…"_s);
+        QVERIFY(!office.get<Button>("google.now")->isEnabled());
+        QTRY_COMPARE_WITH_TIMEOUT(office.text("google.status"), u"Terakhir terkirim 23 Desember 2026 pukul 07.00"_s, 10'000);
+        office.click("google.open");
+        QCOMPARE(office.opened.last().toString(), u"https://docs.google.com/spreadsheets/d/"_s + office.files.firstKey());
+
+        office.disconnectInternet();
+        office.click("google.now");
+        QTRY_COMPARE_WITH_TIMEOUT(office.text("google.status"), u"Menunggu dikirim: Desember 2026"_s, 10'000);
+        QVERIFY(labelSaying(&office.window, u"Tidak bisa terhubung ke Google. Cek internetnya, lalu coba lagi."_s)->isVisible());
+        automatic->click();
+        QVERIFY(!office.g().automatic() && office.g().waiting().isEmpty());
+        QVERIFY(!office.shows("google.status"));
+    }
+
+    void terkunciWaktuLogin_dibatalkan()
+    {
+        Office office(false);
+        office.consent = FakeGoogle::Consent::Nothing;
+        office.openPage();
+        office.window.setIdleLimit(100);
+        office.click("google.signIn");
+        QTRY_VERIFY(!office.shop.context->user);
+        QVERIFY(!office.g().isSigningIn());
+        QVERIFY(!QApplication::activeModalWidget());
     }
 };
 

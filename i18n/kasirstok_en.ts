@@ -3562,6 +3562,10 @@
             <translation>Saving the file</translation>
         </message>
         <message>
+            <source>Mengirim laporan ke Google Sheets</source>
+            <translation>Sending the report to Google Sheets</translation>
+        </message>
+        <message>
             <source>Sedang mencadangkan data toko</source>
             <translation>Backing up the shop data</translation>
         </message>

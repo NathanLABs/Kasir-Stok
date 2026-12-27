@@ -307,6 +307,37 @@ private slots:
         QVERIFY(!visibleTexts(&office.window).join(u' ').contains(u"Google"_s));
     }
 
+    void langsungDitutup_laporannyaTetapTerkirim()
+    {
+        Office office(true, false);
+        office.g().setPace(1000);
+        office.delayMs = 60;
+        QVERIFY(office.g().setAutomatic(true).ok());
+        QVERIFY(office.sell("beras"));
+        office.window.go(Page::Shift);
+        typeInto(office.get<MoneyEdit>("shift.counted"), u"215000"_s);
+        office.click("shift.check");
+        office.click("shift.close");
+        QCOMPARE(office.files.size(), 0);
+        QVERIFY(office.window.close());
+        QVERIFY(office.g().waiting().isEmpty());
+        QCOMPARE(office.only()->sheet(u"Ringkasan"_s)->number(4, 1), 15'000);
+    }
+
+    void ditutupWaktuGoogleMacet_tidakLama()
+    {
+        Office office(true, false);
+        QVERIFY(office.g().setAutomatic(true).ok());
+        office.g().setPace(50);
+        office.delayMs = 60'000;
+        office.g().sendNow();
+        QElapsedTimer closing;
+        closing.start();
+        QVERIFY(office.window.close());
+        QVERIFY2(closing.elapsed() < 4000, qPrintable(QString::number(closing.elapsed())));
+        QCOMPARE(office.g().waiting().size(), 1);
+    }
+
     void loginHabis_hanyaPemilikYangDiberiTahu()
     {
         Office office(true, false);

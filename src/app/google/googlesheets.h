@@ -48,6 +48,8 @@ public:
     Result<void> setAutomatic(bool on);
     void registerClosed(qint64 shiftId);
     void sendNow();
+    void sendBeforeClosing();
+    int closingLimit() const { return kClosingSeconds * m_pace; }
     bool isUpdating() const { return m_updating.has_value(); }
     QList<QDate> waiting() const;
     std::optional<QDateTime> lastSent() const;
@@ -66,6 +68,7 @@ signals:
     void stillAllowed(); // sudah keluar, tapi izinnya di Google belum tercabut
 
 private:
+    static constexpr int kClosingSeconds = 8;
     struct Engine;
     Engine &engine();
     void withNetwork(std::function<void()> then);

@@ -323,9 +323,19 @@ void MainWindow::closeEvent(QCloseEvent *event)
     if (!m_quitting) {
         if (auto &exporter = m_context.exporter(); exporter.busy())
             BusyNotice(this, tr("Sedang menyimpan file")).waitWhile([&exporter] { return exporter.busy(); });
+        sendBeforeClosing();
         backupBeforeClosing();
     }
     QWidget::closeEvent(event);
+}
+
+void MainWindow::sendBeforeClosing()
+{
+    auto &google = m_context.google();
+    google.sendBeforeClosing();
+    const QDeadlineTimer limit(google.closingLimit());
+    if (google.isUpdating())
+        BusyNotice(this, tr("Mengirim laporan ke Google Sheets")).waitWhile([&] { return google.isUpdating() && !limit.hasExpired(); });
 }
 
 // flashdisk sering langsung dicabut begitu jendelanya hilang

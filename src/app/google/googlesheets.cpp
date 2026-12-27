@@ -336,6 +336,13 @@ void GoogleSheets::sendNow()
     update();
 }
 
+// kasir biasanya langsung menutup aplikasi setelah Tutup kasir
+void GoogleSheets::sendBeforeClosing()
+{
+    if (!m_problem)
+        update();
+}
+
 void GoogleSheets::onStart()
 {
     if (isSignedIn() && !waiting().isEmpty())

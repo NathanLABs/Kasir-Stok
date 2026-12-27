@@ -40,6 +40,8 @@ add_library(ksapp STATIC
   export/exportbutton.h export/exportbutton.cpp
   export/exporter.h export/exporter.cpp
   export/tablepages.h export/tablepages.cpp
+  google/config.h google/config.cpp
+  google/http.h google/http.cpp
   receipt/example.h receipt/example.cpp
   receipt/paperpainter.h receipt/paperpainter.cpp
   receipt/receiptpainter.h receipt/receiptpainter.cpp
@@ -87,9 +89,31 @@ add_library(ksapp STATIC
   ui/toast.h ui/toast.cpp
   ui/welcome.h ui/welcome.cpp
 )
-target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Svg Qt6::PrintSupport winmm winspool psapi)
+target_link_libraries(ksapp PUBLIC kscore Qt6::Widgets Qt6::Network Qt6::Svg Qt6::PrintSupport winmm winspool psapi crypt32)
 target_compile_options(ksapp PRIVATE /WX)
 target_precompile_headers(ksapp PRIVATE <QtWidgets/QtWidgets>)
+
+# kunci dari Google Cloud, lihat docs/daftar-google.md. tanpa file ini menu Google tidak ada
+set(KS_GOOGLE_ID "")
+set(KS_GOOGLE_SECRET "")
+set(google_client "${CMAKE_SOURCE_DIR}/google-client.json")
+if(EXISTS "${google_client}")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${google_client}")
+  file(READ "${google_client}" google_json)
+  string(JSON KS_GOOGLE_ID ERROR_VARIABLE google_error GET "${google_json}" installed client_id)
+  if(google_error)
+    message(FATAL_ERROR "google-client.json bukan kunci untuk Desktop app. Lihat docs/daftar-google.md.")
+  endif()
+  string(JSON KS_GOOGLE_SECRET ERROR_VARIABLE google_error GET "${google_json}" installed client_secret)
+  if(google_error)
+    set(KS_GOOGLE_SECRET "")
+  endif()
+  message(STATUS "Kunci Google: ada")
+else()
+  message(STATUS "Kunci Google: tidak ada, jadi tanpa Google Sheets")
+endif()
+configure_file(google/clientkey.h.in "${CMAKE_CURRENT_BINARY_DIR}/clientkey.h" @ONLY)
+target_include_directories(ksapp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 file(GLOB KS_ASSETS "${CMAKE_SOURCE_DIR}/resources/fonts/*" "${CMAKE_SOURCE_DIR}/resources/ui/*"
   "${CMAKE_SOURCE_DIR}/resources/licenses/*")

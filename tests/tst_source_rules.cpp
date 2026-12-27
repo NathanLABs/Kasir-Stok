@@ -11,6 +11,7 @@ struct Source
 {
     QString name;
     QString text;
+    QString path = {};
 };
 
 QString withoutComments(QString text)
@@ -27,7 +28,7 @@ QList<Source> sources(const QString &folder, const QStringList &patterns)
     while (it.hasNext()) {
         QFile f(it.next());
         if (f.open(QIODevice::ReadOnly))
-            list << Source{it.fileName(), withoutComments(QString::fromUtf8(f.readAll()))};
+            list << Source{it.fileName(), withoutComments(QString::fromUtf8(f.readAll())), it.filePath()};
     }
     return list;
 }
@@ -86,7 +87,7 @@ private slots:
 
     void modulQt_hanyaYangDiizinkan()
     {
-        static const QStringList allowed{u"Core"_s, u"Gui"_s, u"Widgets"_s, u"Sql"_s, u"PrintSupport"_s,
+        static const QStringList allowed{u"Core"_s, u"Gui"_s, u"Widgets"_s, u"Network"_s, u"Sql"_s, u"PrintSupport"_s,
                                          u"Svg"_s,  u"Test"_s, u"LinguistTools"_s, u"qmake"_s};
         static const QRegularExpression link(u"Qt6::(\\w+)"_s);
         static const QRegularExpression find(u"find_package\\(Qt6[^)]*COMPONENTS([^)]*)\\)"_s);
@@ -112,12 +113,13 @@ private slots:
             QVERIFY2(!f.text.contains(u"new QComboBox"_s), qPrintable(f.name));
     }
 
-    // belum pakai jaringan
-    void tanpaJaringan()
+    void jaringan_hanyaUntukGoogle()
     {
         static const QRegularExpression rx(u"QNetwork|QTcp|QLocalServer|QLocalSocket|winhttp|wininet|winsock"_s,
                                            QRegularExpression::CaseInsensitiveOption);
         for (const auto &f : sources(u"/src"_s, {u"*.h"_s, u"*.cpp"_s})) {
+            if (f.path.contains(u"/src/app/google/"_s))
+                continue;
             const auto m = rx.match(f.text);
             QVERIFY2(!m.hasMatch(), qPrintable(f.name + u": "_s + m.captured()));
         }

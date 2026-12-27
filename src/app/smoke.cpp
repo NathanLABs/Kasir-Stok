@@ -1,6 +1,7 @@
 #include "app/smoke.h"
 
 #include "app/backupscheduler.h"
+#include "app/google/config.h"
 #include "app/mainwindow.h"
 #include "app/receipt/receiptpainter.h"
 #include "core/importfile.h"
@@ -149,6 +150,7 @@ int runSmoke(const QString &dataDir)
         return 4;
     QTextStream out(&report);
     out << "versi " << QCoreApplication::applicationVersion() << "\nhasil " << (problem.isEmpty() ? u"berhasil"_s : problem) << '\n';
+    out << "tls " << secureConnection() << "\ngoogle " << (GoogleConfig::builtIn().isAvailable() ? "ada" : "tidak ada") << '\n';
     for (const auto &module : loadedModules())
         out << "modul " << module << '\n';
     return problem.isEmpty() ? 0 : 1;

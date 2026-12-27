@@ -1,0 +1,8 @@
+#pragma once
+
+namespace ks {
+
+constexpr char kGoogleClientId[] = "@KS_GOOGLE_ID@";
+constexpr char kGoogleClientSecret[] = "@KS_GOOGLE_SECRET@";
+
+} // namespace ks

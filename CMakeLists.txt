@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(KasirStok VERSION 0.2.0 LANGUAGES C CXX)
+project(KasirStok VERSION 1.0.0 LANGUAGES C CXX)
 
 if(NOT MSVC)
   message(FATAL_ERROR "Kasir Stok dibangun dengan MSVC di Windows. Lihat README.")
@@ -19,7 +19,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Widgets Sql Svg PrintSupport LinguistTools Test)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Widgets Network Sql Svg PrintSupport LinguistTools Test)
 qt_standard_project_setup()
 
 add_subdirectory(third_party/miniz)

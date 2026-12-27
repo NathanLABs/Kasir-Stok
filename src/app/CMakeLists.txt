@@ -42,6 +42,7 @@ add_library(ksapp STATIC
   export/tablepages.h export/tablepages.cpp
   google/config.h google/config.cpp
   google/http.h google/http.cpp
+  google/tokenstore.h google/tokenstore.cpp
   receipt/example.h receipt/example.cpp
   receipt/paperpainter.h receipt/paperpainter.cpp
   receipt/receiptpainter.h receipt/receiptpainter.cpp

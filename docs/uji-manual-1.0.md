@@ -99,6 +99,7 @@ Perlu internet dan akun Google. Laporan contohnya akan masuk ke Google Drive aku
 
 | Langkah | Yang harus terjadi | Hasil |
 |---|---|---|
+| Pengaturan, Google Sheets: Halaman privasi | Halaman privasinya terbuka di browser, sesuai bahasa aplikasi | |
 | Pengaturan, Google Sheets: Masuk dengan Google | Browser terbuka. Setelah diizinkan, halamannya meminta kembali ke Kasir Stok | |
 | Di halaman itu, klik keluar dari Google di browser ini, lalu kirim satu laporan | Browsernya keluar dari Google, dan laporannya tetap terkirim | |
 | Lihat Pengaturan lagi | Alamat email akunnya tampil | |

@@ -45,6 +45,8 @@ GooglePage::GooglePage(AppContext &context)
     auto *contentTitle = makeLabel({}, "heading");
     auto *content = makeLabel({});
     auto *other = makeLabel({}, "soft");
+    auto *privacy = new Button;
+    privacy->setObjectName(u"google.privacy"_s);
     for (auto *label : {m_account, m_accountNote, monthlyNote, m_status, m_problem, content, other})
         label->setWordWrap(true);
     auto *problem = new QVBoxLayout(m_problemBox);
@@ -74,6 +76,7 @@ GooglePage::GooglePage(AppContext &context)
     auto *sent = addCard(page, contentTitle);
     sent->addWidget(content);
     sent->addWidget(other);
+    sent->addWidget(privacy, 0, Qt::AlignLeft);
     page->addStretch();
 
     auto &google = m_context.google();
@@ -86,6 +89,9 @@ GooglePage::GooglePage(AppContext &context)
     });
     connect(m_now, &QPushButton::clicked, this, [this] { m_context.google().sendNow(); });
     connect(m_open, &QPushButton::clicked, this, [this] { m_context.google().open(m_context.google().lastFile()); });
+    connect(privacy, &QPushButton::clicked, this, [this] {
+        m_context.google().open(QUrl(tr("https://github.com/NathanLABs/Kasir-Stok/blob/main/docs/privasi.md")));
+    });
     connect(&google, &GoogleSheets::changed, this, [this] {
         if (isVisible() && m_context.isOpen())
             refresh();
@@ -106,6 +112,7 @@ GooglePage::GooglePage(AppContext &context)
         contentTitle->setText(tr("Yang dikirim"));
         content->setText(tr("Omzet, laba kotor, cara bayar, barang terjual, dan daftar transaksi. Nama kasir dan nama pelanggan kasbon ikut tertulis di daftar transaksi."));
         other->setText(tr("Untuk tanggal lain, pilih Ekspor di layar Laporan, lalu Google Sheets."));
+        privacy->setLabel(tr("Halaman privasi"));
     });
 }
 

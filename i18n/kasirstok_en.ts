@@ -2755,6 +2755,10 @@
     <context>
         <name>ks::GooglePage</name>
         <message>
+            <source>https://github.com/NathanLABs/Kasir-Stok/blob/main/docs/privasi.md</source>
+            <translation>https://github.com/NathanLABs/Kasir-Stok/blob/main/docs/privacy.md</translation>
+        </message>
+        <message>
             <source>Izinnya belum tercabut karena Google tidak bisa dihubungi. Cabut di myaccount.google.com/connections.</source>
             <translation>Google can't be reached, so the permission is still there. Withdraw it at myaccount.google.com/connections.</translation>
         </message>
@@ -2801,6 +2805,10 @@
         <message>
             <source>Untuk tanggal lain, pilih Ekspor di layar Laporan, lalu Google Sheets.</source>
             <translation>For other dates, choose Export on the Reports screen, then Google Sheets.</translation>
+        </message>
+        <message>
+            <source>Halaman privasi</source>
+            <translation>Privacy page</translation>
         </message>
         <message>
             <source>Belum masuk</source>

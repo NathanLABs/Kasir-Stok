@@ -1,5 +1,6 @@
 #include "app/export/exportbutton.h"
 #include "app/google/googlesheets.h"
+#include "app/language.h"
 #include "app/settings/googlepage.h"
 #include "fakegoogle.h"
 #include "till.h"
@@ -109,6 +110,18 @@ private slots:
         QCOMPARE(office.text("google.account"), u"Belum masuk"_s);
         QVERIFY(!QFile::exists(office.shop.dir.filePath(u"google.dat"_s)));
         QTRY_COMPARE(office.count(u"/revoke"_s), 1);
+    }
+
+    void halamanPrivasi_sesuaiBahasa()
+    {
+        LanguageManager language;
+        Office office(false);
+        office.openPage();
+        office.click("google.privacy");
+        language.set(u"en"_s);
+        office.click("google.privacy");
+        const auto docs = u"https://github.com/NathanLABs/Kasir-Stok/blob/main/docs/"_s;
+        QCOMPARE(office.opened, (QList{QUrl(docs + u"privasi.md"_s), QUrl(docs + u"privacy.md"_s)}));
     }
 
     void keluarWaktuInternetPutus_diberiTahuIzinnyaMasihAda()

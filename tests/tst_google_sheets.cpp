@@ -52,7 +52,7 @@ struct GoogleShop : FakeGoogle, UiShop
         clock->t = QDateTime(date, {15, 0});
         QVERIFY(sell(key, qty));
         clock->t = QDateTime(date, {20, 0});
-        closeRegister();
+        closeRegister(false);
     }
     void restoreFrom(const QString &backup)
     {
@@ -84,7 +84,7 @@ struct GoogleShop : FakeGoogle, UiShop
         const auto done = context->sales().voidSale(sale, VoidReason::WrongItem, {}, PayMethod::Cash, {owner().id});
         QVERIFY(done.ok());
     }
-    void closeRegister()
+    void closeRegister(bool openAgain = true)
     {
         const Actor rina{cashier().id};
         const auto shift = context->shifts().current();
@@ -92,7 +92,8 @@ struct GoogleShop : FakeGoogle, UiShop
         const auto closed = context->shifts().close(100'000, counted.value().expected, {}, rina);
         QVERIFY(closed.ok());
         g().registerClosed(shift->id);
-        QVERIFY(context->shifts().open(100'000, rina).ok());
+        if (openAgain)
+            QVERIFY(context->shifts().open(100'000, rina).ok());
     }
     void settle()
     {
@@ -420,6 +421,7 @@ private slots:
         GoogleShop s;
         QVERIFY(s.g().setAutomatic(true).ok());
         const auto sale = s.sell("beras", 1000);
+        s.clock->t = s.clock->t.addSecs(3600);
         s.closeRegister();
         s.settle();
         s.clock->t = QDateTime({2027, 1, 5}, {9, 0});
@@ -710,14 +712,14 @@ private slots:
         QFETCH(bool, signOut);
         GoogleShop s;
         QVERIFY(s.g().setAutomatic(true).ok());
-        s.clock->t = QDateTime({2026, 11, 28}, {12, 0});
+        s.clock->t = QDateTime({2026, 12, 28}, {12, 0});
         const auto wrong = s.sell("beras", 1000);
-        s.day({2026, 11, 29}, "minyak", 1000);
+        s.day({2026, 12, 29}, "minyak", 1000);
         s.settle();
-        s.day({2026, 12, 30}, "beras", 1000);
+        s.day({2027, 1, 30}, "beras", 1000);
         s.settle();
         s.disconnectInternet();
-        s.day({2026, 12, 31}, "beras", 2000);
+        s.day({2027, 1, 31}, "beras", 2000);
         QTRY_VERIFY(s.g().problem().has_value());
         s.connectInternet();
         if (signOut)
@@ -727,8 +729,9 @@ private slots:
         const auto before = s.requests.size();
         s.g().onStart();
         s.g().sendBeforeClosing();
-        s.clock->t = QDateTime({2027, 1, 1}, {9, 0});
+        s.clock->t = QDateTime({2027, 2, 1}, {6, 0});
         s.cancel(wrong);
+        s.clock->t = s.clock->t.addSecs(600);
         QTest::qWait(50);
         QVERIFY(s.requests.size() <= before + 1); // paling banyak satu, untuk mencabut izinnya
         if (signOut) {
@@ -736,10 +739,10 @@ private slots:
             QTRY_VERIFY(s.g().isSignedIn());
         }
         QVERIFY(s.g().setAutomatic(true).ok());
-        s.day({2027, 1, 1}, "mi", 1000);
+        s.day({2027, 2, 1}, "mi", 1000);
         s.settle();
-        QCOMPARE(s.revenueIn("Desember"), 45'000);
-        QCOMPARE(s.revenueIn("November"), 22'000);
+        QCOMPARE(s.revenueIn("Januari"), 45'000);
+        QCOMPARE(s.revenueIn("Desember"), 22'000);
         QCOMPARE(s.files.size(), 3);
     }
 
@@ -749,6 +752,7 @@ private slots:
         QVERIFY(s.g().setAutomatic(true).ok());
         s.day({2026, 12, 28}, "beras", 1000);
         s.settle();
+        QVERIFY(s.context->shifts().open(100'000, {s.cashier().id}).ok());
         const auto sale = s.sell("beras", 1000);
         s.delayMs = 40;
         const auto asked = s.count(u"/v4/"_s);

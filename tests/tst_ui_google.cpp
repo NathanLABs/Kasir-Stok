@@ -142,6 +142,28 @@ private slots:
         QVERIFY(!office.g().isSigningIn());
     }
 
+    // tombolnya berganti jadi Buka filenya sebelum klik kedua
+    void klikDuaKaliCobaLagi_tidakMembukaFilenya()
+    {
+        const HumanClicks clicks;
+        Office office;
+        office.window.go(Page::Reports);
+        office.disconnectInternet();
+        office.exportToGoogle([&](Dialog *dialog) {
+            waitFor(dialog, u"Laporannya belum terkirim"_s);
+            office.connectInternet();
+            clicks.wait();
+            const auto where = middleOf(action(dialog));
+            QApplication::setDoubleClickInterval(5000);
+            clickAt(where);
+            waitFor(dialog, u"Laporan terkirim"_s);
+            clickAt(where);
+            QVERIFY(dialog->isVisible());
+            QCOMPARE(office.opened.size(), 0);
+            dialog->reject();
+        });
+    }
+
     void ditolakDiBrowser_cobaLagi()
     {
         Office office(false);

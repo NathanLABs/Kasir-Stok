@@ -3,7 +3,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $setup = Get-ChildItem (Join-Path $root 'dist\KasirStok-*-setup.exe') -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
-$old = Join-Path $root 'dist\KasirStok-0.1.0-setup.exe'
 if (-not $setup) { Write-Host 'GAGAL: installer belum dibuat. Jalankan installer/build-installer.ps1.'; exit 1 }
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0B9E52-3C1D-4E0B-9C7A-2D5B8A4E71C3}_is1'
 if (Test-Path $key) { Write-Host 'BERHENTI: Kasir Stok sudah terpasang di komputer ini, dan uji ini akan mengubah pemasangannya.'; exit 1 }
@@ -43,6 +42,13 @@ function Close-App($process) {
     $process.Kill(); $process.WaitForExit()
     Check $false 'aplikasinya bisa ditutup'
 }
+function Wait-Log([string]$log, [string]$text) {
+    foreach ($i in 1..150) {
+        if ((Test-Path $log) -and (Select-String -Path $log -Pattern $text)) { return $true }
+        Start-Sleep -Milliseconds 100
+    }
+    return $false
+}
 $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=""', "/DIR=`"$app`"", "/PREPDIR=`"$prep`""
 
 try {
@@ -67,6 +73,9 @@ try {
         Where-Object { -not $_.StartsWith($app, 'OrdinalIgnoreCase') -and -not $_.StartsWith($env:SystemRoot, 'OrdinalIgnoreCase') -and
                        -not $_.StartsWith("$env:ProgramFiles\WindowsApps", 'OrdinalIgnoreCase') }
     Check (-not $foreign) "semua DLL dari folder aplikasi atau Windows $foreign"
+    Check ($report -contains 'tls schannel') 'sambungan aman lewat Windows'
+    $wanted = if (Test-Path (Join-Path $root 'google-client.json')) { 'google ada' } else { 'google tidak ada' }
+    Check ($report -contains $wanted) "Google Sheets: $wanted"
     foreach ($file in 'KasirStok.db', 'struk.pdf', 'layar.png') { Check ((Get-Item (Join-Path $data $file)).Length -gt 5000) "$file dibuat" }
 
     $slowest = 0
@@ -104,31 +113,43 @@ try {
     foreach ($file in $strangers) { Check (Test-Path $file) "$(Split-Path -Leaf $file) milik program lain tidak tersentuh" }
     Check (-not (Test-Path $key)) 'catatan pemasangannya bersih'
 
-    if ((Test-Path $old) -and $setup.FullName -ne $old) {
-        Write-Host 'Memperbarui dari 0.1.0'
-        $shop = Join-Path $work 'toko-lama'; $env:KASIRSTOK_DATA_DIR = $shop
-        Check ((Run $old $quiet) -eq 0) '0.1.0 terpasang'
-        Check ((Run $exe @('--smoke')) -eq 0) '0.1.0 membuat toko dan penjualan'
+    foreach ($version in '0.1.0', '0.2.0') {
+        $old = Join-Path $root "dist\KasirStok-$version-setup.exe"
+        if (-not (Test-Path $old) -or $setup.FullName -eq $old) { continue }
+        Write-Host "Memperbarui dari $version"
+        $shop = Join-Path $work "toko-$version"; $env:KASIRSTOK_DATA_DIR = $shop
+        $log = Join-Path $shop 'log\kasirstok.log'; $db = Join-Path $shop 'KasirStok.db'
+        Check ((Run $old $quiet) -eq 0) "$version terpasang"
+        Check ((Run $exe @('--smoke')) -eq 0) "$version membuat toko dan penjualan"
         Set-Content (Join-Path $prep 'BACA-DULU.txt') 'catatan saya sendiri'
+        Remove-Item (Join-Path $prep 'CARA-IMPOR.txt') -ErrorAction SilentlyContinue
         Check ((Run $setup.FullName $quiet) -eq 0) "$($setup.Name) dipasang di atasnya"
         Check ((Get-Item $exe).VersionInfo.ProductVersion -like "$($setup.Name.Split('-')[1])*") 'programnya versi baru'
+        Remove-Item $log -ErrorAction SilentlyContinue
         $p = Start-Process -FilePath $exe -PassThru
-        $log = Join-Path $shop 'log\kasirstok.log'; $limit = (Get-Date).AddSeconds(15)
-        do { Start-Sleep -Milliseconds 100; $ready = (Test-Path $log) -and (Select-String -Path $log -Pattern 'Siap dalam') } while (-not $ready -and (Get-Date) -lt $limit)
-        Check $ready 'data 0.1.0 terbuka'
+        Check (Wait-Log $log 'Siap dalam') "data $version terbuka"
         Close-App $p
-        Check (@(Get-ChildItem (Join-Path $shop 'cadangan') -Filter 'sebelum-pembaruan_v1_*.db').Count -eq 1) 'data lama dicadangkan dulu'
         Check ((Get-Content (Join-Path $prep 'BACA-DULU.txt')) -eq 'catatan saya sendiri') 'file yang sudah diubah tidak ditimpa'
-        Check (Test-Path (Join-Path $prep 'CARA-IMPOR.txt')) 'petunjuk impor ditambahkan'
+        Check (Test-Path (Join-Path $prep 'CARA-IMPOR.txt')) 'petunjuk yang belum ada ditambahkan'
 
-        $db = Join-Path $shop 'KasirStok.db'; $newer = (Get-FileHash $db).Hash
-        Check ((Run $old $quiet) -eq 0) '0.1.0 dipasang lagi'
+        # susunan data 0.2.0 sama dengan yang sekarang, jadi hanya 0.1.0 yang dicadangkan dulu dan menolak data baru
+        $copies = @(Get-ChildItem (Join-Path $shop 'cadangan') -Filter 'sebelum-pembaruan_*.db').Count
+        $before = (Get-FileHash $db).Hash
+        Check ((Run $old $quiet) -eq 0) "$version dipasang lagi"
         Remove-Item $log
-        $p = Start-Process -FilePath $exe -PassThru; $limit = (Get-Date).AddSeconds(15)
-        do { Start-Sleep -Milliseconds 100; $refused = (Test-Path $log) -and (Select-String -Path $log -Pattern 'tidak bisa dibuka') } while (-not $refused -and (Get-Date) -lt $limit)
-        Close-App $p
-        Check ($refused -and (Get-FileHash $db).Hash -eq $newer) '0.1.0 menolak data yang lebih baru dan tidak mengubahnya'
+        $p = Start-Process -FilePath $exe -PassThru
+        if ($version -eq '0.1.0') {
+            Check ($copies -eq 1) 'data lama dicadangkan dulu'
+            $refused = Wait-Log $log 'tidak bisa dibuka'
+            Close-App $p
+            Check ($refused -and (Get-FileHash $db).Hash -eq $before) "$version menolak data yang lebih baru dan tidak mengubahnya"
+        } else {
+            Check ($copies -eq 0) 'susunan datanya tetap'
+            Check (Wait-Log $log 'Siap dalam') "datanya masih bisa dibuka $version"
+            Close-App $p
+        }
         [void](Run (Join-Path $app 'unins000.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'))
+        foreach ($i in 1..50) { if (-not (Test-Path $exe)) { break }; Start-Sleep -Milliseconds 100 }
     }
 }
 finally {

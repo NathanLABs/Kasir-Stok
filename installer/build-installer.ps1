@@ -18,8 +18,8 @@ Copy-Item (Join-Path $root 'build\release\bin\KasirStok.exe') $app
 
 # hanya plugin yang dipakai
 & "$qt/bin/windeployqt.exe" --release --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw `
-    --no-compiler-runtime --skip-plugin-types styles,generic,networkinformation,tls,printsupport `
-    --exclude-plugins qsqlibase,qsqlmimer,qsqloci,qsqlodbc,qsqlpsql,qgif --dir $app (Join-Path $app 'KasirStok.exe') | Out-Null
+    --no-compiler-runtime --skip-plugin-types styles,generic,networkinformation,printsupport `
+    --exclude-plugins qsqlibase,qsqlmimer,qsqloci,qsqlodbc,qsqlpsql,qgif,qopensslbackend,qcertonlybackend --dir $app (Join-Path $app 'KasirStok.exe') | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host 'windeployqt gagal.'; exit 1 }
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -39,5 +39,6 @@ $version = [regex]::Match((Get-Content (Join-Path $root 'CMakeLists.txt') -Raw),
 & $iscc /Qp "/DVersion=$version" "/DAppDir=$app" (Join-Path $PSScriptRoot 'KasirStok.iss')
 if ($LASTEXITCODE -ne 0) { Write-Host 'Inno Setup gagal.'; exit 1 }
 $setup = Get-Item (Join-Path $root "dist\KasirStok-$version-setup.exe")
+if (-not (Test-Path (Join-Path $root 'google-client.json'))) { Write-Host 'google-client.json tidak ada, jadi installer ini tanpa Google Sheets. Lihat docs/daftar-google.md.' }
 Write-Host ('{0}: {1:N1} MB, isinya {2:N1} MB' -f $setup.Name, ($setup.Length / 1MB), ((Get-ChildItem $app -Recurse | Measure-Object Length -Sum).Sum / 1MB))
 exit 0

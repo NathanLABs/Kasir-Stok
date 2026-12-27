@@ -113,6 +113,8 @@ After that there are two ways to send reports to your Google Drive:
 
 ![Google Sheets settings with automatic sending turned on](docs/gambar/en/google-sheets.png)
 
+After signing in, your Google account stays open in that computer's browser. If cashiers use the computer too, sign out of Google in the browser, so nobody else can open your email and reports. Kasir Stok can still send reports.
+
 Kasir Stok can only open files it made itself, and the reports do not pass through the app's maker. What exactly is sent is listed on the [privacy page](docs/privacy.md).
 
 ### Importing items

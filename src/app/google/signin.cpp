@@ -34,12 +34,12 @@ QString urlSafe(const QByteArray &data)
     return QString::fromLatin1(data.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
 
-void answer(QTcpSocket *socket, const QByteArray &status, const QString &title, const QString &text)
+void answer(QTcpSocket *socket, const QByteArray &status, const QString &title, const QString &text, const QString &more = {})
 {
     const auto html = uR"(<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kasir Stok</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e6eee9;color:#17332b;font:17px/1.5 'Segoe UI',sans-serif}
-main{background:#fff;border-radius:26px;padding:34px 40px;max-width:420px}h1{margin:0 0 8px;font-size:24px}p{margin:0}</style></head>
-<body><main><h1>%1</h1><p>%2</p></main></body></html>)"_s.arg(title.toHtmlEscaped(), text.toHtmlEscaped()).toUtf8();
+main{background:#fff;border-radius:26px;padding:34px 40px;max-width:420px}h1{margin:0 0 8px;font-size:24px}p{margin:0 0 10px}a{color:#1e6148}</style></head>
+<body><main><h1>%1</h1><p>%2</p>%3</main></body></html>)"_s.arg(title.toHtmlEscaped(), text.toHtmlEscaped(), more).toUtf8();
     socket->write("HTTP/1.1 " + status + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + QByteArray::number(html.size())
                   + "\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nConnection: close\r\n\r\n" + html);
     socket->disconnectFromHost();
@@ -131,7 +131,9 @@ void GoogleSignIn::read(QTcpSocket *socket)
         answer(socket, "200 OK", PageText::tr("Login dibatalkan"), PageText::tr("Tutup halaman ini, lalu kembali ke Kasir Stok."));
         return finish(why == "access_denied"_L1 ? Error{ErrorCode::GoogleCancelled} : Error{ErrorCode::GoogleRefused, {}, u"login ditolak: "_s + why.left(60)});
     }
-    answer(socket, "200 OK", PageText::tr("Kembali ke Kasir Stok"), PageText::tr("Login Google-nya sudah diterima. Halaman ini boleh ditutup."));
+    const auto leave = u"<a href=\"https://accounts.google.com/Logout\">%1</a>"_s.arg(PageText::tr("keluar dari Google di browser ini").toHtmlEscaped());
+    answer(socket, "200 OK", PageText::tr("Kembali ke Kasir Stok"), PageText::tr("Login Google-nya sudah diterima. Halaman ini boleh ditutup."),
+           u"<p>%1</p>"_s.arg(PageText::tr("Kalau komputer ini dipakai kasir juga, %1, supaya email dan laporanmu tidak bisa dibuka orang lain. Kasir Stok tetap bisa mengirim laporan.").toHtmlEscaped().arg(leave)));
     delete m_server;
     exchange(code);
 }

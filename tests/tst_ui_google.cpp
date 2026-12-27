@@ -102,6 +102,7 @@ private slots:
         QTRY_COMPARE(office.text("google.account"), office.account);
         QVERIFY(office.shows("google.auto") && !office.shows("google.signIn"));
         QVERIFY(office.lastPage.contains("Kembali ke Kasir Stok"));
+        QVERIFY(office.lastPage.contains("https://accounts.google.com/Logout"));
 
         whenDialog([](Dialog *dialog) { clickOn(action(dialog)); });
         office.click("google.signOut");

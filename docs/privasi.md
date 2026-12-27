@@ -16,7 +16,7 @@ Internet hanya dipakai untuk Google Sheets, dan hanya setelah Pemilik masuk deng
 
 **Izin yang diminta:** hanya file yang dibuat Kasir Stok sendiri (`drive.file`). File lain di Google Drive tidak bisa dibaca. Alamat email akunnya dibaca untuk ditampilkan di Pengaturan.
 
-**Login Google:** disimpan di komputer itu, dikunci oleh Windows untuk akun Windows yang dipakai, dan tidak ikut dicadangkan. Kata sandi Google diketik di browser dan tidak pernah terlihat oleh aplikasi.
+**Login Google:** disimpan di komputer itu, dikunci oleh Windows untuk akun Windows yang dipakai, dan tidak ikut dicadangkan. Kata sandi Google diketik di browser dan tidak pernah terlihat oleh aplikasi. Akunmu tetap terbuka di browser itu, jadi keluar dari Google di sana kalau komputernya dipakai orang lain juga.
 
 Pemakaian informasi dari Google API oleh Kasir Stok mengikuti [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), termasuk ketentuan Limited Use.
 

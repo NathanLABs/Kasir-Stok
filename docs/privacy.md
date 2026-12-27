@@ -16,7 +16,7 @@ The internet is only used for Google Sheets, and only after the owner signs in w
 
 **Permission asked for:** only files that Kasir Stok made itself (`drive.file`). Other files in Google Drive cannot be read. The account's email address is read so that Settings can show it.
 
-**The Google sign-in:** kept on that computer, locked by Windows for the Windows account in use, and left out of backups. The Google password is typed in the browser and is never seen by the app.
+**The Google sign-in:** kept on that computer, locked by Windows for the Windows account in use, and left out of backups. The Google password is typed in the browser and is never seen by the app. Your account stays open in that browser, so sign out of Google there if other people use the computer too.
 
 Kasir Stok's use of information received from Google APIs follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 

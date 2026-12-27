@@ -100,6 +100,7 @@ Perlu internet dan akun Google. Laporan contohnya akan masuk ke Google Drive aku
 | Langkah | Yang harus terjadi | Hasil |
 |---|---|---|
 | Pengaturan, Google Sheets: Masuk dengan Google | Browser terbuka. Setelah diizinkan, halamannya meminta kembali ke Kasir Stok | |
+| Di halaman itu, klik keluar dari Google di browser ini, lalu kirim satu laporan | Browsernya keluar dari Google, dan laporannya tetap terkirim | |
 | Lihat Pengaturan lagi | Alamat email akunnya tampil | |
 | Laporan: Ekspor, Google Sheets, lalu Buka filenya | Ada lima lembar. Omzetnya sama dengan di layar Laporan, uangnya tertulis seperti 1.500.000, dan tanggalnya seperti 23/12/2026 | |
 | Buka file yang sama di HP | Terbuka di aplikasi Google Sheets | |
@@ -109,6 +110,7 @@ Perlu internet dan akun Google. Laporan contohnya akan masuk ke Google Drive aku
 | Nyalakan lagi internetnya, tunggu sampai lima menit | Laporannya terkirim sendiri | |
 | Hapus file bulan itu di Google Drive, lalu Kirim sekarang | Dibuatkan file baru | |
 | Keluar dari Google, lalu lihat myaccount.google.com/connections | Kasir Stok sudah tidak ada di daftar | |
+| Masuk lagi dengan akun yang sama, nyalakan kirim otomatis, lalu Kirim sekarang | Catat apakah yang diperbarui file bulan yang sama, atau dibuatkan file baru | |
 
 ## Memperbarui dari versi sebelumnya
 

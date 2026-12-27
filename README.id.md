@@ -113,6 +113,8 @@ Setelah itu ada dua cara mengirim laporan ke Google Drive-mu:
 
 ![Pengaturan Google Sheets dengan kirim otomatis menyala](docs/gambar/id/google-sheets.png)
 
+Setelah login, akun Google-mu tetap terbuka di browser komputer itu. Kalau komputernya dipakai kasir juga, keluar dari Google di browsernya, supaya email dan laporanmu tidak bisa dibuka orang lain. Kasir Stok tetap bisa mengirim laporan.
+
 Kasir Stok hanya bisa membuka file yang dibuatnya sendiri, dan laporannya tidak lewat pembuat aplikasi. Apa saja yang dikirim tertulis di [halaman privasi](docs/privasi.md).
 
 ### Impor barang

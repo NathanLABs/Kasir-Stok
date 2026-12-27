@@ -733,12 +733,20 @@
             <translation>Close this page and go back to Kasir Stok.</translation>
         </message>
         <message>
+            <source>keluar dari Google di browser ini</source>
+            <translation>sign out of Google in this browser</translation>
+        </message>
+        <message>
             <source>Kembali ke Kasir Stok</source>
             <translation>Go back to Kasir Stok</translation>
         </message>
         <message>
             <source>Login Google-nya sudah diterima. Halaman ini boleh ditutup.</source>
             <translation>Your Google sign-in was received. You can close this page.</translation>
+        </message>
+        <message>
+            <source>Kalau komputer ini dipakai kasir juga, %1, supaya email dan laporanmu tidak bisa dibuka orang lain. Kasir Stok tetap bisa mengirim laporan.</source>
+            <translation>If cashiers use this computer too, %1, so nobody else can open your email and reports. Kasir Stok can still send reports.</translation>
         </message>
     </context>
     <context>

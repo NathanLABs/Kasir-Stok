@@ -138,6 +138,22 @@ QString pattern(ErrorCode code)
         return translated(QT_TRANSLATE_NOOP("Errors", "File ini terlalu besar. Paling banyak 10.000 baris."));
     case ErrorCode::ImportRowFailed:
         return translated(QT_TRANSLATE_NOOP("Errors", "Baris %1, %2: %3 Belum ada yang disimpan."));
+    case ErrorCode::GoogleOffline:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Tidak bisa terhubung ke Google. Cek internetnya, lalu coba lagi."));
+    case ErrorCode::GoogleCancelled:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Login Google dibatalkan."));
+    case ErrorCode::GoogleTooSlow:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Login Google-nya terlalu lama. Coba lagi."));
+    case ErrorCode::GoogleNotAllowed:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Izin Google Drive-nya belum dicentang. Masuk lagi, lalu centang izinnya."));
+    case ErrorCode::GoogleExpired:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Login Google-nya sudah tidak berlaku. Masuk lagi."));
+    case ErrorCode::GoogleBusy:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Google sedang sibuk. Coba lagi dalam beberapa menit."));
+    case ErrorCode::GoogleRefused:
+        return translated(QT_TRANSLATE_NOOP("Errors", "Google menolak laporannya. Cek sisa ruang Google Drive-mu, lalu coba lagi."));
+    case ErrorCode::GoogleGone:
+        return translated(QT_TRANSLATE_NOOP("Errors", "File laporannya sudah tidak ada di Google Drive."));
     case ErrorCode::Count:
         break;
     }

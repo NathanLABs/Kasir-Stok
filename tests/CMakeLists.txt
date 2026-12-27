@@ -9,6 +9,7 @@ target_precompile_headers(kstest PRIVATE <QtCore/QtCore> <QtSql/QtSql> <QtTest/Q
 
 add_library(kstest_ui STATIC
   uisupport.h uisupport.cpp
+  fakegoogle.h fakegoogle.cpp
   paintrecorder.h paintrecorder.cpp
 )
 target_link_libraries(kstest_ui PUBLIC kstest ksapp)

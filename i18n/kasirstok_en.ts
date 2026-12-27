@@ -537,6 +537,38 @@
             <translation>Row %1, %2: %3 Nothing was saved.</translation>
         </message>
         <message>
+            <source>Tidak bisa terhubung ke Google. Cek internetnya, lalu coba lagi.</source>
+            <translation>Can't reach Google. Check the internet connection, then try again.</translation>
+        </message>
+        <message>
+            <source>Login Google dibatalkan.</source>
+            <translation>Google sign-in was cancelled.</translation>
+        </message>
+        <message>
+            <source>Login Google-nya terlalu lama. Coba lagi.</source>
+            <translation>Google sign-in took too long. Try again.</translation>
+        </message>
+        <message>
+            <source>Izin Google Drive-nya belum dicentang. Masuk lagi, lalu centang izinnya.</source>
+            <translation>The Google Drive permission wasn't ticked. Sign in again and tick it.</translation>
+        </message>
+        <message>
+            <source>Login Google-nya sudah tidak berlaku. Masuk lagi.</source>
+            <translation>The Google sign-in is no longer valid. Sign in again.</translation>
+        </message>
+        <message>
+            <source>Google sedang sibuk. Coba lagi dalam beberapa menit.</source>
+            <translation>Google is busy. Try again in a few minutes.</translation>
+        </message>
+        <message>
+            <source>Google menolak laporannya. Cek sisa ruang Google Drive-mu, lalu coba lagi.</source>
+            <translation>Google didn't accept the report. Check the free space in your Google Drive, then try again.</translation>
+        </message>
+        <message>
+            <source>File laporannya sudah tidak ada di Google Drive.</source>
+            <translation>The report file is no longer in Google Drive.</translation>
+        </message>
+        <message>
             <source>Tidak ada barang di file ini.</source>
             <translation>There are no items in this file.</translation>
         </message>
@@ -589,6 +621,37 @@
         <message>
             <source>CSV cuma muat satu tabel. Isinya:</source>
             <translation>A CSV file holds one table. Export:</translation>
+        </message>
+    </context>
+    <context>
+        <name>GooglePage</name>
+        <message>
+            <source>Tidak ada apa-apa di sini</source>
+            <translation>Nothing here</translation>
+        </message>
+        <message>
+            <source>Halaman ini sudah tidak berlaku</source>
+            <translation>This page is no longer valid</translation>
+        </message>
+        <message>
+            <source>Ulangi login-nya dari Kasir Stok.</source>
+            <translation>Start the sign-in again from Kasir Stok.</translation>
+        </message>
+        <message>
+            <source>Login dibatalkan</source>
+            <translation>Sign-in cancelled</translation>
+        </message>
+        <message>
+            <source>Tutup halaman ini, lalu kembali ke Kasir Stok.</source>
+            <translation>Close this page and go back to Kasir Stok.</translation>
+        </message>
+        <message>
+            <source>Kembali ke Kasir Stok</source>
+            <translation>Go back to Kasir Stok</translation>
+        </message>
+        <message>
+            <source>Login Google-nya sudah diterima. Halaman ini boleh ditutup.</source>
+            <translation>Your Google sign-in was received. You can close this page.</translation>
         </message>
     </context>
     <context>

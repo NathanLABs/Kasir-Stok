@@ -70,6 +70,14 @@ enum class ErrorCode {
     ImportEmpty,
     ImportTooLarge,
     ImportRowFailed,
+    GoogleOffline,
+    GoogleCancelled,
+    GoogleTooSlow,
+    GoogleNotAllowed,
+    GoogleExpired,
+    GoogleBusy,
+    GoogleRefused,
+    GoogleGone,
     Count
 };
 

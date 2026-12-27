@@ -334,8 +334,8 @@ void MainWindow::sendBeforeClosing()
     auto &google = m_context.google();
     google.sendBeforeClosing();
     const QDeadlineTimer limit(google.closingLimit());
-    if (google.isUpdating())
-        BusyNotice(this, tr("Mengirim laporan ke Google Sheets")).waitWhile([&] { return google.isUpdating() && !limit.hasExpired(); });
+    if (google.isBusy())
+        BusyNotice(this, google.isUpdating() ? tr("Mengirim laporan ke Google Sheets") : tr("Keluar dari Google")).waitWhile([&] { return google.isBusy() && !limit.hasExpired(); });
 }
 
 // flashdisk sering langsung dicabut begitu jendelanya hilang

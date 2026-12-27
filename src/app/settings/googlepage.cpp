@@ -15,6 +15,18 @@ using namespace Qt::StringLiterals;
 
 namespace ks {
 
+namespace {
+
+QString namesOf(const QList<QDate> &months)
+{
+    QStringList names;
+    for (const auto &month : months)
+        names << uiFormat(month, u"MMMM yyyy"_s);
+    return names.join(u", "_s);
+}
+
+} // namespace
+
 GooglePage::GooglePage(AppContext &context)
     : SettingsPage(context), m_account(makeLabel({}, "strong")), m_accountNote(makeLabel({}, "soft")), m_signIn(new Button({}, nullptr, Button::Kind::Main)),
       m_signOut(new Button({}, nullptr, Button::Kind::Danger)), m_monthly(new QWidget), m_automatic(new QCheckBox), m_status(makeLabel({}, "strong")),
@@ -121,15 +133,12 @@ void GooglePage::showStatus()
     const auto &google = m_context.google();
     const bool on = google.automatic();
     m_automatic->setChecked(on);
-    QStringList months;
-    for (const auto &month : google.waiting())
-        months << uiFormat(month, u"MMMM yyyy"_s);
     const auto last = google.lastSent();
     QString text;
     if (google.isUpdating())
         text = tr("Sedang mengirim…");
-    else if (!months.isEmpty())
-        text = tr("Menunggu dikirim: %1").arg(months.join(u", "_s));
+    else if (!google.waiting().isEmpty())
+        text = tr("Menunggu dikirim: %1").arg(namesOf(google.waiting()));
     else if (last)
         text = tr("Terakhir terkirim %1 pukul %2").arg(uiDate(last->date()), uiTime(*last));
     else
@@ -138,7 +147,10 @@ void GooglePage::showStatus()
     m_status->setVisible(on);
     const auto problem = google.needsOwner() ? google.needsOwner() : google.problem();
     m_problemBox->setVisible(on && problem && !google.isUpdating());
-    m_problem->setText(problem ? errorText(*problem) : QString());
+    if (const auto refused = google.refused(); problem && google.isSignedIn() && !refused.isEmpty())
+        m_problem->setText(tr("Google menolak laporan %1. Cek sisa ruang Google Drive-mu. Kalau filenya dikunci, buka dulu kuncinya.").arg(namesOf(refused)));
+    else
+        m_problem->setText(problem ? errorText(*problem) : QString());
     m_now->setVisible(on && google.isSignedIn());
     m_now->setEnabled(!google.isUpdating());
     m_open->setVisible(on && !google.lastFile().isEmpty());

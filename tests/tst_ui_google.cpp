@@ -397,6 +397,34 @@ private slots:
         QCOMPARE(office.files.size(), 1);
     }
 
+    void satuFileDikunci_disebutBulannya()
+    {
+        Office office;
+        QVERIFY(office.g().setAutomatic(true).ok());
+        QVERIFY(office.sell("beras"));
+        office.g().sendNow();
+        QTRY_VERIFY(office.g().waiting().isEmpty());
+        office.only()->locked = true;
+        office.openPage();
+        office.click("google.now");
+        QTRY_VERIFY(!office.g().refused().isEmpty());
+        QVERIFY(labelSaying(&office.window, u"Google menolak laporan Desember 2026. Cek sisa ruang Google Drive-mu. Kalau filenya dikunci, buka dulu kuncinya."_s)->isVisible());
+    }
+
+    // izinnya sempat dicabut walau aplikasinya langsung ditutup
+    void keluarLaluTutup_izinnyaTetapDicabut()
+    {
+        Office office;
+        office.g().setPace(1000);
+        office.delayMs = 100;
+        office.openPage();
+        whenDialog([](Dialog *dialog) { clickOn(action(dialog)); });
+        office.click("google.signOut");
+        QVERIFY(office.window.close());
+        QCOMPARE(office.count(u"/revoke"_s), 1);
+        QVERIFY(!office.g().isBusy());
+    }
+
     void terkunciWaktuLogin_dibatalkan()
     {
         Office office(false);

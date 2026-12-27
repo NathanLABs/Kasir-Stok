@@ -2827,6 +2827,10 @@
             <translation>Nothing sent yet. Next time: when the register is closed.</translation>
         </message>
         <message>
+            <source>Google menolak laporan %1. Cek sisa ruang Google Drive-mu. Kalau filenya dikunci, buka dulu kuncinya.</source>
+            <translation>Google didn't accept the report for %1. Check the free space in your Google Drive. If the file is locked, unlock it first.</translation>
+        </message>
+        <message>
             <source>Sudah masuk ke Google.</source>
             <translation>Signed in to Google.</translation>
         </message>
@@ -3564,6 +3568,10 @@
         <message>
             <source>Mengirim laporan ke Google Sheets</source>
             <translation>Sending the report to Google Sheets</translation>
+        </message>
+        <message>
+            <source>Keluar dari Google</source>
+            <translation>Sign out of Google</translation>
         </message>
         <message>
             <source>Sedang mencadangkan data toko</source>

@@ -1,6 +1,6 @@
-# Uji manual versi 0.2
+# Uji manual versi 1.0
 
-Tes otomatis sudah mencoba hitungan, stok, kasbon, retur, laci uang, laporan, cadangan, dan semua layar. Daftar ini untuk hal yang hanya bisa dicoba dengan alat sungguhan. Isi kolom hasilnya dengan "ya", "tidak", atau catatan singkat.
+Tes otomatis sudah mencoba hitungan, stok, kasbon, retur, laci uang, laporan, cadangan, kiriman ke Google tiruan, dan semua layar. Daftar ini untuk hal yang hanya bisa dicoba dengan alat dan akun sungguhan. Isi kolom hasilnya dengan "ya", "tidak", atau catatan singkat.
 
 Pakai data percobaan dulu, supaya toko aslimu tidak berisi transaksi contoh. Buka PowerShell, lalu jalankan dua baris ini:
 
@@ -93,13 +93,30 @@ Pakai uang sungguhan, supaya kelihatan apakah hitungannya cocok.
 | Barang, Impor: isi file contoh di Excel, simpan, lalu impor | Semua barangnya siap | |
 | Ketik satu barcode di Excel tanpa mengubah kolomnya jadi Teks, lalu impor | Barcodenya benar, atau barangnya ditandai bermasalah. Tidak boleh tersimpan dengan barcode yang salah | |
 
-## Memperbarui dari 0.1
+## Google Sheets
+
+Perlu internet dan akun Google. Laporan contohnya akan masuk ke Google Drive akun itu.
+
+| Langkah | Yang harus terjadi | Hasil |
+|---|---|---|
+| Pengaturan, Google Sheets: Masuk dengan Google | Browser terbuka. Setelah diizinkan, halamannya meminta kembali ke Kasir Stok | |
+| Lihat Pengaturan lagi | Alamat email akunnya tampil | |
+| Laporan: Ekspor, Google Sheets, lalu Buka filenya | Ada lima lembar. Omzetnya sama dengan di layar Laporan, uangnya tertulis seperti 1.500.000, dan tanggalnya seperti 23/12/2026 | |
+| Buka file yang sama di HP | Terbuka di aplikasi Google Sheets | |
+| Nyalakan Kirim laporan setiap Tutup kasir, jual 1 barang, lalu Tutup kasir | Beberapa detik kemudian ada file bulan ini | |
+| Tulis catatan di lembar baru di file itu, lalu Tutup kasir lagi | Angkanya diperbarui, dan catatannya masih ada | |
+| Matikan internet, jual 1 barang, lalu Tutup kasir | Kasir tetap bisa ditutup tanpa menunggu. Di Pengaturan tertulis Menunggu dikirim | |
+| Nyalakan lagi internetnya, tunggu sampai lima menit | Laporannya terkirim sendiri | |
+| Hapus file bulan itu di Google Drive, lalu Kirim sekarang | Dibuatkan file baru | |
+| Keluar dari Google, lalu lihat myaccount.google.com/connections | Kasir Stok sudah tidak ada di daftar | |
+
+## Memperbarui dari versi sebelumnya
 
 | Langkah | Yang harus terjadi | Hasil |
 |---|---|---|
 | Salin folder `%LOCALAPPDATA%\KasirStok` ke tempat aman | | |
-| Pasang 0.2 di atas 0.1, lalu buka | Barang, stok, dan riwayatnya sama | |
-| Lihat folder `cadangan` di sana | Ada file `sebelum-pembaruan_v1_` dengan tanggal hari itu | |
+| Pasang 1.0 di atas versi lama, lalu buka | Barang, stok, dan riwayatnya sama | |
+| Kalau versi lamanya 0.1, lihat folder `cadangan` di sana | Ada file `sebelum-pembaruan_v1_` dengan tanggal hari itu | |
 
 ## Komputer lain
 

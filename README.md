@@ -2,7 +2,7 @@
 
 [Bahasa Indonesia](README.id.md)
 
-A point-of-sale and stock app for small Indonesian grocery shops (*toko kelontong*). It runs on Windows without internet and keeps all data on the shop's own computer.
+A point-of-sale and stock app for small Indonesian grocery shops (*toko kelontong*). It runs on Windows without internet and keeps all data on the shop's own computer. Reports can go to Google Sheets if you want to see them on your phone.
 
 It is free for any shop to use. Made by Nathan William Tjang.
 
@@ -21,38 +21,34 @@ Items can be sold by piece, by weight, or by volume, and one item can have sever
 - Credit per customer that can be paid off in parts.
 - Closing the register: count the cash first, then see the difference.
 - Reports with revenue, gross profit, payment methods, and best sellers.
-- Export to PDF, Excel, CSV, ODS, and HTML. Import items from Excel or CSV.
+- Export to PDF, Excel, CSV, ODS, HTML, and Google Sheets. Import items from Excel or CSV.
 - Items with categories, packs, barcodes, and low-stock warnings.
 - Stock received at average cost, corrections with a reason, and a history of every change.
 - PINs for the owner and cashiers. Only the owner can change items and stock, void sales, see reports, and open settings.
 - A backup every day, also to a flash drive if you choose one.
 - Indonesian and English.
 
-Sending reports to Google Sheets is planned for 1.0.
-
 ![Payment sheet with the total, cash received, and change](docs/gambar/en/bayar.png)
 
-## New in 0.2
+## New in 1.0
 
-- Credit per customer. Part of a sale can be paid right away and the rest in installments.
-- Returning some of the items in a sale. A pack can come back piece by piece.
-- Closing the register with opening cash, cash taken out, and the difference in the drawer.
-- Reports with revenue, gross profit, payment methods, and best sellers for the dates you pick.
-- Export to five formats, and item import from Excel or CSV.
+- Reports can be sent to Google Sheets with the Export button, then opened on your phone.
+- Automatic sending every time the register is closed, one file per month.
+- If the internet is down, selling goes on and the report is sent later.
 
-The details are in the [0.2.0 release notes](https://github.com/NathanLABs/Kasir-Stok/releases/tag/v0.2.0).
+The details are in the [1.0.0 release notes](https://github.com/NathanLABs/Kasir-Stok/releases/tag/v1.0.0).
 
 ## Installing
 
 You need Windows 10 (version 1809 or newer) or Windows 11, 64-bit. Nothing else has to be installed first.
 
-1. Download `KasirStok-0.2.0-setup.exe` from the [latest release](https://github.com/NathanLABs/Kasir-Stok/releases/latest).
+1. Download `KasirStok-1.0.0-setup.exe` from the [latest release](https://github.com/NathanLABs/Kasir-Stok/releases/latest).
 2. Run it. Windows may show "Windows protected your PC", because the installer is not signed with a paid certificate. Choose **More info**, then **Run anyway**.
 3. Open Kasir Stok and follow the first setup: shop details, the owner's PIN, and a recovery code. Write the recovery code on paper. It is the only way back in if the owner's PIN is forgotten.
 
 It installs for your Windows account only, so it does not need administrator rights. Installing a newer version on top keeps your data.
 
-Already on 0.1? Just install over it. Your data is backed up first and then opened by itself. After that, 0.1 can no longer open it.
+Already on an earlier version? Just install over it. Data from 0.1 is backed up first and then opened by itself. After that, 0.1 can no longer open it.
 
 ## Using it
 
@@ -106,6 +102,19 @@ Pick the dates to see revenue, gross profit, payment methods, and best sellers. 
 
 ![A report for one week](docs/gambar/en/laporan.png)
 
+### Google Sheets
+
+Open **Settings, Google Sheets**, then choose **Sign in with Google**. The browser opens and you choose the account there. You only do this once.
+
+After that there are two ways to send reports to your Google Drive:
+
+- On the **Reports** screen, pick the dates, then **Export** and **Google Sheets**. Every report becomes a new file.
+- Turn on **Send a report every time the register is closed**. There is one file per month, and it is rewritten each time. Your own notes are safe on another sheet or in the columns to the right.
+
+![Google Sheets settings with automatic sending turned on](docs/gambar/en/google-sheets.png)
+
+Kasir Stok can only open files it made itself, and the reports do not pass through the app's maker. What exactly is sent is listed on the [privacy page](docs/privacy.md).
+
 ### Importing items
 
 Under **Items**, choose **Import**, then **Open example folder**. Fill `contoh-barang.xlsx` with your own items and save it under another name. Before anything is saved, the app shows the price, cost, and stock it read, and which items have a problem, with the reason. The columns are explained in [CARA-IMPOR.txt](Preparation/CARA-IMPOR.txt).
@@ -135,6 +144,7 @@ Uninstalling the app does not delete the shop's data. It stays in `%LOCALAPPDATA
 - Changing a price does not change past sales.
 - Credit, drawer cash, and closing results can only be added to. The database itself refuses any change to them.
 - PINs are stored as salted hashes. Repeated wrong PINs lock the account for a while.
+- The internet is only used for Google Sheets, and only after the owner signs in with Google. The sign-in is locked by Windows and left out of backups.
 
 ## Building it yourself
 
@@ -162,19 +172,21 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1
 powershell -ExecutionPolicy Bypass -File installer/check-install.ps1
 ```
 
+Google Sheets only appears when there is a `google-client.json` in the project folder. You get that file by [registering the app with Google](docs/google-setup.md), which is free. Without it, everything else still works.
+
 To run the app without touching real shop data, point it at another folder first:
 
 ```powershell
 $env:KASIRSTOK_DATA_DIR = "$env:TEMP\kasir-stok-demo"
 ```
 
-The rules for money, stock, users, and backups are in `src/core` and know nothing about the screens. The screens are in `src/app`. Each part has its own test in `tests`.
+The rules for money, stock, users, and backups are in `src/core` and know nothing about the screens. The screens are in `src/app`, and everything that uses the internet is in `src/app/google`. Each part has its own test in `tests`.
 
 ## Limitations
 
-- It is made for one computer. There is no sync between devices.
+- It is made for one computer. There is no sync between devices. Google Sheets only receives reports, so changing a number there does not change the shop's data.
 - Shop data belongs to one Windows account. If two accounts use the computer, the other one starts with an empty shop. Use the same account every day.
-- It has not been tried with a real thermal printer, barcode scanner, or flash drive yet, nor on Windows 10. Its Excel and ODS files have not been opened in the real Excel or LibreOffice yet. If something does not work with yours, please [open an issue](https://github.com/NathanLABs/Kasir-Stok/issues) and name the model. The steps to check them are in [docs/uji-manual-0.2.md](docs/uji-manual-0.2.md) (Indonesian).
+- It has not been tried with a real thermal printer, barcode scanner, or flash drive yet, nor on Windows 10. Its Excel and ODS files have not been opened in the real Excel or LibreOffice yet. If something does not work with yours, please [open an issue](https://github.com/NathanLABs/Kasir-Stok/issues) and name the model. The steps to check them are in [docs/uji-manual-1.0.md](docs/uji-manual-1.0.md) (Indonesian).
 - Old Excel files (`.xls`) cannot be imported. Save them again as `.xlsx`.
 - Correcting credit only changes what is owed. Record money you really received with **Receive payment**, so the drawer count stays right.
 - Some thermal printers never report that they are out of paper, so the app cannot always tell that a receipt did not come out.

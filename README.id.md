@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Aplikasi kasir dan stok untuk toko kelontong. Jalan di Windows tanpa internet, dan semua data disimpan di komputer toko.
+Aplikasi kasir dan stok untuk toko kelontong. Jalan di Windows tanpa internet, dan semua data disimpan di komputer toko. Kalau mau dilihat dari HP, laporannya bisa dikirim ke Google Sheets.
 
 Gratis untuk toko mana pun. Dibuat oleh Nathan William Tjang.
 
@@ -21,38 +21,34 @@ Barang bisa dijual per biji, per kilo, atau per liter. Satu barang boleh punya b
 - Kasbon per pelanggan yang bisa dicicil.
 - Tutup kasir: uang di laci dihitung dulu, baru selisihnya kelihatan.
 - Laporan omzet, laba kotor, cara bayar, dan barang terlaris.
-- Ekspor ke PDF, Excel, CSV, ODS, dan HTML. Impor barang dari Excel atau CSV.
+- Ekspor ke PDF, Excel, CSV, ODS, HTML, dan Google Sheets. Impor barang dari Excel atau CSV.
 - Barang dengan kategori, kemasan, barcode, dan peringatan stok menipis.
 - Barang masuk dengan modal rata-rata, koreksi beserta alasannya, dan riwayat semua perubahan.
 - PIN untuk Pemilik dan Kasir. Hanya Pemilik yang bisa mengubah barang dan stok, membatalkan transaksi, melihat laporan, dan membuka pengaturan.
 - Cadangan setiap hari, juga ke flashdisk kalau dipilih.
 - Bahasa Indonesia dan Inggris.
 
-Kirim laporan ke Google Sheets direncanakan untuk 1.0.
-
 ![Lembar pembayaran dengan total, uang diterima, dan kembalian](docs/gambar/id/bayar.png)
 
-## Yang baru di 0.2
+## Yang baru di 1.0
 
-- Kasbon per pelanggan. Sebagian boleh dibayar dulu, sisanya dicicil.
-- Retur sebagian barang. Isi dus juga bisa dikembalikan per biji.
-- Tutup kasir dengan modal awal, uang keluar, dan selisih uang di laci.
-- Laporan omzet, laba kotor, cara bayar, dan barang terlaris untuk tanggal yang dipilih.
-- Ekspor ke lima format, dan impor barang dari Excel atau CSV.
+- Laporan bisa dikirim ke Google Sheets lewat tombol Ekspor, lalu dibuka dari HP.
+- Kirim otomatis setiap Tutup kasir, satu file untuk tiap bulan.
+- Kalau internetnya putus, jualan tetap jalan dan laporannya dikirim nanti.
 
-Rinciannya ada di [catatan rilis 0.2.0](https://github.com/NathanLABs/Kasir-Stok/releases/tag/v0.2.0).
+Rinciannya ada di [catatan rilis 1.0.0](https://github.com/NathanLABs/Kasir-Stok/releases/tag/v1.0.0).
 
 ## Memasang
 
 Perlu Windows 10 (versi 1809 atau lebih baru) atau Windows 11, 64-bit. Tidak ada yang perlu dipasang lebih dulu.
 
-1. Unduh `KasirStok-0.2.0-setup.exe` dari [halaman rilis terbaru](https://github.com/NathanLABs/Kasir-Stok/releases/latest).
+1. Unduh `KasirStok-1.0.0-setup.exe` dari [halaman rilis terbaru](https://github.com/NathanLABs/Kasir-Stok/releases/latest).
 2. Jalankan. Windows mungkin menampilkan "Windows melindungi PC Anda", karena installernya tidak ditandatangani dengan sertifikat berbayar. Pilih **Info selengkapnya**, lalu **Tetap jalankan**.
 3. Buka Kasir Stok dan ikuti pengaturan awalnya: info toko, PIN Pemilik, dan kode pemulihan. Tulis kode pemulihannya di kertas. Kalau PIN Pemilik lupa, hanya kode itu yang bisa membuka aplikasinya lagi.
 
 Aplikasinya dipasang untuk akun Windows yang sedang dipakai, jadi tidak perlu hak administrator. Memasang versi baru di atasnya tidak menghapus data.
 
-Sudah memakai 0.1? Pasang saja di atasnya. Datanya dicadangkan dulu, lalu dibuka sendiri. Setelah itu datanya tidak bisa dibuka lagi dengan 0.1.
+Sudah memakai versi sebelumnya? Pasang saja di atasnya. Data dari 0.1 dicadangkan dulu, lalu dibuka sendiri. Setelah itu datanya tidak bisa dibuka lagi dengan 0.1.
 
 ## Memakai
 
@@ -106,6 +102,19 @@ Pilih tanggalnya, dan lihat omzet, laba kotor, cara bayar, serta barang terlaris
 
 ![Laporan satu minggu](docs/gambar/id/laporan.png)
 
+### Google Sheets
+
+Buka **Pengaturan, Google Sheets**, lalu pilih **Masuk dengan Google**. Browser terbuka, dan kamu memilih akunnya di sana. Cukup sekali.
+
+Setelah itu ada dua cara mengirim laporan ke Google Drive-mu:
+
+- Di layar **Laporan**, pilih tanggalnya, lalu **Ekspor** dan **Google Sheets**. Setiap kiriman menjadi file baru.
+- Nyalakan **Kirim laporan setiap Tutup kasir**. Ada satu file untuk tiap bulan, dan isinya ditulis ulang setiap kali dikirim. Catatanmu sendiri aman di lembar lain atau di kolom sebelah kanan.
+
+![Pengaturan Google Sheets dengan kirim otomatis menyala](docs/gambar/id/google-sheets.png)
+
+Kasir Stok hanya bisa membuka file yang dibuatnya sendiri, dan laporannya tidak lewat pembuat aplikasi. Apa saja yang dikirim tertulis di [halaman privasi](docs/privasi.md).
+
 ### Impor barang
 
 Di menu **Barang**, pilih **Impor**, lalu **Buka folder contoh**. Isi `contoh-barang.xlsx` dengan barangmu dan simpan dengan nama lain. Sebelum disimpan, aplikasi menunjukkan harga, modal, dan stok yang terbaca, juga barang yang bermasalah beserta alasannya. Penjelasan kolomnya ada di [CARA-IMPOR.txt](Preparation/CARA-IMPOR.txt).
@@ -135,6 +144,7 @@ Menghapus aplikasi tidak menghapus data toko. Datanya tetap ada di `%LOCALAPPDAT
 - Mengganti harga tidak mengubah transaksi lama.
 - Kasbon, uang laci, dan hasil Tutup kasir hanya bisa ditambah. Databasenya sendiri yang menolak kalau ada yang mengubahnya.
 - PIN disimpan sebagai hash dengan salt. PIN yang salah berkali-kali mengunci akun untuk sementara.
+- Internet hanya dipakai untuk Google Sheets, dan hanya setelah Pemilik masuk dengan Google. Login-nya dikunci oleh Windows dan tidak ikut dicadangkan.
 
 ## Membangun sendiri
 
@@ -162,19 +172,21 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1
 powershell -ExecutionPolicy Bypass -File installer/check-install.ps1
 ```
 
+Menu Google Sheets baru muncul kalau ada `google-client.json` di folder proyek. File itu didapat dengan [mendaftarkan aplikasinya ke Google](docs/daftar-google.md), gratis. Tanpa file itu, bagian lainnya tetap jalan.
+
 Supaya bisa menjalankan aplikasinya tanpa menyentuh data toko, arahkan dulu ke folder lain:
 
 ```powershell
 $env:KASIRSTOK_DATA_DIR = "$env:TEMP\kasir-stok-demo"
 ```
 
-Aturan uang, stok, pengguna, dan cadangan ada di `src/core` dan tidak mengenal layar. Layarnya ada di `src/app`. Tiap bagian punya tes sendiri di `tests`.
+Aturan uang, stok, pengguna, dan cadangan ada di `src/core` dan tidak mengenal layar. Layarnya ada di `src/app`, dan semua yang memakai internet ada di `src/app/google`. Tiap bagian punya tes sendiri di `tests`.
 
 ## Keterbatasan
 
-- Dibuat untuk satu komputer. Tidak ada sinkronisasi antarperangkat.
+- Dibuat untuk satu komputer. Tidak ada sinkronisasi antarperangkat. Google Sheets hanya menerima laporan, jadi mengubah angka di sana tidak mengubah data toko.
 - Data toko tersimpan per akun Windows. Kalau komputernya dipakai dengan dua akun, akun yang lain mulai dari toko kosong. Pakai akun yang sama setiap hari.
-- Belum dicoba dengan printer thermal, scanner barcode, dan flashdisk sungguhan, juga belum di Windows 10. File Excel dan ODS-nya belum dibuka di Excel atau LibreOffice sungguhan. Kalau ada yang tidak cocok dengan alatmu, tolong [buat issue](https://github.com/NathanLABs/Kasir-Stok/issues) dan sebutkan modelnya. Langkah mencobanya ada di [docs/uji-manual-0.2.md](docs/uji-manual-0.2.md).
+- Belum dicoba dengan printer thermal, scanner barcode, dan flashdisk sungguhan, juga belum di Windows 10. File Excel dan ODS-nya belum dibuka di Excel atau LibreOffice sungguhan. Kalau ada yang tidak cocok dengan alatmu, tolong [buat issue](https://github.com/NathanLABs/Kasir-Stok/issues) dan sebutkan modelnya. Langkah mencobanya ada di [docs/uji-manual-1.0.md](docs/uji-manual-1.0.md).
 - File Excel lama (`.xls`) tidak bisa diimpor. Simpan ulang sebagai `.xlsx`.
 - Koreksi kasbon hanya mengubah catatan utangnya. Uang yang benar-benar diterima dicatat lewat **Terima cicilan**, supaya hitungan lacinya cocok.
 - Sebagian printer thermal tidak pernah melapor kalau kertasnya habis, jadi aplikasi tidak selalu tahu bahwa struknya tidak keluar.

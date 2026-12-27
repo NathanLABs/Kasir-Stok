@@ -69,6 +69,7 @@ private:
     Engine &engine();
     void withNetwork(std::function<void()> then);
     QString titled(const QString &title) const;
+    QJsonObject monthFiles() const;
     void loadAccount();
     void keep(const GoogleAccount &account);
     void askEmail();

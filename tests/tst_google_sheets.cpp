@@ -528,6 +528,55 @@ private slots:
         QVERIFY(!s.g().needsOwner());
     }
 
+    void masukLagiSelagiMenungguDicobaLagi_tidakMacet()
+    {
+        GoogleShop s;
+        QVERIFY(s.g().setAutomatic(true).ok());
+        s.g().setPace(1500);
+        s.troubles << FakeGoogle::Trouble{429, "{}", 1, u"/v4/"_s};
+        s.g().sendNow();
+        QTRY_COMPARE(s.count(u"/v4/"_s), 1);
+        s.revokeEverything();
+        const auto [link, error] = s.sendTables(u"Laporan"_s, s.report(kDay));
+        QCOMPARE(error->code, ErrorCode::GoogleExpired);
+        QVERIFY(s.g().isUpdating());
+        s.g().signIn();
+        QTRY_VERIFY(s.g().isSignedIn());
+        QTRY_VERIFY_WITH_TIMEOUT(s.g().waiting().isEmpty() && !s.g().isUpdating(), 5000);
+        QCOMPARE(s.files.size(), 1);
+    }
+
+    // toko kedua dibuka dari cadangan toko pertama, akun Googlenya sama
+    void tokoDariCadangan_filenyaSendiri()
+    {
+        GoogleShop s;
+        QVERIFY(s.g().setAutomatic(true).ok());
+        s.sell("beras", 1000);
+        s.closeRegister();
+        s.settle();
+        const auto backup = s.context->backup().backupTo(s.dir.path());
+        QVERIFY(backup.ok());
+
+        UiShop other(UiShop::Fill::Nothing, false, s.config());
+        other.clock->t = s.clock->t;
+        QVERIFY(TokenStore(other.dir.filePath(u"google.dat"_s)).save({s.signedInAs(s.account), s.account, s.clock->t, s.config().clientId}).ok());
+        QVERIFY(other.context->restore(backup.value()).ok());
+        auto &google = other.context->google();
+        google.setConfig(s.config());
+        google.setPace(1);
+        google.sendNow();
+        QTRY_VERIFY_WITH_TIMEOUT(google.waiting().isEmpty() && !google.isUpdating(), 10'000);
+        QCOMPARE(s.files.size(), 2);
+        other.context->scheduler().waitIdle();
+
+        // dipulihkan di toko yang sama, filenya tetap dipakai
+        QVERIFY(s.context->restore(backup.value()).ok());
+        s.g().sendNow();
+        s.settle();
+        QCOMPARE(s.files.size(), 2);
+        s.context->scheduler().waitIdle();
+    }
+
     void driveBelumDinyalakan_tetapJalan()
     {
         GoogleShop s;

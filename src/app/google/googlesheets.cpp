@@ -4,6 +4,7 @@
 #include "app/language.h"
 #include "core/reporttables.h"
 
+#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QFuture>
 #include <QJsonDocument>
@@ -30,11 +31,6 @@ QUrl linkTo(const QString &file)
 QString keyOf(const QDate &month)
 {
     return month.toString(u"yyyy-MM"_s);
-}
-
-QJsonObject monthFiles(const Settings &settings)
-{
-    return QJsonDocument::fromJson(settings.raw(u"google.months"_s).toUtf8()).object();
 }
 
 } // namespace
@@ -97,8 +93,11 @@ GoogleSheets::Engine &GoogleSheets::engine()
     if (m_account)
         e.client.setLogin(m_account->refreshToken);
     connect(&e.signIn, &GoogleSignIn::succeeded, this, [this](const GoogleTokens &tokens) {
-        m_signingIn = false;
+        m_signingIn = m_sending = false;
         m_unfinished.clear();
+        m_engine->report.stop();
+        m_engine->month.stop();
+        m_updating.reset();
         m_engine->client.setLogin(tokens.refresh, tokens);
         keep({tokens.refresh, {}, m_context.clock().now(), m_config.clientId});
         m_problem.reset();
@@ -228,6 +227,14 @@ QString GoogleSheets::titled(const QString &title) const
     return shop.isEmpty() ? title : title + u", "_s + shop;
 }
 
+// cadangan bisa dipakai untuk membuka toko lain, file toko asalnya jangan sampai tertimpa
+QJsonObject GoogleSheets::monthFiles() const
+{
+    const auto place = QString::fromLatin1(QCryptographicHash::hash(QSysInfo::machineUniqueId() + m_context.dataDir().toUtf8(), QCryptographicHash::Sha256).toHex().first(16));
+    const auto files = QJsonDocument::fromJson(m_context.settings().raw(u"google.months"_s).toUtf8()).object();
+    return files["place"_L1].toString() == place ? files : QJsonObject{{u"place"_s, place}};
+}
+
 void GoogleSheets::send(const QString &title, const QList<SheetTable> &tables)
 {
     if (m_sending)
@@ -352,9 +359,9 @@ void GoogleSheets::update()
         const auto today = qMax(m_context.clock().now().date(), m_context.reports().lastDay());
         const DateRange range{month, today >= month && today < last ? today : last};
         const auto title = titled(tr("Laporan %1").arg(uiFormat(month, u"MMMM yyyy"_s)));
-        const auto file = monthFiles(m_context.settings())[keyOf(month)].toString();
+        const auto file = monthFiles()[keyOf(month)].toString();
         engine().month.start({file, title, reportTables(m_context.reports(), range, shop), true}, [this, month](const QString &id) {
-            auto files = monthFiles(m_context.settings());
+            auto files = monthFiles();
             files[keyOf(month)] = id;
             (void)m_context.settings().setRaw({{u"google.months"_s, QString::fromUtf8(QJsonDocument(files).toJson(QJsonDocument::Compact))}});
         }, [this, month](const Result<QString> &id) { updated(month, id); });
